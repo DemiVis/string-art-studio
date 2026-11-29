@@ -260,8 +260,7 @@ with thread in hand:
 - Arrow keys and space to advance, Escape to close
 - The next twelve moves listed, so you can read ahead
 - **Your position is saved automatically** and restored when you reopen the same
-  result — you can close the tab mid-build and pick up where you left off. The guide's
-  options (pace, read-aloud, thread so far) are remembered too
+  result — you can close the tab mid-build and pick up where you left off
 
 ---
 

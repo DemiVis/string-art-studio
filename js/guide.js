@@ -3,7 +3,6 @@
 import { $, $$, nailTable, clamp } from './util.js';
 
 const STORE_KEY = 'stringart.guide.position';
-const PREFS_KEY = 'stringart.guide.prefs';
 const CAN_SPEAK = 'speechSynthesis' in window;
 const MAP = 460;
 
@@ -18,7 +17,6 @@ export class BuildGuide {
     this.trail = document.createElement('canvas');
     this.trail.width = this.trail.height = MAP;
     this._wire();
-    this._loadPrefs();
   }
 
   /* ── setup ────────────────────────────────────────────────── */
@@ -27,18 +25,22 @@ export class BuildGuide {
     $('#guidePrev').addEventListener('click', () => this.go(this.i - 1));
     $('#btnGuideClose').addEventListener('click', () => this.close());
     $('#guideSlider').addEventListener('input', (e) => this.go(+e.target.value));
-    $('#guideTrail').addEventListener('change', () => { this._savePrefs(); this.draw(); });
+    $('#guideTrail').addEventListener('change', () => this.draw());
     $('#guideAuto').addEventListener('change', (e) => {
       this._auto(e.target.checked);
       // say where it starts; on iOS this tap is also what lets the timed moves speak
       if (e.target.checked) this._speak();
     });
-    $('#guideSpeak').addEventListener('change', () => { this._savePrefs(); this._speak(); });
+    $('#guideSpeak').addEventListener('change', () => this._speak());
     $('#guideSpeed').addEventListener('input', () => this._paintSpeed());
     $('#guideSpeed').addEventListener('change', () => {
-      this._savePrefs();
       if ($('#guideAuto').checked) this._auto(true);   // restart at the new pace
     });
+    if (!CAN_SPEAK) {
+      $('#guideSpeak').disabled = true;
+      $('#guideSpeak').parentElement.title = 'This browser has no speech support';
+    }
+    this._paintSpeed();   // a reload can restore the slider's last value
     $('#guideJump').addEventListener('click', () => {
       const v = prompt(`Jump to step (1 – ${this.steps.length}):`, String(this.i + 1));
       if (v !== null && !isNaN(+v)) this.go(clamp(Math.round(+v) - 1, 0, this.steps.length - 1));
@@ -262,30 +264,6 @@ export class BuildGuide {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({ fp: this.fingerprint(this.result), i: this.i }));
     } catch { /* private mode, storage disabled — position just won't persist */ }
-  }
-
-  _savePrefs() {
-    try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify({
-        speed: +$('#guideSpeed').value,
-        speak: $('#guideSpeak').checked,
-        trail: $('#guideTrail').checked,
-      }));
-    } catch { /* storage unavailable — preferences just won't persist */ }
-  }
-
-  _loadPrefs() {
-    try {
-      const p = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null');
-      if (Number.isFinite(p?.speed)) $('#guideSpeed').value = String(p.speed);   // the range clamps bad values
-      if (typeof p?.speak === 'boolean') $('#guideSpeak').checked = p.speak && CAN_SPEAK;
-      if (typeof p?.trail === 'boolean') $('#guideTrail').checked = p.trail;
-    } catch { /* storage unavailable or corrupt — the defaults stand */ }
-    if (!CAN_SPEAK) {
-      $('#guideSpeak').disabled = true;
-      $('#guideSpeak').parentElement.title = 'This browser has no speech support';
-    }
-    this._paintSpeed();
   }
 
   _load() {
