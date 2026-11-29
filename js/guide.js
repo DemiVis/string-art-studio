@@ -37,8 +37,10 @@ export class BuildGuide {
       if ($('#guideAuto').checked) this._auto(true);   // restart at the new pace
     });
     if (!CAN_SPEAK) {
-      $('#guideSpeak').disabled = true;
-      $('#guideSpeak').parentElement.title = 'This browser has no speech support';
+      for (const box of [$('#guideSpeak'), $('#guideThread')]) {
+        box.disabled = true;
+        box.parentElement.title = 'This browser has no speech support';
+      }
     }
     this._paintSpeed();   // a reload can restore the slider's last value
     $('#guideJump').addEventListener('click', () => {
@@ -91,6 +93,8 @@ export class BuildGuide {
     slider.max = String(this.steps.length - 1);
 
     $('#guideTot').textContent = String(this.steps.length);
+    // thread announcements only mean something when there is more than one thread
+    $('#guideThread').parentElement.classList.toggle('hidden', result.layers.length < 2);
     $('#guideSub').textContent =
       `${result.opts.nails} nails · ${result.layers.length} thread${result.layers.length > 1 ? 's' : ''} · ` +
       `use ← → or space to move`;
@@ -250,9 +254,15 @@ export class BuildGuide {
     if (!CAN_SPEAK) return;
     speechSynthesis.cancel();   // drop a stale number, or stop one just switched off
     if ($('#guideSpeak').checked) {
-      const nail = this.steps[this.i].to;
+      const s = this.steps[this.i];
+      let say = String(s.to);
+      // a new thread means picking up the next spool, so say so before the nail
+      if (s.tieOn && $('#guideThread').checked && this.result.layers.length > 1) {
+        say = `Thread ${s.layer + 1}, ${say}`;
+      }
       // "Back" makes an accidental step backwards obvious without looking up
-      speechSynthesis.speak(new SpeechSynthesisUtterance(back ? `Back ${nail}` : String(nail)));
+      if (back) say = `Back ${say}`;
+      speechSynthesis.speak(new SpeechSynthesisUtterance(say));
     }
   }
 

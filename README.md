@@ -257,6 +257,9 @@ with thread in hand:
   Auto-advance reads the nail it starts from. It uses the browser's built-in
   speech; your browser chooses the voice, and some browsers offer online voices that
   send the spoken number to a speech service
+- **Announce new thread** appears on builds with more than one thread. With Read
+  nail aloud on, it adds the thread number on each thread's first step, so you know
+  to change spools ("Thread 2, 88")
 - Arrow keys and space to advance, Escape to close
 - The next twelve moves listed, so you can read ahead
 - **Your position is saved automatically** and restored when you reopen the same
