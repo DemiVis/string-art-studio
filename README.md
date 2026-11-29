@@ -249,16 +249,18 @@ with thread in hand:
 - The current move shown large — *from nail 42, around nail 187*
 - A live map with the current chord highlighted and the thread so far behind it
 - Next / Prev, a scrub slider, jump-to-step, and optional auto-advance at a pace you
-  set (every 0.5 to 10 seconds)
+  set (every 0.5 to 10 seconds). While it runs, a phone's screen is kept awake where
+  the browser supports it
 - **Read nail aloud** speaks the nail to go around next on every move, including
-  auto-advance, so your eyes can stay on the board. It uses the browser's built-in
+  auto-advance, so your eyes can stay on the board. A step backwards is read as
+  "Back 88", so a mis-pressed key is obvious by ear. It uses the browser's built-in
   speech; your browser chooses the voice, and some browsers offer online voices that
   send the spoken number to a speech service
 - Arrow keys and space to advance, Escape to close
 - The next twelve moves listed, so you can read ahead
 - **Your position is saved automatically** and restored when you reopen the same
-  result — you can close the tab mid-build and pick up where you left off. The pace
-  and read-aloud choice are remembered too
+  result — you can close the tab mid-build and pick up where you left off. The guide's
+  options (pace, read-aloud, thread so far) are remembered too
 
 ---
 

@@ -13,6 +13,8 @@ export class BuildGuide {
     this.steps = [];
     this.i = 0;
     this.timer = 0;
+    this.lock = null;       // screen wake lock held while auto-advance runs
+    this.waking = false;
     this.trail = document.createElement('canvas');
     this.trail.width = this.trail.height = MAP;
     this._wire();
@@ -25,8 +27,12 @@ export class BuildGuide {
     $('#guidePrev').addEventListener('click', () => this.go(this.i - 1));
     $('#btnGuideClose').addEventListener('click', () => this.close());
     $('#guideSlider').addEventListener('input', (e) => this.go(+e.target.value));
-    $('#guideTrail').addEventListener('change', () => this.draw());
-    $('#guideAuto').addEventListener('change', (e) => this._auto(e.target.checked));
+    $('#guideTrail').addEventListener('change', () => { this._savePrefs(); this.draw(); });
+    $('#guideAuto').addEventListener('change', (e) => {
+      this._auto(e.target.checked);
+      // say where it starts; on iOS this tap is also what lets the timed moves speak
+      if (e.target.checked) this._speak();
+    });
     $('#guideSpeak').addEventListener('change', () => { this._savePrefs(); this._speak(); });
     $('#guideSpeed').addEventListener('input', () => this._paintSpeed());
     $('#guideSpeed').addEventListener('change', () => {
@@ -39,6 +45,10 @@ export class BuildGuide {
     });
     $('#guideModal').addEventListener('click', (e) => {
       if (e.target.id === 'guideModal') this.close();
+    });
+    // a hidden page loses its wake lock; take it back if auto-advance is still running
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && this.timer) this._wake(true);
     });
     this._keys = (e) => {
       if ($('#guideModal').classList.contains('hidden')) return;
@@ -95,12 +105,13 @@ export class BuildGuide {
   /* ── position ─────────────────────────────────────────────── */
   go(i, silent = false) {
     if (!this.steps.length) return;
+    const from = this.i;
     this.i = clamp(i, 0, this.steps.length - 1);
     $('#guideSlider').value = String(this.i);
     if (!silent) this._save();
     this.paintText();
     this.draw();
-    if (!silent) this._speak();
+    if (!silent) this._speak(this.i < from);
   }
 
   paintText() {
@@ -206,19 +217,36 @@ export class BuildGuide {
   /* ── extras ───────────────────────────────────────────────── */
   _auto(on) {
     clearInterval(this.timer);
-    if (!on) return;
+    this.timer = 0;
+    if (!on) { this._wake(false); return; }
     this.timer = setInterval(() => {
       if (this.i >= this.steps.length - 1) { this._auto(false); $('#guideAuto').checked = false; return; }
       this.go(this.i + 1);
     }, +$('#guideSpeed').value * 1000);
+    this._wake(true);
+  }
+
+  /** Keep a phone's screen on while auto-advance runs hands-free. */
+  async _wake(on) {
+    if (!on) { this.lock?.release(); this.lock = null; return; }
+    if (this.waking || (this.lock && !this.lock.released) || !('wakeLock' in navigator)) return;
+    this.waking = true;
+    try {
+      const lock = await navigator.wakeLock.request('screen');
+      if (this.timer) this.lock = lock;
+      else lock.release();   // auto-advance stopped while we waited
+    } catch { /* refused (battery saver, hidden page…) — the screen may sleep as before */ }
+    this.waking = false;
   }
 
   /** Say the nail to go around next, if the user asked for it. */
-  _speak() {
+  _speak(back = false) {
     if (!CAN_SPEAK) return;
     speechSynthesis.cancel();   // drop a stale number, or stop one just switched off
     if ($('#guideSpeak').checked) {
-      speechSynthesis.speak(new SpeechSynthesisUtterance(String(this.steps[this.i].to)));
+      const nail = this.steps[this.i].to;
+      // "Back" makes an accidental step backwards obvious without looking up
+      speechSynthesis.speak(new SpeechSynthesisUtterance(back ? `Back ${nail}` : String(nail)));
     }
   }
 
@@ -237,6 +265,7 @@ export class BuildGuide {
       localStorage.setItem(PREFS_KEY, JSON.stringify({
         speed: +$('#guideSpeed').value,
         speak: $('#guideSpeak').checked,
+        trail: $('#guideTrail').checked,
       }));
     } catch { /* storage unavailable — preferences just won't persist */ }
   }
@@ -246,6 +275,7 @@ export class BuildGuide {
       const p = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null');
       if (Number.isFinite(p?.speed)) $('#guideSpeed').value = String(p.speed);   // the range clamps bad values
       if (typeof p?.speak === 'boolean') $('#guideSpeak').checked = p.speak && CAN_SPEAK;
+      if (typeof p?.trail === 'boolean') $('#guideTrail').checked = p.trail;
     } catch { /* ignore */ }
     if (!CAN_SPEAK) {
       $('#guideSpeak').disabled = true;
