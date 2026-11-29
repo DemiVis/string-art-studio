@@ -1,6 +1,6 @@
 /* Full-screen "follow along while you thread it" mode. */
 
-import { $, nailTable, clamp } from './util.js';
+import { $, $$, nailTable, clamp } from './util.js';
 
 const STORE_KEY = 'stringart.guide.position';
 const PREFS_KEY = 'stringart.guide.prefs';
@@ -13,8 +13,8 @@ export class BuildGuide {
     this.steps = [];
     this.i = 0;
     this.timer = 0;
-    this.lock = null;       // screen wake lock held while auto-advance runs
-    this.waking = false;
+    this.lock = null;     // screen wake lock, held while auto-advance runs
+    this.waking = false;  // a lock request is in flight
     this.trail = document.createElement('canvas');
     this.trail.width = this.trail.height = MAP;
     this._wire();
@@ -46,6 +46,10 @@ export class BuildGuide {
     $('#guideModal').addEventListener('click', (e) => {
       if (e.target.id === 'guideModal') this.close();
     });
+    // a box clicked or tapped lets go of focus, so Space goes back to meaning "next";
+    // one reached with Tab keeps it, and Space toggles it as usual
+    $$('#guideModal input[type=checkbox]').forEach((box) =>
+      box.addEventListener('click', (e) => { if (e.detail) box.blur(); }));
     // a hidden page loses its wake lock; take it back if auto-advance is still running
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && this.timer) this._wake(true);
@@ -54,8 +58,8 @@ export class BuildGuide {
       if ($('#guideModal').classList.contains('hidden')) return;
       // a focused speed slider keeps its own arrow keys
       if (e.target.id === 'guideSpeed' && e.key.startsWith('Arrow')) return;
-      // Space means "next" here, never "toggle the box that was just clicked"
-      if (e.key === ' ' && e.target.type === 'checkbox') e.target.blur();
+      // only a box reached with Tab still has focus here; let Space toggle it
+      if (e.key === ' ' && e.target.type === 'checkbox') return;
       if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); this.go(this.i + 1); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); this.go(this.i - 1); }
       else if (e.key === 'Escape') this.close();
@@ -276,7 +280,7 @@ export class BuildGuide {
       if (Number.isFinite(p?.speed)) $('#guideSpeed').value = String(p.speed);   // the range clamps bad values
       if (typeof p?.speak === 'boolean') $('#guideSpeak').checked = p.speak && CAN_SPEAK;
       if (typeof p?.trail === 'boolean') $('#guideTrail').checked = p.trail;
-    } catch { /* ignore */ }
+    } catch { /* storage unavailable or corrupt — the defaults stand */ }
     if (!CAN_SPEAK) {
       $('#guideSpeak').disabled = true;
       $('#guideSpeak').parentElement.title = 'This browser has no speech support';

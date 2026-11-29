@@ -253,7 +253,8 @@ with thread in hand:
   the browser supports it
 - **Read nail aloud** speaks the nail to go around next on every move, including
   auto-advance, so your eyes can stay on the board. A step backwards is read as
-  "Back 88", so a mis-pressed key is obvious by ear. It uses the browser's built-in
+  "Back 88", so a mis-pressed key is obvious by ear, and with it on, ticking
+  Auto-advance reads the nail it starts from. It uses the browser's built-in
   speech; your browser chooses the voice, and some browsers offer online voices that
   send the spoken number to a speech service
 - Arrow keys and space to advance, Escape to close
