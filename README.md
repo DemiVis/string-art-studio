@@ -12,7 +12,7 @@ single continuous string around, on a circular board, so that the overlapping ch
 reproduce the image.
 
 Everything runs in your browser. No build step, no dependencies, no accounts, and no
-network calls: your image is never uploaded anywhere.
+network calls of its own: your image is never uploaded anywhere.
 
 ## Try it
 
@@ -248,11 +248,17 @@ with thread in hand:
 
 - The current move shown large — *from nail 42, around nail 187*
 - A live map with the current chord highlighted and the thread so far behind it
-- Next / Prev, a scrub slider, jump-to-step, and optional auto-advance
+- Next / Prev, a scrub slider, jump-to-step, and optional auto-advance at a pace you
+  set (every 0.5 to 10 seconds)
+- **Read nail aloud** speaks the nail to go around next on every move, including
+  auto-advance, so your eyes can stay on the board. It uses the browser's built-in
+  speech; your browser chooses the voice, and some browsers offer online voices that
+  send the spoken number to a speech service
 - Arrow keys and space to advance, Escape to close
 - The next twelve moves listed, so you can read ahead
 - **Your position is saved automatically** and restored when you reopen the same
-  result — you can close the tab mid-build and pick up where you left off
+  result — you can close the tab mid-build and pick up where you left off. The pace
+  and read-aloud choice are remembered too
 
 ---
 
