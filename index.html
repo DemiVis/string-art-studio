@@ -237,6 +237,10 @@
           <label class="check"><input type="checkbox" id="guideTrail" checked> Draw thread so far</label>
           <button class="btn btn-sm" id="guideJump">Jump to step&hellip;</button>
         </div>
+        <div class="ctrl">
+          <label for="guideSpeed">Auto-advance every <output id="guideSpeedOut">0.9 s</output></label>
+          <input type="range" id="guideSpeed" min="0.5" max="10" step="0.1" value="0.9">
+        </div>
         <div class="guide-next-list">
           <h3>Coming up</h3>
           <ol id="guideUpcoming"></ol>

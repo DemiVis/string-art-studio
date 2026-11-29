@@ -3,6 +3,7 @@
 import { $, nailTable, clamp } from './util.js';
 
 const STORE_KEY = 'stringart.guide.position';
+const PREFS_KEY = 'stringart.guide.prefs';
 const MAP = 460;
 
 export class BuildGuide {
@@ -14,6 +15,7 @@ export class BuildGuide {
     this.trail = document.createElement('canvas');
     this.trail.width = this.trail.height = MAP;
     this._wire();
+    this._loadPrefs();
   }
 
   /* ── setup ────────────────────────────────────────────────── */
@@ -24,6 +26,11 @@ export class BuildGuide {
     $('#guideSlider').addEventListener('input', (e) => this.go(+e.target.value));
     $('#guideTrail').addEventListener('change', () => this.draw());
     $('#guideAuto').addEventListener('change', (e) => this._auto(e.target.checked));
+    $('#guideSpeed').addEventListener('input', () => this._paintSpeed());
+    $('#guideSpeed').addEventListener('change', () => {
+      this._savePrefs();
+      if ($('#guideAuto').checked) this._auto(true);   // restart at the new pace
+    });
     $('#guideJump').addEventListener('click', () => {
       const v = prompt(`Jump to step (1 – ${this.steps.length}):`, String(this.i + 1));
       if (v !== null && !isNaN(+v)) this.go(clamp(Math.round(+v) - 1, 0, this.steps.length - 1));
@@ -33,6 +40,8 @@ export class BuildGuide {
     });
     this._keys = (e) => {
       if ($('#guideModal').classList.contains('hidden')) return;
+      // a focused speed slider keeps its own arrow keys
+      if (e.target.id === 'guideSpeed' && e.key.startsWith('Arrow')) return;
       if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); this.go(this.i + 1); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); this.go(this.i - 1); }
       else if (e.key === 'Escape') this.close();
@@ -195,13 +204,31 @@ export class BuildGuide {
     this.timer = setInterval(() => {
       if (this.i >= this.steps.length - 1) { this._auto(false); $('#guideAuto').checked = false; return; }
       this.go(this.i + 1);
-    }, 900);
+    }, +$('#guideSpeed').value * 1000);
+  }
+
+  _paintSpeed() {
+    $('#guideSpeedOut').textContent = `${(+$('#guideSpeed').value).toFixed(1)} s`;
   }
 
   _save() {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({ fp: this.fingerprint(this.result), i: this.i }));
     } catch { /* private mode, storage disabled — position just won't persist */ }
+  }
+
+  _savePrefs() {
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ speed: +$('#guideSpeed').value }));
+    } catch { /* storage unavailable — preferences just won't persist */ }
+  }
+
+  _loadPrefs() {
+    try {
+      const p = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null');
+      if (Number.isFinite(p?.speed)) $('#guideSpeed').value = String(p.speed);   // the range clamps bad values
+    } catch { /* ignore */ }
+    this._paintSpeed();
   }
 
   _load() {
