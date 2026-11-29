@@ -122,6 +122,8 @@ export class BuildGuide {
     this.paintText();
     this.draw();
     if (!silent) this._speak(this.i < from);
+    // any move, by hand or by the timer, starts a full auto-advance wait again
+    if (this.timer) this._auto(true);
   }
 
   paintText() {
@@ -226,12 +228,12 @@ export class BuildGuide {
 
   /* ── extras ───────────────────────────────────────────────── */
   _auto(on) {
-    clearInterval(this.timer);
+    clearTimeout(this.timer);
     this.timer = 0;
     if (!on) { this._wake(false); return; }
-    this.timer = setInterval(() => {
+    this.timer = setTimeout(() => {
       if (this.i >= this.steps.length - 1) { this._auto(false); $('#guideAuto').checked = false; return; }
-      this.go(this.i + 1);
+      this.go(this.i + 1);   // which schedules the next step
     }, +$('#guideSpeed').value * 1000);
     this._wake(true);
   }
