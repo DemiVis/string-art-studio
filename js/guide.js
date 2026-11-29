@@ -4,6 +4,7 @@ import { $, nailTable, clamp } from './util.js';
 
 const STORE_KEY = 'stringart.guide.position';
 const PREFS_KEY = 'stringart.guide.prefs';
+const CAN_SPEAK = 'speechSynthesis' in window;
 const MAP = 460;
 
 export class BuildGuide {
@@ -26,6 +27,7 @@ export class BuildGuide {
     $('#guideSlider').addEventListener('input', (e) => this.go(+e.target.value));
     $('#guideTrail').addEventListener('change', () => this.draw());
     $('#guideAuto').addEventListener('change', (e) => this._auto(e.target.checked));
+    $('#guideSpeak').addEventListener('change', () => { this._savePrefs(); this._speak(); });
     $('#guideSpeed').addEventListener('input', () => this._paintSpeed());
     $('#guideSpeed').addEventListener('change', () => {
       this._savePrefs();
@@ -42,6 +44,8 @@ export class BuildGuide {
       if ($('#guideModal').classList.contains('hidden')) return;
       // a focused speed slider keeps its own arrow keys
       if (e.target.id === 'guideSpeed' && e.key.startsWith('Arrow')) return;
+      // Space means "next" here, never "toggle the box that was just clicked"
+      if (e.key === ' ' && e.target.type === 'checkbox') e.target.blur();
       if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); this.go(this.i + 1); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); this.go(this.i - 1); }
       else if (e.key === 'Escape') this.close();
@@ -84,6 +88,7 @@ export class BuildGuide {
   close() {
     this._auto(false);
     $('#guideAuto').checked = false;
+    if (CAN_SPEAK) speechSynthesis.cancel();
     $('#guideModal').classList.add('hidden');
   }
 
@@ -95,6 +100,7 @@ export class BuildGuide {
     if (!silent) this._save();
     this.paintText();
     this.draw();
+    if (!silent) this._speak();
   }
 
   paintText() {
@@ -207,6 +213,15 @@ export class BuildGuide {
     }, +$('#guideSpeed').value * 1000);
   }
 
+  /** Say the nail to go around next, if the user asked for it. */
+  _speak() {
+    if (!CAN_SPEAK) return;
+    speechSynthesis.cancel();   // drop a stale number, or stop one just switched off
+    if ($('#guideSpeak').checked) {
+      speechSynthesis.speak(new SpeechSynthesisUtterance(String(this.steps[this.i].to)));
+    }
+  }
+
   _paintSpeed() {
     $('#guideSpeedOut').textContent = `${(+$('#guideSpeed').value).toFixed(1)} s`;
   }
@@ -219,7 +234,10 @@ export class BuildGuide {
 
   _savePrefs() {
     try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify({ speed: +$('#guideSpeed').value }));
+      localStorage.setItem(PREFS_KEY, JSON.stringify({
+        speed: +$('#guideSpeed').value,
+        speak: $('#guideSpeak').checked,
+      }));
     } catch { /* storage unavailable — preferences just won't persist */ }
   }
 
@@ -227,7 +245,12 @@ export class BuildGuide {
     try {
       const p = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null');
       if (Number.isFinite(p?.speed)) $('#guideSpeed').value = String(p.speed);   // the range clamps bad values
+      if (typeof p?.speak === 'boolean') $('#guideSpeak').checked = p.speak && CAN_SPEAK;
     } catch { /* ignore */ }
+    if (!CAN_SPEAK) {
+      $('#guideSpeak').disabled = true;
+      $('#guideSpeak').parentElement.title = 'This browser has no speech support';
+    }
     this._paintSpeed();
   }
 
