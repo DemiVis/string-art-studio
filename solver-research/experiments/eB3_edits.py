@@ -20,7 +20,8 @@ Criteria, by edit class (what each number may be used to claim):
 
     python experiments/eB3_edits.py [--jobs 2]        # solves (cached) + tables + grids
 
-Writes results/eB_edits/{samples/, edits.csv, tables.md, grid_*.png}.
+Writes results/eB_edits/{edits.csv, tables.md, grid_*.jpg}; per-sample dumps
+are cached in scratch/eB/samples/edits/.
 """
 import os
 
@@ -42,8 +43,8 @@ from sart import suitability as su  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'results')
 OUT = os.path.join(ROOT, 'eB_edits')
-SAMPLES = os.path.join(OUT, 'samples')
-GT = os.path.join(ROOT, 'eB_groundtruth', 'samples')
+SAMPLES = su.sample_dir('edits')
+GT = su.sample_dir('groundtruth')
 PHYS = physics.Physical()
 E = su.Edit
 
@@ -247,6 +248,20 @@ def grid(names, edits, out, px=200):
     su.grid(rows, px=px, out=os.path.join(OUT, out))
 
 
+def detail_grid():
+    """Results only, at the stored 250 px (2.4 mm per pixel, about what the eye
+    resolves at 2 m): unedited vs white background vs grey background vs grey
+    edge fade, with the untouched-subject score."""
+    rows = []
+    for n in ('eagle', 'cameraman', 'bust'):
+        row = [(_tview(n, E(), 250), f'{n}: photo'), (_rview(n, E()), 'unedited')]
+        for e in (E(bg_lift=1.0), E(bg_lift=1.0, bg_tone=0.6), E(vignette=0.3, fade_tone=0.7)):
+            r, _ = _sample(n, e)
+            row.append((_rview(n, e), f"{e.label()}: subject {r['keep_dL']:.1f}\n(unedited {r['base_keep_dL']:.1f})"))
+        rows.append(row)
+    su.grid(rows, px=250, out=os.path.join(OUT, 'grid_region_detail.jpg'))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--jobs', type=int, default=2)
@@ -276,12 +291,13 @@ def main():
             w.writerow({k: (f'{v:.4f}' if isinstance(v, float) else v) for k, v in r.items()})
     tables(names)
     grid(['astronaut', 'cat', 'rings', 'fog'], [E(gamma=0.85), E(gamma=1.2), E(contrast=15),
-                                               E(sharpen=2.0), E(auto_levels=True)], 'grid_tone.png')
+                                               E(sharpen=2.0), E(auto_levels=True)], 'grid_tone.jpg')
     grid(['astronaut', 'bust', 'cameraman', 'eagle'],
          [E(vignette=0.3), E(vignette=0.3, fade_tone=0.5), E(bg_lift=1.0), E(bg_lift=1.0, bg_tone=0.6)],
-         'grid_region.png')
+         'grid_region.jpg')
+    detail_grid()
     grid(['astronaut', 'horse', 'logo', 'flat', 'coins'],
-         [E(zoom=0.8), E(zoom=1.25), E(zoom=1.5), E(zoom=1.3, ox=0.1, oy=0.1)], 'grid_framing.png')
+         [E(zoom=0.8), E(zoom=1.25), E(zoom=1.5), E(zoom=1.3, ox=0.1, oy=0.1)], 'grid_framing.jpg')
 
 
 if __name__ == '__main__':

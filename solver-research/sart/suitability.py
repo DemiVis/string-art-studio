@@ -16,6 +16,7 @@ from __future__ import annotations
 import copy
 import dataclasses
 import math
+import os
 import time
 from dataclasses import dataclass
 
@@ -65,11 +66,6 @@ class Edit:
     def framing(self) -> 'Edit':
         """Only the framing part (what the 'original' is compared against)."""
         return Edit(zoom=self.zoom, ox=self.ox, oy=self.oy)
-
-    def changes_region_only(self) -> bool:
-        return (self.vignette > 0 or self.bg_lift > 0) and self == dataclasses.replace(
-            self.framing(), vignette=self.vignette, bg_lift=self.bg_lift, bg_tone=self.bg_tone,
-            fade_tone=self.fade_tone)
 
 
 def _place(img: np.ndarray, size: int, zoom: float, ox: float, oy: float, bg: float) -> np.ndarray:
@@ -504,13 +500,20 @@ def grid(rows: list[list[tuple[np.ndarray | Image.Image, str]]], px: int = 220, 
             for k, ln in enumerate(str(lab).split('\n')[:2]):
                 d.text((j * px + 2, y + 1 + 11 * k), ln[:44], fill=0)
     if out:
-        sh.save(out)
+        sh.save(out, quality=85) if out.lower().endswith('.jpg') else sh.save(out)
     return sh
 
 
 # ── ground truth: one full physical solve of an edited image ────────────
 SOLVE_PX = 250
 LINES = 4000
+# per-sample dumps (path .npy, view .png, metrics .json) are a cache, kept out of
+# results/ (scratch/ is git-ignored); the experiments write tables and contact sheets
+SAMPLE_ROOT = os.path.join(os.path.dirname(__file__), '..', 'scratch', 'eB', 'samples')
+
+
+def sample_dir(name: str) -> str:
+    return os.path.join(SAMPLE_ROOT, name)
 
 
 def sample_key(name: str, e: Edit) -> str:
@@ -523,7 +526,6 @@ def run_sample(name: str, e: Edit, out_dir: str, phys: physics.Physical = physic
     edited image, scored at the 1000 px eval grid against the edited image
     and the original. Cached as <out_dir>/<image>__<label>.{json,npy,png}."""
     import json
-    import os
     key = sample_key(name, e)
     jf = os.path.join(out_dir, key + '.json')
     if os.path.exists(jf) and not force:
@@ -547,7 +549,6 @@ def run_sample(name: str, e: Edit, out_dir: str, phys: physics.Physical = physic
 def load_samples(out_dir: str) -> list[dict]:
     import glob
     import json
-    import os
     return [json.load(open(f)) for f in sorted(glob.glob(os.path.join(out_dir, '*.json')))]
 
 
@@ -599,3 +600,25 @@ def assess(src, phys: physics.Physical = physics.Physical(), solve_px: int = 60,
         'target_rim_L': float(vt[rim].mean()),
         'ms': (time.perf_counter() - t0) * 1000.0,
     }
+
+
+def score_plan(plan, target_srgb: np.ndarray, score_px: int = 250) -> float:
+    """Predicted dL_rmse of a low-resolution `sart.solver` plan (one thread):
+    its chords re-rendered by the solver's model at `score_px` and compared
+    with the target through the eye model -- the 'g60s250' predictor of eB2
+    on the solver API. Usage:
+
+        plan = solver.solve(img, replace(setup, working_px=60), 4000)
+        predicted = suitability.score_plan(plan, img)
+    """
+    st = plan.setup
+    if len(st.threads) != 1:
+        raise ValueError('score_plan handles single-thread set-ups only')
+    phys = physics.Physical(diameter_mm=st.diameter_mm, thread_mm=st.thread_mm,
+                            thread_refl=st.threads[0], board_refl=st.board)
+    t = np.asarray(target_srgb, np.float64)
+    if t.shape[0] != score_px:
+        t = np.clip(testset._resize(t, score_px), 0, 1)
+    pb = _problem(t, phys, st.nails)
+    T = pb.state(core.path_to_counts(np.asarray(plan.paths[0]), st.nails)).T
+    return _surrogate_dL(T, t, phys)['dL']

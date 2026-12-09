@@ -1,10 +1,10 @@
 {
- "n": 185,
+ "n": 303,
  "above_ceiling": 0,
- "max_above": -1.3720900104780185,
- "median_margin_below": 8.274441014255999,
- "n_target_rim_above_ceiling": 70,
- "mean_rim_error_when_target_above_ceiling": 17.456643938530863,
+ "max_above": -1.1262754021147572,
+ "median_margin_below": 7.7121972250526625,
+ "n_target_rim_above_ceiling": 127,
+ "mean_rim_error_when_target_above_ceiling": 16.26830934452788,
  "ceiling_at": {
   "500": 95.71912892921382,
   "1000": 91.599119521864,

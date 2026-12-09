@@ -117,7 +117,7 @@ Mean over 11 images (`results/bench/`):
 | g_lstar | 13.97 | 0.680 | + error measured in L* instead of linear light |
 | greedy_phys | **13.91** | 0.679 | + no repeated chords |
 | global_route | 13.97 | 0.684 | best chord anywhere + Eulerian routing |
-| global_ls_route | (see table) | | + swap local search |
+| global_ls_route | 13.94 | 0.686 | + swap local search (41 s per solve, vs 5.5 s) |
 
 - **The app's defaults are two errors that cancel.** Its alpha 0.10 implies
   0.12 mm thread (it lays thread darker than it thinks) and it treats sRGB
@@ -299,7 +299,8 @@ g = grey 0.20, listed bottom to top.
   | G50+kw | 21.32 | 16.09 | 13.06 | 11.46 |
   | G20+wk | 19.24 | 15.17 | 13.06 | 11.92 |
 
-  On the six photos, G20+kw at 2000 lines (12.6) is as good as W+k at
+  On the six continuous-tone images (astronaut, cameraman, bust, cat,
+  eagle, coins), G20+kw at 2000 lines (12.6) is as good as W+k at
   4000 (12.0), and at 3000 lines it is far better (10.7).
 - **The best board tone and layer order depend on the image**: light grey
   for the bust and flat shapes, mid grey for most photos, white under black
@@ -341,3 +342,42 @@ black against white. The gain needs the physical model *and* the joint
 solve. (The app's default here reproduces Benchmark 1's baseline exactly,
 14.41, through the layered evaluation path: a cross-check of the two
 evaluation codes.)
+
+### Subagent B: input suitability and edits (`results/eB_input_suitability/REPORT.md`)
+
+Question handed over: can we tell, before a full solve, how well an image
+will convert, and which edits make it convert better? Harness: single
+black thread on white, the physical model, 287 full solves plus held-out
+checks. I checked the headline numbers against its result files
+(`table_all.md`, `rim_floor/summary.json`, `heldout.md`). Its code makes no
+network calls or shell calls beyond the test-set fetch and touches none of
+the foundation modules.
+
+- **Winner: a 60 px solve, re-rendered at 250 px and scored by the eye
+  model** predicts the full result's dL with LOIO MAE 0.69 L* (Spearman
+  0.992, within-image 0.94 at worst) for ~0.3-0.6 s; on the held-out
+  portrait MAE 0.90. It plugs into `solver.solve(working_px=60)`.
+  Losers: image statistics (fine for a warning, cannot rank edits of one
+  photo), analytic estimates (Spearman 0.77), a 1000-line prefix (0.26),
+  the relaxation (as accurate as the greedy at the same cost, optimistic on
+  light images).
+- **A law: the rim ceiling.** Every chord crosses the outer ring twice, so
+  with L lines of width w the ring at radius r is no lighter than about
+  exp(-wL/(pi r)): L* 92 / 84 / 70 at 1000 / 2000 / 4000 lines (0.2 mm,
+  600 mm). 0 of 303 solves broke it; 127 targets asked for more and missed
+  by 16 L* there. A white edge or background is always expensive.
+- **Edits.** Tone edits never bring the piece closer to the original
+  photo (except slightly lightening black-heavy graphics); detail boost
+  does nothing at 2 m. A white background makes the subject worse (+3.6 L*,
+  4/4). Grey backgrounds and an edge fade toward the tone the rim will have
+  anyway help the untouched subject (about -1 L*, 10/11, held-out portrait
+  -2.65). Auto-suggest with the 60 px predictor got +1.47 of an oracle
+  +1.49 and never made an image worse. No robust verdict on framing: dL and
+  MS-SSIM disagree, so do not auto-frame by dL.
+
+This agrees with E05 from the other side: a toned board puts the
+background and rim near a tone the threads can actually reach, which is
+part of why two-tone gains so much. Its suggested next test, a solver-side
+treatment of the unreachable rim instead of an edit, was not run.
+The held-out portrait was used here as a predictor check only; it played
+no part in choosing the solver.

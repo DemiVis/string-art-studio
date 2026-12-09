@@ -1,0 +1,29 @@
+{
+ "framing": {
+  "n_images": 11,
+  "mean_gain": 1.2884543134814024,
+  "mean_oracle_gain": 1.4641593861481703,
+  "mean_regret": 0.17570507266676805,
+  "oracle_hits": 7,
+  "n_suggested": 7,
+  "n_worse": 2
+ },
+ "tone": {
+  "n_images": 11,
+  "mean_gain": 0.20380207385227225,
+  "mean_oracle_gain": 0.25089101284656856,
+  "mean_regret": 0.047088938994296316,
+  "oracle_hits": 6,
+  "n_suggested": 2,
+  "n_worse": 0
+ },
+ "region": {
+  "n_images": 11,
+  "mean_gain": 1.465684781613354,
+  "mean_oracle_gain": 1.4942735916772008,
+  "mean_regret": 0.028588810063846847,
+  "oracle_hits": 8,
+  "n_suggested": 9,
+  "n_worse": 0
+ }
+}

@@ -27,7 +27,8 @@ predicts the line count L; the analytic rim ceiling exp(-w L / (pi r))
     python experiments/eB4_autosuggest.py [--jobs 2] [--tau 0.3]
 
 Writes results/eB_autosuggest/{noise.json, predictions.csv, selection.md,
-zoom_search.csv, grid_zoom_search.png, grid_rim_fade.png}.
+zoom_search.csv, grid_zoom_search.jpg, grid_rim_fade.jpg}; per-sample
+dumps are cached in scratch/eB/samples/autosuggest/.
 """
 import os
 
@@ -51,7 +52,7 @@ from sart import suitability as su  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'results')
 OUT = os.path.join(ROOT, 'eB_autosuggest')
-SEARCH = os.path.join(OUT, 'samples')
+SEARCH = su.sample_dir('autosuggest')
 PHYS = physics.Physical()
 E = su.Edit
 PX = 60
@@ -261,7 +262,7 @@ def zoom_search(names, jobs):
                          (eB3._tview(n, e), f"suggested z{r['zoom']:.2f}"),
                          (Image.open(os.path.join(d, su.sample_key(n, e) + '.png')),
                           f"z{r['zoom']:.2f}: dL {r['dL']:.1f}")])
-    su.grid(rows_img, px=200, out=os.path.join(OUT, 'grid_zoom_search.png'))
+    su.grid(rows_img, px=200, out=os.path.join(OUT, 'grid_zoom_search.jpg'))
     return md
 
 
@@ -305,7 +306,7 @@ def rim_matched(names, jobs):
                      (eB3._tview(n, e), f'{e.label()} target'),
                      (Image.open(os.path.join(SEARCH, su.sample_key(n, e) + '.png')),
                       f"centre {r['keep_dL']:.1f}")])
-    su.grid(rows, px=200, out=os.path.join(OUT, 'grid_rim_fade.png'))
+    su.grid(rows, px=200, out=os.path.join(OUT, 'grid_rim_fade.jpg'))
     return md
 
 

@@ -7,7 +7,8 @@ long as the annulus is wide). With random overlap the annulus can then be no
 lighter than T = exp(-w L / (pi r)) -- for 4000 lines of 0.2 mm on a 600 mm
 board, about L* 72 at the rim, however the solver chooses its chords.
 
-Reads the perceived views saved by eB1/eB3/eB4 (no solving) and plots the
+Reads the perceived views cached by eB1/eB3/eB4 in scratch/eB/samples/ (no
+solving; run those first) and plots the
 mean perceived L* of each result in the outer annulus (0.90..0.97 R) against
 its line count, with the analytic ceiling.
 
@@ -30,7 +31,7 @@ from sart import suitability as su  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'results')
 OUT = os.path.join(ROOT, 'eB_rim_floor')
-DIRS = ['eB_groundtruth', 'eB_edits', 'eB_autosuggest']
+DIRS = ['groundtruth', 'edits', 'autosuggest']
 PHYS = physics.Physical()
 R0, R1 = 0.90, 0.97
 
@@ -45,7 +46,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     rows = []
     for d in DIRS:
-        for jf in sorted(glob.glob(os.path.join(ROOT, d, 'samples', '*.json'))):
+        for jf in sorted(glob.glob(os.path.join(su.sample_dir(d), '*.json'))):
             r = json.load(open(jf))
             v = np.asarray(Image.open(jf[:-5] + '.png'), float) / 255 * 100
             rr = su._circle_r(v.shape[0])

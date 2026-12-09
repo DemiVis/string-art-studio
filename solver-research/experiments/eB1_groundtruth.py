@@ -8,8 +8,8 @@ against the unedited photo in the same framing.
 
     python experiments/eB1_groundtruth.py [--jobs 2]
 
-Writes results/eB_groundtruth/samples/<image>__<edit>.{json,npy,png} (cached:
-reruns skip finished samples) and results/eB_groundtruth/groundtruth.csv.
+Writes results/eB_groundtruth/groundtruth.csv; per-sample path / view /
+metrics are cached in scratch/eB/samples/groundtruth/ (reruns skip them).
 """
 import os
 
@@ -26,7 +26,7 @@ from sart import suitability as su  # noqa: E402
 from sart import testset  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(__file__), '..', 'results', 'eB_groundtruth')
-SAMPLES = os.path.join(OUT, 'samples')
+SAMPLES = su.sample_dir('groundtruth')
 E = su.Edit
 
 VARIANTS = [

@@ -14,6 +14,8 @@ of the full solve's dL_rmse, cheapest first, and time them:
   g60        ... 60 px, 4000 lines
   g60s250    the 60 px solve's chords re-rendered by the solver's model at
              250 px and scored there (keeps sharp target detail)
+  api60_curve  sart.solver.solve at working_px=60: Plan.curve()[-1]
+  api60s250    the same plan scored like g60s250 (suitability.score_plan)
   g120       ... 120 px, 4000 lines
   g60_phys   60 px solve scored with the full physical simulation (reference:
              separates low-resolution search error from surrogate-scoring error)
@@ -24,7 +26,8 @@ leave-one-image-out (LOIO) calibrated error against the ground truth.
     python experiments/eB2_predictors.py            # compute (cached) + analyse
     python experiments/eB2_predictors.py --analyse  # analyse only
 
-Writes results/eB_predictors/{predictors.csv, summary.json, table.md, scatter.png}.
+Writes results/eB_predictors/{predictors.csv, summary_*.json, table_*.md, scatter_*.png,
+assess_unedited.md}.
 """
 import os
 
@@ -45,14 +48,15 @@ from sart import suitability as su  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'results')
 OUT = os.path.join(ROOT, 'eB_predictors')
-GT_DIRS = [os.path.join(ROOT, 'eB_groundtruth', 'samples'), os.path.join(ROOT, 'eB_edits', 'samples')]
+GT_DIRS = [su.sample_dir('groundtruth'), su.sample_dir('edits')]
 PHYS = physics.Physical()
 
 STAT_KEYS = ['mean_L', 'std_L', 'p05_L', 'p50_L', 'p95_L', 'dark20', 'dark35', 'dark50',
              'dark_center', 'dark_rim', 'cover_mean', 'density_mean', 'edge', 'hf', 'entropy']
 # a priori small model: overall tone, dark area, detail
 SMALL = ['mean_L', 'dark35', 'edge']
-SCALAR = ['rim_dL', 'radon_deficit', 'relax60', 'g60_1k', 'g60', 'g60s250', 'g120', 'g60_phys']
+SCALAR = ['rim_dL', 'radon_deficit', 'relax60', 'g60_1k', 'g60', 'g60s250', 'api60_curve', 'api60s250',
+          'g120', 'g60_phys']
 
 
 def _rim(name, e):
@@ -66,7 +70,20 @@ def _g60s250(name, e):
     return {'g60s250': s['dL'], 'ms_g60s250': ms}
 
 
-EXTRA = {'rim_dL': _rim, 'g60s250': _g60s250}     # columns added after the first run
+def _api60(name, e):
+    """The same predictor through the solver API (sart.solver, working_px=60):
+    the plan's own curve (working grid, no eye model) and its chords scored at
+    250 px by suitability.score_plan."""
+    from dataclasses import replace
+    from sart import solver
+    t60, t250 = su.render(name, 60, e), su.render(name, 250, e)
+    plan, ms = su.timed(solver.solve, t60, replace(solver.Setup(), working_px=60), 4000)
+    sc, ms2 = su.timed(su.score_plan, plan, t250)
+    return {'api60_curve': float(plan.curve()[-1]), 'ms_api60_curve': ms,
+            'api60s250': sc, 'ms_api60s250': ms + ms2}
+
+
+EXTRA = {'rim_dL': _rim, 'g60s250': _g60s250, 'api60s250': _api60}   # columns added after the first run
 
 
 def predict_one(name, e: su.Edit, phys_ref=True) -> dict:
@@ -292,7 +309,24 @@ def _scatter(rows, y, groups, cals, gt_set):
     axs[0].set_ylabel('predicted dL_rmse (leave-one-image-out)', fontsize=8, color='#666666')
     axs[0].legend(fontsize=7, loc='upper left', frameon=False)
     fig.tight_layout()
-    fig.savefig(os.path.join(OUT, f'scatter_{gt_set}.png'), dpi=120)
+    fig.savefig(os.path.join(OUT, f'scatter_{gt_set}.png'), dpi=120, bbox_inches='tight', pad_inches=0.15)
+
+
+def assess_table():
+    """suitability.assess on the 11 unedited photos: prediction, truth, and
+    where the error comes from (shares of dL^2)."""
+    gt = {g['image']: g for g in su.load_samples(GT_DIRS[0]) if g['label'] == 'orig'}
+    md = ['| image | predicted dL | full-solve dL | lines | rim ceiling L* | photo rim L* | '
+          'rim too dark | rim too light | inside too light | inside too dark | ms |',
+          '|---|---|---|---|---|---|---|---|---|---|---|']
+    for n in sorted(gt, key=lambda k: gt[k]['edit_dL']):
+        a = su.assess(lambda s, n=n: su.render(n, s), PHYS)
+        md.append(f"| {n} | {a['pred_dL']:.2f} | {gt[n]['edit_dL']:.2f} | {a['lines']} | "
+                  f"{a['rim_ceiling_L']:.0f} | {a['target_rim_L']:.0f} | {a['share_rim_too_dark']:.0%} | "
+                  f"{a['share_rim_too_light']:.0%} | {a['share_too_light']:.0%} | {a['share_too_dark']:.0%} | "
+                  f"{a['ms']:.0f} |")
+    open(os.path.join(OUT, 'assess_unedited.md'), 'w').write('\n'.join(md) + '\n')
+    print('\n'.join(md))
 
 
 def main():
@@ -305,6 +339,7 @@ def main():
     analyse('gt')
     if any(os.path.isdir(d) for d in GT_DIRS[1:]):
         analyse('all')
+    assess_table()
 
 
 if __name__ == '__main__':
