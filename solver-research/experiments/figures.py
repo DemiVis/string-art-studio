@@ -101,7 +101,10 @@ def tones(rows, out):
                   fontsize=9, color=INK2)
     ax.set_title(f'Board and thread set-ups, at most 4000 lines ({len(imgs)} images)',
                  fontsize=10, color=INK, loc='left')
-    fig.tight_layout()
+    fig.text(0.01, 0.01, 'Board: W white, B black, Gnn grey of linear reflectance 0.nn. '
+             'Threads bottom to top: k black, w white, g grey. Source: results/e05/tones_sweep.json',
+             fontsize=7, color=INK2)
+    fig.tight_layout(rect=(0, 0.03, 1, 1))
     fig.savefig(out)
     plt.close(fig)
 

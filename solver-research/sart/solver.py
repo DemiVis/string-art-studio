@@ -30,7 +30,7 @@ from dataclasses import asdict, dataclass, replace
 import numpy as np
 
 from . import layers, physics
-from .geometry import DEFAULT_OFFSET
+from .geometry import DEFAULT_OFFSET, nail_angles
 
 # linear reflectances of common materials (L* in brackets)
 BLACK_THREAD = 0.0056     # the app's #111111 (L* 5)
@@ -52,7 +52,17 @@ class Setup:
     min_gap: int = 8
     working_px: int = 250
     offset: float = DEFAULT_OFFSET
+    jitter: float = 0.0        # nail positions jittered by +-jitter x spacing (0.25 removes ring moire)
+    seed: int = 0              # for the jitter
     name: str = ''
+
+    def angles(self):
+        """Nail angles in radians, or None for the uniform layout."""
+        if not self.jitter:
+            return None
+        rng = np.random.default_rng(self.seed)
+        return (nail_angles(self.nails, self.offset)
+                + rng.uniform(-self.jitter, self.jitter, self.nails) * (2 * np.pi / self.nails))
 
     def physical(self, distance_mm: float = 2000.0) -> physics.Physical:
         # thread_refl/board_refl only matter to the single-thread research
@@ -107,7 +117,10 @@ class Plan:
         return int(np.argmax(c <= c[-1] + tol_dL))
 
     def to_json(self) -> dict:
+        a = self.setup.angles()
+        a = nail_angles(self.setup.nails, self.setup.offset) if a is None else a
         return {'setup': asdict(self.setup),
+                'nail_angles_deg': np.degrees(a).round(4).tolist(),   # 0 = right, clockwise (y down)
                 'layers': [{'thread': float(t), 'nails': [int(v) for v in p]}
                            for t, p in zip(self.setup.threads, self.paths)],
                 'order': self.order.tolist(), 'curve_dL': self.curve().round(3).tolist(),
@@ -119,7 +132,7 @@ def _problem(image_srgb, setup: Setup) -> layers.LayerProblem:
     return layers.LayerProblem(img, threads=[[t] for t in setup.threads], board=[setup.board],
                                nails=setup.nails, size=setup.working_px,
                                phys=setup.physical(), offset=setup.offset,
-                               min_gap=setup.min_gap)
+                               angles=setup.angles(), min_gap=setup.min_gap)
 
 
 def solve(image_srgb, setup: Setup = Setup(), max_lines: int = 4000,
@@ -166,7 +179,8 @@ def render(plan: Plan, lines: int | None = None, distance_mm: float = 2000.0, ev
     phys = replace(plan.setup.physical(distance_mm), eval_px=eval_px)
     paths = plan.paths if lines is None else plan.at(lines)
     lin = layers.simulate(paths, plan.setup.nails, [[t] for t in plan.setup.threads],
-                          [plan.setup.board], phys, offset=plan.setup.offset)
+                          [plan.setup.board], phys, offset=plan.setup.offset,
+                          angles=plan.setup.angles())
     return layers.view(lin, phys, distance_mm, board=[plan.setup.board])[..., 0]
 
 
@@ -176,7 +190,7 @@ def score(plan: Plan, image_srgb, lines: int | None = None, distance_mm: float =
     paths = plan.paths if lines is None else plan.at(lines)
     ev = layers.evaluate(paths, plan.setup.nails, [[t] for t in plan.setup.threads],
                          [plan.setup.board], phys, _square_grey(image_srgb, phys.eval_px),
-                         offset=plan.setup.offset)
+                         angles=plan.setup.angles(), offset=plan.setup.offset)
     ev.pop('_views')
     return ev
 
@@ -238,10 +252,12 @@ def main(argv=None):
     ap.add_argument('--nails', type=int, default=240)
     ap.add_argument('--diameter', type=float, default=600.0, help='board diameter, mm')
     ap.add_argument('--thread', type=float, default=0.20, help='thread width, mm')
+    ap.add_argument('--jitter', type=float, default=0.0,
+                    help='nail jitter, fraction of the spacing (0.25 removes ring moire)')
     ap.add_argument('--out', default='out')
     a = ap.parse_args(argv)
     img = load_image(a.image)
-    geo = dict(nails=a.nails, diameter_mm=a.diameter, thread_mm=a.thread)
+    geo = dict(nails=a.nails, diameter_mm=a.diameter, thread_mm=a.thread, jitter=a.jitter)
     cands = {k: replace(s, **geo) for k, s in PRESETS.items()}
     if a.setup == 'auto':
         ranked = choose_setup(img, cands, a.lines)

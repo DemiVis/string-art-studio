@@ -451,3 +451,24 @@ repository small.)
 It also found what Benchmark 1 showed: on the high-contrast graphics the
 greedy runs past its best line count because its working-grid model has
 no eye blur; a stop based on predicted perceived error is open work.
+
+### E09: thread width and two-tone together (`experiments/e09_width_and_tones.py`, `results/e09/`)
+
+Do subagent A's thicker-thread-for-fewer-lines rule and two-tone add up?
+Auto set-up (chosen at 120 px), 240 uniform nails, 11 images, physical
+dL at 2 m (mean):
+
+| lines | 0.2 mm | 0.3 mm | 0.45 mm | thread m (0.45) |
+|---|---|---|---|---|
+| 1000 | 17.31 | 15.25 | **13.14** | 485 |
+| 2000 | 13.80 | 11.69 | **10.24** | 921 |
+| app, up to 4000 lines, 0.2 mm | 14.41 | | | 1551 |
+
+They add up. **1000 lines of 0.45 mm thread with the auto set-up beat the
+app's up-to-4000 lines** (13.14 vs 14.41, with a third of the stringing,
+1000 vs 3064 lines on average, and a third of the thread, 485 vs 1551 m), and 2000 lines (10.24) beat 4000 lines of 0.2 mm in
+the same set-ups (10.62, E07). MS-SSIM at 2000 lines and 0.45 mm is 0.696
+(app 0.664): thick thread's texture cost (subagent A) is outweighed here.
+Set-ups chosen at 2000 lines / 0.45 mm: mid grey for most photos, light
+grey for the astronaut, bust and flat shapes, white under black for the cat
+and coins, black + white on white for the graphics.
