@@ -189,3 +189,12 @@ the effort dial and whose predicted error doubles as the input score.
   predictor is the next step for speed.
 - **Not chosen:** a third, grey thread (no gain, E05); colour (not
   measured); search beyond the greedy (D10).
+- **Recommended default build (E10, "standard"):** 3000 lines of 0.30 mm
+  thread, 360 nails jittered by +-0.25 of the spacing, set-up chosen by
+  `choose_setup` (-33 % dL against the app at the same build time, better
+  on 11/11). "Quick" (2000 lines of 0.45 mm, 1.8 h) is nearly as good by
+  dL (-31 %) but visibly textured close up (MS-SSIM at 1 m 0.637 vs
+  0.685), so it is the short-build option, not the default. The thread
+  width follows subagent A's rule (width = the image's ink / lines);
+  E10 used one width per budget for all images, so a per-image width
+  could do slightly better.
