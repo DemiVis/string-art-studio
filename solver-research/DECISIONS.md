@@ -165,3 +165,27 @@ the relaxation bound showed it cannot.
 So the recommended *method* is ranks 1-4 together: a physical, perceptual
 model solved by a joint multi-thread greedy whose solve order doubles as
 the effort dial and whose predicted error doubles as the input score.
+
+## D12. The recommended solver and its defaults
+
+- **Options:** (a) keep the app's greedy and fix its model (black on white,
+  -3.3 % dL); (b) (a) plus a fixed two-tone set-up (-18.5 %); (c) (b) plus
+  a per-image choice of board tone and thread order from a small preset
+  list, ranked by the solver's own predicted error (-26 %); (d) also a
+  slower search (capped at a few tenths of dL, D10).
+- **Chosen:** (c), as `sart/solver.py`: physical model, L* objective,
+  250 px working grid, joint multi-thread greedy, free start nails, the
+  solve order kept as the effort dial, `choose_setup` over five presets
+  (black on white; black + white on mid grey, both orders; on light grey;
+  on white). Measured in E07 through the API only.
+- **Ranking rule for auto: predicted dL** (the headline metric, D5).
+  Known trade-off: white thread on top of a mid-grey board leaves visible
+  white streaks across dark areas, which dL tolerates and MS-SSIM and my
+  eye do not. Dropping that preset from auto costs 0.23 dL (10.62 ->
+  10.85) and gains MS-SSIM (0.749 -> 0.755). This is a product choice to
+  confirm by eye with real builds; it is one line in `PRESETS`.
+- **Choice grid:** the 250 px grid by default; 120 px gives nearly the same
+  choice (10.67 vs 10.62) in about half the time, and subagent B's 60 px
+  predictor is the next step for speed.
+- **Not chosen:** a third, grey thread (no gain, E05); colour (not
+  measured); search beyond the greedy (D10).

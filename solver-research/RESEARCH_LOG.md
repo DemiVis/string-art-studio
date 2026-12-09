@@ -381,3 +381,30 @@ part of why two-tone gains so much. Its suggested next test, a solver-side
 treatment of the unreachable rim instead of an edit, was not run.
 The held-out portrait was used here as a predictor check only; it played
 no part in choosing the solver.
+
+### E07: final comparison through the clean API (`experiments/e07_final.py`, `results/e07/`)
+
+The app (exact port) against `sart/solver.py` used only through its API,
+11 images + the held-out portrait, physical scoring at 1, 2, 4 m, curves
+from prefixes. Tables: `results/e07/tables.md` (built by
+`experiments/figures.py`).
+
+- Mean dL at 2 m: app 14.41, black on white 13.93, two-tone (mid grey)
+  11.74, light-grey two-tone 11.42, **auto 10.62 (-26 %, better on 10/11)**,
+  auto chosen at 120 px 10.67. MS-SSIM 0.664 -> 0.749. Same picture at 1 m
+  (16.50 -> 12.16) and 4 m (12.24 -> 9.23).
+- With at most 2000 lines auto is at 13.5, already better than the app at
+  up to 4000.
+- Held-out Lincoln: app 13.60, black on white 12.46, auto (white under
+  black on mid grey) **8.64**.
+- Auto's picks: mid grey for most photos, white under black for the cat,
+  coins and Lincoln, light grey for the logo and flat shapes, black + white
+  on white for the silhouette and the rings. It loses to the app only on
+  the rings test pattern (23.63 vs 23.18).
+- By eye (contact sheets): agrees on the big wins (cat, coins, Lincoln,
+  eagle, cameraman). The black-on-white pieces show centre moiré rings.
+  New artefact: white-on-top over mid grey draws long white streaks across
+  dark areas (bust face, cameraman coat), which dL tolerates. Recorded in
+  D12 as a product choice (dropping that preset: +0.23 dL, +0.006 MS-SSIM).
+- Speed on the shared machine: 3.5 s (one thread) / ~11 s (two threads)
+  per solve; auto 47 s for five set-ups, 27 s choosing at 120 px.

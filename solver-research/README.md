@@ -9,15 +9,37 @@ be split into its own repository.
 
 | File | What it is |
 |---|---|
-| `SUMMARY.md` | five-minute summary and recommendations (written at the end) |
-| `REPORT.md` | full narrative report (written at the end) |
+| `SUMMARY.md` | five-minute summary and recommendations |
+| `REPORT.md` | full narrative report: results, image comparisons, dead ends, recommendations |
 | `RESEARCH_LOG.md` | running log, including dead ends |
 | `DECISIONS.md` | every judgement call, options and reasoning |
-| `SOURCES.md` | test images and licences |
-| `sart/` | the Python package: test set, geometry, baseline, physics, metrics, solvers |
-| `tools/` | JS cross-check of the baseline |
+| `SOURCES.md` | test images and licences (none are committed) |
+| `sart/` | the Python package (below) |
+| `tools/` | JS cross-check of the baseline port |
 | `experiments/` | one script per experiment; each writes into `results/` |
 | `results/` | tables (CSV/JSON/Markdown) and comparison images |
+
+### The package
+
+The **recommended solver** (reviewed; depends only on the first five):
+
+| module | role |
+|---|---|
+| `sart/geometry.py` | nail layout, the anti-aliased chord cache, physical coverage helpers |
+| `sart/physics.py` | the physical piece: hi-res occlusion render, linear light, eye model, L* |
+| `sart/metrics.py` | likeness (dL, MS-SSIM, ...) and cost metrics (lines, thread, build hours) |
+| `sart/testset.py` | the shared test set (built or fetched at run time) |
+| `sart/baseline.py` | bit-exact port of the app's worker (`js/stringart.worker.js`), multi-layer too |
+| `sart/layers.py` | the multi-thread physical model and joint greedy; physical evaluation of a result |
+| **`sart/solver.py`** | **the API: `Setup` -> `solve` -> `Plan`, `choose_setup`, `render`, `score`, CLI** |
+
+Research and exploration code (kept for reproducibility, not for reuse):
+`sart/core.py` (single-thread model and search strategies),
+`sart/relax.py` (continuous relaxation, the search lower bound),
+`sart/pathsearch.py` (path local search, a negative result),
+`sart/bench.py` + `sart/methods.py` (benchmark runner),
+`sart/suitability.py` (input-suitability study: edits, predictors),
+`sart/geom_layouts.py` (nail-layout study).
 
 ## Setup
 
@@ -29,29 +51,49 @@ Python 3.11+ and Node 18+ (Node only for the baseline cross-check).
 The first run compiles numba kernels (~30 s); later runs use the on-disk cache.
 numba does not notice when an inlined helper in another module changes
 (e.g. `geometry.edge_id`); after editing one, delete `sart/__pycache__`.
+With several processes, set `NUMBA_NUM_THREADS=1` to avoid oversubscribing
+the CPU.
 
-## Reproduce
+## Using the solver
 
 ```
-python tools/check_baseline.py --variants    # port == JS worker, 44 runs
+python -m sart.solver photo.jpg --setup auto --lines 4000 --out out/
 ```
 
-Experiment commands are listed in `REPORT.md` next to the numbers they
-produce.
-
-## Using the harness (API in brief)
+writes `out/plan.json` (each thread's nail sequence, bottom thread first,
+the solve order and the predicted likeness after every line) and
+`out/preview.png` (the simulated piece as seen at 2 m), and prints the
+likeness, thread length and build time. `--setup` is one of `auto`,
+`classic` (black on white), `two-tone` (black + white on a mid-grey board),
+`two-tone-wk`, `light-two-tone`, `white-two-tone`; `--nails`, `--diameter`
+(mm) and `--thread` (mm) set the board.
 
 ```python
-from sart import testset, physics, metrics, core, bench
+from sart import solver
+img = solver.load_image('photo.jpg')                 # sRGB in [0, 1]
+plan = solver.solve(img, solver.PRESETS['two-tone'], max_lines=4000)
+plan.paths                  # per thread (bottom first): nail sequence
+plan.curve()                # predicted L* error after every line: the effort dial
+plan.at(2500)               # the same piece stopped after 2500 lines (valid, buildable)
+plan.lines_within(0.5)      # fewest lines within 0.5 L* of the full plan
+solver.score(plan, img)     # physical likeness and costs (dL, MS-SSIM, thread m, hours)
+solver.render(plan)         # simulated view, L*/100
+ranked = solver.choose_setup(img)                    # board and threads for this image
+```
+
+Tones are linear reflectances (`solver.BLACK_THREAD` = 0.0056,
+`WHITE_THREAD` = 0.80, `GREY_BOARD` = 0.20, ...); threads are listed bottom
+(built first) to top. Each thread is one continuous path.
+
+## Using the harness
+
+```python
+from sart import testset, physics, metrics, core
 
 phys = physics.Physical()                    # 600 mm board, 0.2 mm thread, viewed at 2 m
 target = testset.frame('cat', 250)           # sRGB grey, board-masked, 250 x 250
-
-pb = core.Problem(target, nails=240, size=250, phys=phys)   # physical model, L* objective
-path, st = core.greedy_path(pb, 4000)        # the app's search, physical model
-x, st, order, _ = core.lazy_greedy(pb, 3940) # best chord anywhere, then...
-path, x, st, n = core.route(pb, x, st)       # ...one continuous thread (Eulerian trail)
-
+pb = core.Problem(target, nails=240, size=250, phys=phys)   # single thread, L* objective
+path, st = core.greedy_path(pb, 4000)
 m = metrics.evaluate(path, 240, phys, testset.frame('cat', phys.eval_px))
 m['dL_rmse'], m['ms_ssim'], m['lines'], m['thread_m']
 ```
@@ -61,9 +103,28 @@ m['dL_rmse'], m['ms_ssim'], m['lines'], m['thread_m']
   model at `phys.distance_mm`. Secondary: `ms_ssim` (higher is better).
   Chosen by checking metrics against the eye (`DECISIONS.md` D5).
 - Always evaluate on the default `eval_px=1000` grid.
-- `python -m sart.bench <method>... --jobs 4` runs registered methods
-  (`sart/methods.py`) on all 11 images and writes `results/bench/<method>/`;
-  `bench.table([...], ref='baseline')` and `bench.sheet([...], png)` build
-  comparison tables and contact sheets from those files.
-- With several processes, set `NUMBA_NUM_THREADS=1` to avoid oversubscribing
-  the CPU.
+- Multi-thread results: `layers.evaluate` (also gives `dE_rmse` for colour).
+
+## Reproduce
+
+Every number in `REPORT.md` comes from one of these (run from this
+directory; times on a shared 4-core machine):
+
+```
+python tools/check_baseline.py --variants              # port == JS worker: 55 runs identical (~5 min)
+python experiments/e01_physics_validation.py           # overlap models vs occlusion render
+python experiments/e02_metric_vs_eye.py                # metric-vs-eye grids
+python -m sart.bench baseline baseline_a167 g_app_model g_phys_alpha g_len g_lin_target \
+    g_lstar greedy_phys global_route global_ls_route --jobs 4   # Benchmark 1 (~20 min)
+python experiments/e03_working_resolution.py           # working grid 120-700 px
+python experiments/e05_tones_sweep.py --jobs 2         # board and thread tones (~60 min)
+python experiments/e06_app_two_tone.py                 # the app's own two-tone mode (needs E05)
+python experiments/e07_final.py --jobs 2               # final comparison, 11 + held-out (~30 min)
+python experiments/figures.py                          # report figures from saved results
+```
+
+The relaxation bound and the path search figures were run from
+`sart/relax.py` and `sart/pathsearch.py` (see `RESEARCH_LOG.md` for the
+calls). The two subagent studies have their own commands:
+`results/eA_physical_tradeoffs/REPORT.md` and
+`results/eB_input_suitability/REPORT.md`.

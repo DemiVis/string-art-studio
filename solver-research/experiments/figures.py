@@ -46,12 +46,27 @@ def curves(rows, out):
     for ax, (key, title) in zip(axes, (('dL_2m', 'Perceived lightness error at 2 m (dL, lower is better)'),
                                        ('ms_ssim_2m', 'Structure at 2 m (MS-SSIM, higher is better)'))):
         _style(ax)
+        ends = {}
         for m in ('app', 'classic', 'two-tone', 'auto'):
             xs = [1000, 2000, 3000, 4000]
             ys = [np.mean([at_most(r['curve'], x, key) for r in rows if r['method'] == m]) for x in xs]
             ax.plot(xs, ys, color=COLOURS[m], lw=2, marker='o', ms=6, solid_capstyle='round')
-            ax.annotate(LABELS[m], (xs[-1], ys[-1]), xytext=(8, 0), textcoords='offset points',
-                        va='center', fontsize=8, color=INK)
+            ends[m] = ys[-1]
+        # end labels, spread apart where lines converge, joined by thin leaders
+        lo, hi = ax.get_ylim()
+        gap = 0.06 * (hi - lo)
+        order = sorted(ends, key=ends.get)
+        pos = {}
+        for m in order:
+            y = ends[m]
+            prev = [pos[k] for k in pos]
+            while any(abs(y - p) < gap for p in prev):
+                y += gap / 4
+            pos[m] = y
+        for m in order:
+            ax.annotate(LABELS[m], (4000, ends[m]), xytext=(4250, pos[m]), textcoords='data',
+                        va='center', fontsize=8, color=INK,
+                        arrowprops=dict(arrowstyle='-', color=INK2, lw=0.6, shrinkA=0, shrinkB=4))
         ax.set_title(title, fontsize=10, color=INK, loc='left')
         ax.set_xlabel('lines (all threads)', fontsize=9, color=INK2)
         ax.set_xticks([1000, 2000, 3000, 4000])
@@ -102,12 +117,46 @@ def contact(names, out):
     g.save(out)
 
 
+def final_tables(rows, out):
+    """Markdown tables for E07: per image, means, distances, curves, costs."""
+    M = ['app', 'classic', 'two-tone', 'two-tone-wk', 'light-two-tone', 'white-two-tone',
+         'auto', 'auto120']
+    R = {(r['image'], r['method']): r for r in rows}
+    imgs = list(dict.fromkeys(r['image'] for r in rows if not r.get('held_out')))
+    held = list(dict.fromkeys(r['image'] for r in rows if r.get('held_out')))
+    L = ['## dL at 2 m per image (lower is better)', '',
+         '| image | ' + ' | '.join(M) + ' | auto chose |', '|---' * (len(M) + 2) + '|']
+    for i in imgs + held:
+        L.append(f'| {i}{" (held out)" if i in held else ""} | '
+                 + ' | '.join(f"{R[(i, m)]['dL_2m']:.2f}" for m in M) + f" | {R[(i, 'auto')]['setup']} |")
+    def mean(m, k, ims=imgs):
+        return np.mean([R[(i, m)][k] for i in ims])
+    L += ['', '## Means over the 11 test images', '',
+          '| method | dL 1 m | dL 2 m | dL 4 m | MS-SSIM 2 m | dL 2 m, at most 1000 / 2000 / 3000 lines | lines | thread m | build h | solve s |',
+          '|---|---|---|---|---|---|---|---|---|---|']
+    for m in M:
+        c = [np.mean([at_most(R[(i, m)]['curve'], x, 'dL_2m') for i in imgs]) for x in (1000, 2000, 3000)]
+        L.append(f"| {m} | {mean(m, 'dL_1m'):.2f} | {mean(m, 'dL_2m'):.2f} | {mean(m, 'dL_4m'):.2f} | "
+                 f"{mean(m, 'ms_ssim_2m'):.3f} | {c[0]:.1f} / {c[1]:.1f} / {c[2]:.1f} | {mean(m, 'lines'):.0f} | "
+                 f"{mean(m, 'thread_m'):.0f} | {mean(m, 'build_h'):.1f} | {mean(m, 'solve_s'):.1f} |")
+    base = {i: R[(i, 'app')]['dL_2m'] for i in imgs}
+    L += ['', '## Against the app (dL at 2 m, 11 images)', '',
+          '| method | mean change | images better | images worse |', '|---|---|---|---|']
+    for m in M[1:]:
+        d = [R[(i, m)]['dL_2m'] - base[i] for i in imgs]
+        L.append(f'| {m} | {np.mean(d):+.2f} ({100 * np.mean(d) / np.mean(list(base.values())):+.1f} %) '
+                 f'| {sum(x < 0 for x in d)} | {sum(x > 0 for x in d)} |')
+    with open(out, 'w') as f:
+        f.write('\n'.join(L) + '\n')
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     f7 = os.path.join(ROOT, 'e07', 'final.json')
     if os.path.exists(f7):
         rows = json.load(open(f7))
         curves([r for r in rows if not r.get('held_out')], os.path.join(OUT, 'curves.png'))
+        final_tables(rows, os.path.join(ROOT, 'e07', 'tables.md'))
         contact(['cameraman', 'cat', 'eagle', 'bust'], os.path.join(OUT, 'contact_photos.png'))
         contact(['astronaut', 'coins', 'horse', 'logo'], os.path.join(OUT, 'contact_mixed.png'))
         contact(['rings', 'flat', 'fog'], os.path.join(OUT, 'contact_tests.png'))
