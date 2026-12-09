@@ -95,3 +95,48 @@ generated or loaded at run time; nothing third-party is committed.
   rasterisation. The check injects V8's coordinates so it tests the logic;
   with libm coordinates 40 of 44 runs are still identical and the other 4
   diverge only after step 650 or later (`results/baseline_check/`). This is immaterial to every result here.
+- The port also covers the worker's multi-layer mode (board colour, layers
+  solved in turn on one shared board): with a grey board and black + white
+  layers, all 11 images are identical too, 55/55 runs in all
+  (`results/baseline_check/check_output_variants.txt`). This is the fair
+  app baseline for two-tone set-ups (E06).
+
+## D8. Solver-side image model
+
+- **Options:** the app's model (alpha-blend toward the thread colour in
+  sRGB, alpha a free knob); additive coverage; multiplicative transmission
+  with per-pass coverage from the real thread width and pixel pitch.
+- **Chosen:** multiplicative transmission, coverage = thread_mm / pitch_mm
+  x Wu coverage x chord-angle correction, composited in linear light
+  (E01: 0.7-3.2 L* RMSE against the occlusion render with no bias, vs
+  1.7-4.4 and biased light for plain multiplicative and 8-24 for additive;
+  Benchmark 1 for the effect on results).
+- **Why not keep alpha as a knob:** a free alpha hides a physical
+  quantity (thread width relative to the board) behind a setting users must
+  tune by eye; the app's default is right only by accident (two errors that
+  cancel, Benchmark 1). With the physical model, thread width, board size and
+  board/thread tones are inputs, so the solver can be asked "what if".
+
+## D9. Objective space
+
+- **Options:** squared error in linear light, sRGB values, CIE L*;
+  with or without the eye's blur inside the objective.
+- **Chosen:** L*, unblurred, on the working grid. Linear light is *worse*
+  than the baseline (it barely sees dark-area errors); L* is what makes the
+  physical model pay off (Benchmark 1: 15.80 -> 13.97 mean dL). The eye's
+  blur is left to the working grid's coarseness (250 px = 2.4 mm at 600 mm,
+  E03); a blur inside the objective would make each chord's gain non-local
+  and the greedy ~10x slower for no measured headroom (next).
+
+## D10. Search strategy
+
+- **Options:** path greedy (the app's); global lazy greedy then Eulerian
+  routing; swap local search; continuous relaxation and rounding; path-
+  preserving local search.
+- **Chosen:** path greedy. The relaxation's lower bound puts all search
+  headroom at 4-8 % of model error (a few tenths of dL); global greedy +
+  routing, swap local search and path local search each recovered ~0 of it
+  (Benchmark 1, relaxation bound, path search). Effort goes into the model
+  and the materials instead.
+- **Also:** working grid 250 px (E03: equal likeness, ~2.5x faster
+  than 500 px); no repeated chords per thread.

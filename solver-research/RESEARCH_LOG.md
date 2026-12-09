@@ -162,3 +162,43 @@ Path greedy at 120-700 px (5 mm to 0.86 mm pixels), 4 images: dL varies by
 (4.5 s at 500 px, 1.9 s at 250, 0.8 s at 120). The eye at 2 m cannot see
 1 mm detail, so a finer working grid buys nothing.
 **Decision:** new methods work at 250 px.
+
+### Layered threads (`sart/layers.py`)
+
+The line budget dominates and a single black thread on white plateaus
+(Benchmark 1, and subagent A's width sweep: ~dL 13 at any line count).
+A thread can only darken; light areas are bare board. So the next lever is
+*what* is strung, not how it is searched: a toned board with dark and
+light threads, each its own continuous thread, stacked bottom to top.
+Model per pixel: R = Rb * prod T_k + sum_k rho_k (1 - T_k) prod_{j>k} T_j
+(each layer's union occludes what is under it). One greedy lays, at each
+step, the best next chord of any layer, so the split between threads is
+decided by the image. Grey fast path: R is linear in one layer's T, slope
+prod_{j>k} T_j * (R_below - rho_k), so a candidate costs one table lookup per
+pixel as in the single-thread core; checked identical to the general path
+and to the single-thread core at K = 1, 14x faster than the general path.
+
+### E04: board and thread tones, first pass -- spoilt by a solver bug
+
+Four set-ups (W+k, B+w, G+kw, W+kw) on all images. Two-tone on a grey board
+won clearly on photos (cameraman dL 12.6 -> 9.5, eagle 13.0 -> 9.3), but some
+runs gave one layer **zero** lines (horse G+kw [0, 4000], flat, fog). Cause:
+a layer with no improving chord from its current nail was switched off for
+good. At the start that happens easily (on a grey board, chords from the top
+nail mostly cross areas that need lightening), and it never recovered,
+though the other layer's chords soon made improving moves available. Fixed:
+every layer is re-scanned each step (no permanent switch-off), and each
+layer starts at its best chord. Bust on a 0.10 board: [0, 1220] lines ->
+[2623, 1195], model error 941 -> 898. E04 is superseded by E05 (same set-ups
+plus a tone sweep); its script and numbers are not kept.
+
+The app has the same trap: one start nail for every layer and early stop
+per layer (on horse with a grey board, the app's black layer stops at
+step 0). Auto start nails would be a trivial fix there.
+
+### App port: multi-layer mode verified
+
+The worker solves layers one after another on one shared board. The port
+now does too, and on a grey board with black + white layers it matches the
+real worker on all 11 images (55/55 runs identical with the other variants).
+So the app's *own* two-tone result can be measured fairly (E06).

@@ -326,6 +326,7 @@ def _joint_greedy_grey(off, idx, cov, T, threads, board, ft, w, n, starts, budge
         paths[k, 0] = starts[k]
     used = np.zeros((K, off.shape[0] - 1), np.uint8)
     who = np.empty(cap, np.int8)
+    gains = np.empty(cap)
     placed = 0
     while placed < cap:
         # every layer is re-scanned each step: one that has no improving
@@ -356,8 +357,9 @@ def _joint_greedy_grey(off, idx, cov, T, threads, board, ft, w, n, starts, budge
         lens[bk] += 1
         at[bk] = bj
         who[placed] = bk
+        gains[placed] = best
         placed += 1
-    return paths, lens, who[:placed]
+    return paths, lens, who[:placed], gains[:placed]
 
 
 def joint_greedy(lp: LayerProblem, budgets, starts=None, total=None):
@@ -372,16 +374,17 @@ def joint_greedy(lp: LayerProblem, budgets, starts=None, total=None):
     cap = int(total if total is not None else budgets.sum())
     ends = lp.cache.ends.astype(np.int64)
     if lp.C == 1:
+        Rc = np.empty(T.shape[1])
+        rc = np.empty(T.shape[1])
+        _composite_grey(T, lp.threads, lp.board, lp.f_target, lut, Rc, rc)
+        lp.last_err0 = float(np.sum(lp.w * rc * rc))
         if starts is None:
-            Rc = np.empty(T.shape[1])
-            rc = np.empty(T.shape[1])
-            _composite_grey(T, lp.threads, lp.board, lp.f_target, lut, Rc, rc)
             starts = _best_starts_grey(lp.off, lp.idx, lp.cov, T, Rc, rc, lp.threads, lp.board,
                                        lp.f_target, lp.w, ends, lp.allowed, lut)
-        paths, lens, who = _joint_greedy_grey(lp.off, lp.idx, lp.cov, T, lp.threads, lp.board,
-                                              lp.f_target, lp.w, lp.nails,
-                                              np.asarray(starts, np.int64), budgets, lp.min_gap,
-                                              cap, lut)
+        paths, lens, who, gains = _joint_greedy_grey(
+            lp.off, lp.idx, lp.cov, T, lp.threads, lp.board, lp.f_target, lp.w, lp.nails,
+            np.asarray(starts, np.int64), budgets, lp.min_gap, cap, lut)
+        lp.last_gains = gains    # exact model-error drop of each placement
     else:
         if starts is None:
             starts = _best_starts(lp.off, lp.idx, lp.cov, T, lp.threads, lp.board, lp.C,
@@ -459,11 +462,12 @@ def _blur(ch, phys, distance_mm, pad):
     return np.fft.irfft2(np.fft.rfft2(buf) * physics._mtf_cache[key], s=(N, N))[o:o + n, o:o + n]
 
 
-def evaluate(paths, nails, threads, board, phys, target_srgb_eval, angles=None):
+def evaluate(paths, nails, threads, board, phys, target_srgb_eval, angles=None,
+             offset=DEFAULT_OFFSET):
     """dE_rmse (CIELAB Delta E 1976 RMSE; equals dL_rmse for grey), plus
     per-component RMSEs and cost metrics."""
     from . import metrics
-    lin = simulate(paths, nails, threads, board, phys, angles=angles)
+    lin = simulate(paths, nails, threads, board, phys, offset=offset, angles=angles)
     t = np.asarray(target_srgb_eval, np.float64).copy()
     if t.ndim == 2:
         t = t[..., None]
@@ -480,6 +484,6 @@ def evaluate(paths, nails, threads, board, phys, target_srgb_eval, angles=None):
            'dL_rmse': float(np.sqrt(np.mean(d[:, 0] ** 2)))}
     lk = metrics.likeness(vr[..., 0], vt[..., 0], mask, phys.eval_mm)
     out['ms_ssim'] = lk['ms_ssim']
-    out.update(metrics.cost(list(paths), nails, phys.diameter_mm, angles=angles))
+    out.update(metrics.cost(list(paths), nails, phys.diameter_mm, offset=offset, angles=angles))
     out['_views'] = (vr, vt)
     return out
