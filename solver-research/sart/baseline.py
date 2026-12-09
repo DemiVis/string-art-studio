@@ -57,7 +57,7 @@ class BaselineConfig:
 
 @dataclass
 class Result:
-    path: np.ndarray                    # nail sequence, len = lines + 1
+    path: np.ndarray                    # nail sequence of the first layer (even if empty), len = lines + 1
     nails: int
     offset: float = DEFAULT_OFFSET
     angles: np.ndarray | None = None    # non-uniform layouts only

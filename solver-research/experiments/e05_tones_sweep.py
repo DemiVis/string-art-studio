@@ -50,9 +50,9 @@ def run_image(name):
         threads = [[t] for t in thr]
         lp = layers.LayerProblem(t250, threads=threads, board=[board], size=250, phys=phys)
         t0 = time.perf_counter()
-        paths, T = layers.joint_greedy(lp, [TOTAL] * len(thr), total=TOTAL)
+        res = layers.joint_greedy(lp, [TOTAL] * len(thr), total=TOTAL)
         solve_s = time.perf_counter() - t0
-        order = lp.last_order
+        paths, T, order = res.paths, res.T, res.order
         R = np.full(T.shape[1], board)
         for k in range(len(thr)):
             R = R * T[k] + thr[k] * (1 - T[k])

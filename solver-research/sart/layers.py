@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
+from typing import NamedTuple
 
 import numba as nb
 import numpy as np
@@ -45,9 +46,9 @@ def to_percept(R, C, out):
         out[0] = 1.16 * _f_lab(max(R[0], 0.0)) - 0.16
         return
     r, g, b = max(R[0], 0.0), max(R[1], 0.0), max(R[2], 0.0)
-    X = (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.9504559
+    X = (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.9504700   # = WHITE: RGB white -> a* = b* = 0
     Y = (0.2126729 * r + 0.7151522 * g + 0.0721750 * b)
-    Z = (0.0193339 * r + 0.1191920 * g + 0.9503041 * b) / 1.0890578
+    Z = (0.0193339 * r + 0.1191920 * g + 0.9503041 * b) / 1.0888300
     fx, fy, fz = _f_lab(X), _f_lab(Y), _f_lab(Z)
     out[0] = 1.16 * fy - 0.16
     out[1] = 5.0 * (fx - fy)
@@ -87,12 +88,11 @@ class LayerProblem:
         self.board = np.asarray(self.board, np.float64).reshape(self.C)
         self.K = self.threads.shape[0]
         self.pitch = self.phys.diameter_mm / S
-        cc = board_cache(self.nails, S, self.phys.diameter_mm, self.offset, self.angles)
+        cc, self.cov, self.allowed = _geometry(self.nails, S, self.phys.diameter_mm, self.offset,
+                                               self.angles, self.phys.thread_mm, self.min_gap)
         self.cache = cc
         self.off, self.idx = cc.off, cc.idx
-        self.cov = scaled_cov(cc.off, cc.cov, angle_factor(cc), self.phys.thread_mm / self.pitch)
         self.E = cc.ends.shape[0]
-        self.allowed = allowed_mask(cc.ends, self.nails, self.min_gap)
         lin = physics.srgb_to_linear(t).reshape(S * S, self.C)
         self.f_target = np.ascontiguousarray(percept_np(lin).reshape(S * S, self.C))
         c = (S - 1) / 2.0
@@ -101,6 +101,23 @@ class LayerProblem:
 
     def new_T(self):
         return np.ones((self.K, self.size * self.size))
+
+
+_GEOMETRY: dict = {}
+
+
+def _geometry(nails, size, diameter_mm, offset, angles, thread_mm, min_gap):
+    """Chord cache, physical coverage and nail-gap mask, memoised (one
+    entry): set-ups that differ only in tones share them."""
+    key = (nails, size, float(diameter_mm), float(offset),
+           None if angles is None else np.asarray(angles, np.float64).tobytes(),
+           float(thread_mm), int(min_gap))
+    if key not in _GEOMETRY:
+        _GEOMETRY.clear()
+        cc = board_cache(nails, size, diameter_mm, offset, angles)
+        cov = scaled_cov(cc.off, cc.cov, angle_factor(cc), thread_mm / (diameter_mm / size))
+        _GEOMETRY[key] = (cc, cov, allowed_mask(cc.ends, nails, min_gap))
+    return _GEOMETRY[key]
 
 
 NLUT = 1 << 16
@@ -116,6 +133,18 @@ def lstar_lut():
 
 
 @nb.njit(cache=True, inline='always')
+def _lut(lut, R):
+    """Tabulated L*/100 at linear reflectance R (linear interpolation)."""
+    x = R * NLUT
+    i = int(x)
+    if i >= NLUT:
+        return lut[NLUT]
+    if i < 0:
+        return lut[0]
+    return lut[i] + (x - i) * (lut[i + 1] - lut[i])
+
+
+@nb.njit(cache=True, inline='always')
 def _pix_err(T, q, kk, tk, threads, board, C, ft, buf, R, lut):
     """Perceptual squared error at pixel q with layer kk's transmission
     replaced by tk."""
@@ -125,15 +154,7 @@ def _pix_err(T, q, kk, tk, threads, board, C, ft, buf, R, lut):
         for k in range(K):
             t = tk if k == kk else T[k, q]
             acc = acc * t + threads[k, 0] * (1.0 - t)
-        x = acc * NLUT
-        i = int(x)
-        if i >= NLUT:
-            v = lut[NLUT]
-        elif i < 0:
-            v = lut[0]
-        else:
-            v = lut[i] + (x - i) * (lut[i + 1] - lut[i])
-        d = v - ft[q, 0]
+        d = _lut(lut, acc) - ft[q, 0]
         return d * d
     for c in range(C):
         acc = board[c]
@@ -165,10 +186,8 @@ def _gain(e, kk, off, idx, cov, T, threads, board, C, ft, w, buf, R, lut):
 @nb.njit(cache=True)
 def _joint_greedy(off, idx, cov, T, threads, board, C, ft, w, n, starts, budgets, min_gap, cap, lut):
     K = T.shape[0]
-    total = 0
-    for k in range(K):
-        total += budgets[k]
-    paths = np.full((K, total + 1), -1, np.int32)
+    width = min(budgets.max(), cap) + 1
+    paths = np.full((K, width), -1, np.int32)
     lens = np.ones(K, np.int64)
     at = starts.copy()
     for k in range(K):
@@ -177,6 +196,7 @@ def _joint_greedy(off, idx, cov, T, threads, board, C, ft, w, n, starts, budgets
     buf = np.empty(3)
     R = np.empty(3)
     who = np.empty(cap, np.int8)
+    gains = np.empty(cap)
     placed = 0
     while placed < cap:
         best = 0.0
@@ -206,8 +226,9 @@ def _joint_greedy(off, idx, cov, T, threads, board, C, ft, w, n, starts, budgets
         lens[bk] += 1
         at[bk] = bj
         who[placed] = bk
+        gains[placed] = best
         placed += 1
-    return paths, lens, who[:placed]
+    return paths, lens, who[:placed], gains[:placed]
 
 
 @nb.njit(cache=True)
@@ -226,17 +247,6 @@ def _best_starts(off, idx, cov, T, threads, board, C, ft, w, ends, allowed, lut)
                 best = g
                 out[k] = ends[e, 0]
     return out
-
-
-@nb.njit(cache=True, inline='always')
-def _lut(lut, R):
-    x = R * NLUT
-    i = int(x)
-    if i >= NLUT:
-        return lut[NLUT]
-    if i < 0:
-        return lut[0]
-    return lut[i] + (x - i) * (lut[i + 1] - lut[i])
 
 
 @nb.njit(cache=True, inline='always')
@@ -310,10 +320,8 @@ def _joint_greedy_grey(off, idx, cov, T, threads, board, ft, w, n, starts, budge
     Rc = np.empty(S2)
     rc = np.empty(S2)
     _composite_grey(T, threads, board, ft, lut, Rc, rc)
-    total = 0
-    for k in range(K):
-        total += budgets[k]
-    paths = np.full((K, total + 1), -1, np.int32)
+    width = min(budgets.max(), cap) + 1
+    paths = np.full((K, width), -1, np.int32)
     lens = np.ones(K, np.int64)
     at = starts.copy()
     for k in range(K):
@@ -356,46 +364,63 @@ def _joint_greedy_grey(off, idx, cov, T, threads, board, ft, w, n, starts, budge
     return paths, lens, who[:placed], gains[:placed]
 
 
-def joint_greedy(lp: LayerProblem, budgets, starts=None, total=None):
+class LayerSolve(NamedTuple):
+    paths: list           # per layer, bottom first: nail sequence, start nail first
+    T: np.ndarray         # (K, S*S) final transmission of each layer
+    order: np.ndarray     # layer index of each chord, in solve order (int64)
+    gains: np.ndarray     # model-error drop of each chord, in solve order
+    err0: float           # model error of the bare board
+
+
+def joint_greedy(lp: LayerProblem, budgets, starts=None, total=None) -> LayerSolve:
     """Lay chords one at a time, each the best next move of any layer, until
     every layer is out of budget or improving moves, or `total` lines are
     laid. starts=None begins each layer at the first nail of its own best
-    chord. Returns a list of K nail sequences (bottom layer first) and T;
-    `lp.last_order` holds the layer of each placement in solve order."""
+    chord (the first chord laid from there may differ). Any prefix of the
+    solve order is itself a valid result (`prefix`), and its model error is
+    err0 - sum(gains[:m]) exactly."""
+    if lp.K > 127:
+        raise ValueError('at most 127 layers')
     T = lp.new_T()
     lut = lstar_lut()
     budgets = np.asarray(budgets, np.int64)
+    if budgets.shape != (lp.K,):
+        raise ValueError(f'budgets: need one per layer ({lp.K})')
     cap = int(total if total is not None else budgets.sum())
     ends = lp.cache.ends.astype(np.int64)
+    if starts is not None:
+        starts = np.asarray(starts, np.int64)
+        if starts.shape != (lp.K,) or starts.min() < 0 or starts.max() >= lp.nails:
+            raise ValueError(f'starts: need one nail index per layer ({lp.K})')
     if lp.C == 1:
         Rc = np.empty(T.shape[1])
         rc = np.empty(T.shape[1])
         _composite_grey(T, lp.threads, lp.board, lp.f_target, lut, Rc, rc)
-        lp.last_err0 = float(np.sum(lp.w * rc * rc))
+        err0 = float(np.sum(lp.w * rc * rc))
         if starts is None:
             starts = _best_starts_grey(lp.off, lp.idx, lp.cov, T, Rc, rc, lp.threads, lp.board,
                                        lp.f_target, lp.w, ends, lp.allowed, lut)
         paths, lens, who, gains = _joint_greedy_grey(
             lp.off, lp.idx, lp.cov, T, lp.threads, lp.board, lp.f_target, lp.w, lp.nails,
-            np.asarray(starts, np.int64), budgets, lp.min_gap, cap, lut)
-        lp.last_gains = gains    # exact model-error drop of each placement
+            starts, budgets, lp.min_gap, cap, lut)
     else:
+        err0 = model_error(lp, T)
         if starts is None:
             starts = _best_starts(lp.off, lp.idx, lp.cov, T, lp.threads, lp.board, lp.C,
                                   lp.f_target, lp.w, ends, lp.allowed, lut)
-        paths, lens, who = _joint_greedy(lp.off, lp.idx, lp.cov, T, lp.threads, lp.board, lp.C,
-                                         lp.f_target, lp.w, lp.nails,
-                                         np.asarray(starts, np.int64), budgets, lp.min_gap, cap,
-                                         lut)
-    lp.last_order = who
-    return [paths[k, :lens[k]].copy() for k in range(lp.K)], T
+        paths, lens, who, gains = _joint_greedy(
+            lp.off, lp.idx, lp.cov, T, lp.threads, lp.board, lp.C, lp.f_target, lp.w, lp.nails,
+            starts, budgets, lp.min_gap, cap, lut)
+    return LayerSolve([paths[k, :lens[k]].copy() for k in range(lp.K)], T,
+                      who.astype(np.int64), gains, err0)
 
 
 def prefix(paths, order, m):
     """The joint solution after its first m placements (any prefix of the
-    solve order is itself a valid multi-thread result)."""
+    solve order is itself a valid multi-thread result). Returns copies."""
+    m = max(0, min(int(m), len(order)))
     counts = np.bincount(np.asarray(order[:m], np.int64), minlength=len(paths))
-    return [p[:c + 1] for p, c in zip(paths, counts)]
+    return [p[:c + 1].copy() for p, c in zip(paths, counts)]
 
 
 def composite(lp: LayerProblem, T):

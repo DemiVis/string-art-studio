@@ -91,11 +91,13 @@ class Plan:
         return int(len(self.order))
 
     def at(self, lines: int) -> list:
-        """Each layer's nail sequence after the first `lines` chords of the solve."""
+        """Each layer's nail sequence after the first `lines` chords of the
+        solve (clamped to 0..self.lines)."""
         return layers.prefix(self.paths, self.order, int(lines))
 
     def curve(self) -> np.ndarray:
-        """Predicted L* RMSE (working grid, no eye blur) after 0..lines chords."""
+        """Predicted L* RMSE (working grid, no eye blur) after 0..lines chords
+        (weighted RMSE if the solve had weights)."""
         err = self.err0 - np.concatenate([[0.0], np.cumsum(self.gains)])
         return 100.0 * np.sqrt(np.maximum(err, 0.0) / self.weight)
 
@@ -123,24 +125,31 @@ def _problem(image_srgb, setup: Setup) -> layers.LayerProblem:
 def solve(image_srgb, setup: Setup = Setup(), max_lines: int = 4000,
           weights: np.ndarray | None = None, starts=None) -> Plan:
     """Solve for up to `max_lines` chords in total (fewer if no chord helps).
-    `weights` (working_px x working_px, optional) raises the importance of
-    regions such as a face."""
+
+    image_srgb: (H, W) grey or (H, W, 3|4) colour, sRGB values in [0, 1]
+    (see load_image); centre-cropped to a square.
+    weights: optional non-negative (H, W) importance map on the same image
+    grid (e.g. higher on a face); cropped and resized like the image.
+    starts: optional start nail per thread; default: each thread's best chord.
+    The first call in a process also loads numba's compiled code (~1 s)."""
     t0 = time.perf_counter()
     lp = _problem(image_srgb, setup)
     if weights is not None:
         w = np.asarray(weights, np.float64)
-        if w.shape != (setup.working_px, setup.working_px):
-            w = np.asarray(_resize(w, setup.working_px))
-        lp.w = lp.w * w.ravel()
-    paths, _ = layers.joint_greedy(lp, [max_lines] * lp.K, starts=starts, total=max_lines)
-    return Plan(setup, paths, lp.last_order.astype(np.int64), lp.last_gains.copy(),
-                lp.last_err0, float(lp.w.sum()), time.perf_counter() - t0)
+        if w.ndim != 2 or np.any(w < 0):
+            raise ValueError('weights: a 2-D array of non-negative values')
+        lp.w = lp.w * np.clip(_square(w, setup.working_px), 0, None).ravel()
+    r = layers.joint_greedy(lp, [max_lines] * lp.K, starts=starts, total=max_lines)
+    return Plan(setup, r.paths, r.order, r.gains, r.err0, float(lp.w.sum()),
+                time.perf_counter() - t0)
 
 
 def choose_setup(image_srgb, candidates=PRESETS, max_lines: int = 4000,
                  working_px: int | None = None):
-    """Solve each candidate set-up and rank them by predicted L* RMSE at
-    `max_lines`. Returns [(predicted_dL, plan), ...], best first.
+    """Solve each candidate set-up and rank them by predicted L* RMSE at the
+    end of its plan (at most `max_lines`; a plan that stops earlier has
+    reached its best). Returns [(predicted_dL, plan), ...], best first.
+    Likeness only: thread length and build time are in each plan.
     working_px (e.g. 120) ranks on a coarser grid, ~4x faster; the plans
     returned are then at that grid, so re-solve the winner at full size."""
     cands = candidates.values() if isinstance(candidates, dict) else candidates
@@ -173,29 +182,50 @@ def score(plan: Plan, image_srgb, lines: int | None = None, distance_mm: float =
 
 
 # ── image input ──────────────────────────────────────────────────────────
-def _resize(a, n):
+def _square(a, n):
+    """Centre-crop a 2-D array to a square and resize it to n x n (Lanczos)."""
     from PIL import Image
+    h, w = a.shape
+    s = min(h, w)
+    a = a[(h - s) // 2:(h - s) // 2 + s, (w - s) // 2:(w - s) // 2 + s]
+    if s == n:
+        return np.array(a, np.float64)
     im = Image.fromarray(np.asarray(a, np.float32), mode='F')
     return np.asarray(im.resize((n, n), Image.LANCZOS), np.float64)
 
 
 def _square_grey(img, n):
-    """sRGB image (H, W) or (H, W, 3) in [0, 1] -> (n, n) sRGB grey, centre-cropped."""
+    """sRGB image -> (n, n) sRGB grey in [0, 1], centre-cropped. Colour is
+    reduced to luminance in linear light; an alpha channel is composited
+    onto white."""
     a = np.asarray(img, np.float64)
+    if a.ndim == 3 and a.shape[2] == 1:
+        a = a[..., 0]
+    if a.ndim not in (2, 3) or (a.ndim == 3 and a.shape[2] not in (3, 4)):
+        raise ValueError(f'image: expected (H, W), (H, W, 3) or (H, W, 4), got {a.shape}')
+    if a.size == 0 or a.min() < 0 or a.max() > 1:
+        raise ValueError('image: sRGB values in [0, 1] expected (8-bit data: divide by 255, '
+                         'or use load_image)')
     if a.ndim == 3:
-        lum = physics.srgb_to_linear(a[..., :3]) @ np.array([0.2126, 0.7152, 0.0722])
+        rgb = a[..., :3]
+        if a.shape[2] == 4:
+            rgb = rgb * a[..., 3:] + (1.0 - a[..., 3:])
+        lum = physics.srgb_to_linear(rgb) @ np.array([0.2126, 0.7152, 0.0722])
         a = physics.linear_to_srgb(lum)
-    h, w = a.shape
-    s = min(h, w)
-    a = a[(h - s) // 2:(h - s) // 2 + s, (w - s) // 2:(w - s) // 2 + s]
-    return a if s == n else np.clip(_resize(a, n), 0, 1)
+    return np.clip(_square(a, n), 0, 1)
 
 
 def load_image(path):
-    from PIL import Image
-    im = Image.open(path)
-    im = im.convert('RGB') if im.mode not in ('L', 'RGB') else im
-    return np.asarray(im, np.float64) / 255.0
+    """An image file as sRGB values in [0, 1]: (H, W) grey or (H, W, 3|4),
+    upright (EXIF orientation applied); 16-bit grey kept at full depth."""
+    from PIL import Image, ImageOps
+    with Image.open(path) as im:
+        im = ImageOps.exif_transpose(im)
+        if im.mode in ('I;16', 'I;16B', 'I;16L', 'I'):
+            return np.clip(np.asarray(im, np.float64) / 65535.0, 0, 1)
+        if im.mode not in ('L', 'RGB', 'RGBA'):
+            im = im.convert('RGBA' if 'A' in im.mode or 'transparency' in im.info else 'RGB')
+        return np.asarray(im, np.float64) / 255.0
 
 
 # ── command line ─────────────────────────────────────────────────────────
@@ -216,12 +246,13 @@ def main(argv=None):
     if a.setup == 'auto':
         ranked = choose_setup(img, cands, a.lines)
         for d, p in ranked:
-            print(f'{p.setup.name:10s} predicted dL {d:6.2f}  lines {p.lines}  {p.solve_s:5.1f} s')
+            print(f'{p.setup.name:15s} predicted dL {d:6.2f}  lines {p.lines}  {p.solve_s:5.1f} s')
         plan = ranked[0][1]
     else:
         plan = solve(img, cands[a.setup], a.lines)
     os.makedirs(a.out, exist_ok=True)
-    json.dump(plan.to_json(), open(os.path.join(a.out, 'plan.json'), 'w'))
+    with open(os.path.join(a.out, 'plan.json'), 'w') as f:
+        json.dump(plan.to_json(), f)
     from PIL import Image
     v = render(plan, eval_px=800)
     Image.fromarray((np.clip(v, 0, 1) * 255).astype(np.uint8)).save(os.path.join(a.out, 'preview.png'))
