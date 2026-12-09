@@ -11,7 +11,7 @@ D = 600 mm with 0.2 mm thread when both are viewed proportionally.
     python experiments/eA4_board_size.py --images all --sets n240
     python experiments/eA4_board_size.py --sets sp,sim
 
-Writes results/eA4_board_size/<sets>_{runs.json,summary.csv,summary.md,*.png}.
+Writes results/eA4_board_size/<sets>[_all11]{.json,_paths.npz,_summary.csv,_summary.md,_grid*.png}.
 """
 import argparse
 import os

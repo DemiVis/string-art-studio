@@ -21,7 +21,7 @@ Parts:
 
     python experiments/eA6_recommend.py --images all
 
-Writes results/eA6_recommend/: ink.csv, validate.csv, summary.md, grid PNGs.
+Writes results/eA6_recommend/: ink.csv, validate.csv, plan.json, summary.md.
 """
 import argparse
 import json

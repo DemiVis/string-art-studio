@@ -5,10 +5,11 @@ budget (it stops when no chord helps); every prefix in eA_common.CHECKPOINTS
 is scored at 1, 2 and 4 m. The app's solver at app defaults (4000 lines,
 0.2 mm thread physics) is scored alongside as the reference.
 
-    python experiments/eA1_thread_width.py                       # 4-image subset
-    python experiments/eA1_thread_width.py --images all --widths 0.15,0.2,0.3,0.45,0.6 --tag all11
+    python experiments/eA1_thread_width.py --images all          # all 11 images, 7 widths
+    python experiments/eA1_thread_width.py --grids-only          # redraw pictures from paths.npz
 
-Writes results/eA1_thread_width[_<tag>]/: curves.json, summary.csv, grids.
+Writes results/eA1_thread_width[_<tag>]/: curves.json, summary.{csv,md}, paths.npz,
+grid_{L4000,best}_{2m,2m_centre,1m_centre}.png.
 """
 import argparse
 import os
@@ -106,22 +107,27 @@ def grids(out, widths, workers=2, px=240):
                 jobs.append((im, w, paths[f'{im}_{w}'].astype(np.int64), k))
         snaps = C.run_jobs(_grid_job, jobs, workers)
         by = {(j[0], j[1]): s for j, s in zip(jobs, snaps)}
-        rf, rc = [], []
+        rf, rc, r2 = [], [], []
         for im in GRID_IMAGES:
             ts = C.target_snap(im, C.physics.Physical())
+            tv2 = C.physics.target_view(C.testset.frame(im, 1000), C.physics.Physical())
             a = [C.tile(ts['full'], px, f'{im} target', 'photo seen at 2 m')]
             b = [C.tile(ts['crop1m'], px, f'{im} target', 'photo seen at 1 m')]
+            c = [C.tile(C._u8(tv2[350:650, 350:650]), 300, f'{im} target', 'photo seen at 2 m')]
             for w in cols:
                 sn = by[(im, w)]
                 name = 'app solver 0.2mm' if w == 'baseline' else f'{w} mm'
                 a.append(C.tile(sn['full'], px, f"{name} L{sn['k']}", f"dL {sn['dL']:.1f} (2 m)"))
                 b.append(C.tile(sn['crop1m'], px, f"{name} L{sn['k']}", f"dL {sn['dL1m']:.1f} (1 m)"))
+                c.append(C.tile(sn['crop2m'], 300, f"{name} L{sn['k']}", f"dL {sn['dL']:.1f} (2 m)"))
             rf.append(a)
             if im in CROP_IMAGES:
                 rc.append(b)
+                r2.append(c)
         tag = 'L4000' if key == 4000 else 'best'
         C.grid(rf, px, os.path.join(out, f'grid_{tag}_2m.png'))
         C.grid(rc, px, os.path.join(out, f'grid_{tag}_1m_centre.png'))
+        C.grid(r2, 300, os.path.join(out, f'grid_{tag}_2m_centre.png'))
 
 
 def main():

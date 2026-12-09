@@ -408,3 +408,46 @@ from prefixes. Tables: `results/e07/tables.md` (built by
   D12 as a product choice (dropping that preset: +0.23 dL, +0.006 MS-SSIM).
 - Speed on the shared machine: 3.5 s (one thread) / ~11 s (two threads)
   per solve; auto 47 s for five set-ups, 27 s choosing at 120 px.
+
+### Stopping point (`Plan.lines_within`)
+
+Fewest lines whose *predicted* L* error is within a tolerance of the full
+plan's, all 11 images at 4000 lines max: within 0.5 L*, two-tone plans need
+15 % fewer lines on average and black on white 9 %; within 1 L*, 24 % and
+13 %. (Two-tone curves flatten earlier, so the dial has more room there.)
+
+### Subagent A: physical trade-offs (`results/eA_physical_tradeoffs/REPORT.md`)
+
+Question handed over: how should thread width, line count, nails, board
+size and nail layout be chosen for the best likeness per unit of build
+effort, and can a tool recommend them? Harness: single black thread on
+white, physical greedy, whole likeness-vs-lines curves per setting. I
+checked the eA1 and eA7 tables against their result files; its code makes
+no network or shell calls and does not touch the foundation modules.
+(Its large comparison grids were converted to JPEG to keep the
+repository small.)
+
+- **Ink is an image property.** width x (lines where the greedy stops) is
+  constant within 5 % from 0.1 to 0.8 mm; a 100 px pilot solve predicts
+  it within 2.7 %. So **thread width = K / line budget** is a rule: at
+  1000 lines (0.77 mm on average) black on white reaches dL 13.98, against
+  29.9 with 0.2 mm thread and 14.41 for the app at 4000 lines.
+- Best width at 4000 lines and 240 nails: 0.3 mm (13.07 vs 13.92 at
+  0.2 mm). Thick thread (>= 0.45 mm) looks scratchy close up; the eye
+  sides with MS-SSIM there.
+- **Nails:** 360 on 600 mm: -0.5 dL on 11/11; never fewer than 240. The
+  min-gap guard is inert under the physical model.
+- **Board size:** with viewing distance proportional to size, only
+  width/diameter, nails and lines matter; scale the thread with the board.
+- **Layout: uniform nails cause concentric ring moiré** (every chord
+  skipping k nails is tangent to one circle). Jittering nails by +-0.25 of
+  the spacing removes ~55 % of it at no likeness cost. This explains the
+  rings I saw in the black-on-white contact sheets.
+- End to end (width rule, 360 jittered nails, black on white): 12.35 at
+  3000 lines (-14.3 %).
+- Losers: thin thread on 240 nails, thick thread at 1 m, edge-adaptive
+  layouts, fewer than 240 nails, an image-only formula for K.
+
+It also found what Benchmark 1 showed: on the high-contrast graphics the
+greedy runs past its best line count because its working-grid model has
+no eye blur; a stop based on predicted perceived error is open work.

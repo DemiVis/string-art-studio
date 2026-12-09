@@ -136,7 +136,8 @@ def eval_curve(path, nails, phys, image, checkpoints=CHECKPOINTS, distances=DIST
 
         def snap():
             s = {'k': k, 'dL': row['dL_rmse'],
-                 'full': _small(views[phys.distance_mm], view_px)}
+                 'full': _small(views[phys.distance_mm], view_px),
+                 'crop2m': _u8(views[phys.distance_mm][crop[0]:crop[1], crop[0]:crop[1]])}
             if 1000.0 in views:
                 s['crop1m'] = _u8(views[1000.0][crop[0]:crop[1], crop[0]:crop[1]])
                 s['dL1m'] = row.get('dL_rmse' if phys.distance_mm == 1000.0 else 'dL_rmse@1m')
@@ -221,14 +222,16 @@ def tile(u8, px, label, sub=None):
 
 
 def grid(rows_of_tiles, px, out_png):
-    """rows_of_tiles: list of rows, each a list of PIL tiles of size px."""
+    """rows_of_tiles: list of rows, each a list of PIL tiles of size px.
+    Saved as JPEG (quality 90) next to the given name, to keep the
+    repository small."""
     nr = len(rows_of_tiles)
     nc = max(len(r) for r in rows_of_tiles)
     g = Image.new('L', (px * nc, px * nr), 255)
     for i, r in enumerate(rows_of_tiles):
         for j, t in enumerate(r):
             g.paste(t, (j * px, i * px))
-    g.save(out_png, optimize=True)
+    g.save(os.path.splitext(out_png)[0] + '.jpg', quality=90, optimize=True)
 
 
 def dump(obj, path):

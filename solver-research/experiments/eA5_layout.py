@@ -8,10 +8,14 @@ Layouts (sart/geom_layouts.py):
   usage lam          denser where a 3x-nails pilot solve ends its chords
 Adaptive spacing is clamped to 0.5..2 x the uniform spacing.
 
-    python experiments/eA5_layout.py --images all
-    python experiments/eA5_layout.py --nails 120 --tag n120
+    python experiments/eA5_layout.py                              # 4 images, 7 layouts, 0.2 mm
+    python experiments/eA5_layout.py --images all --width 0.3 --layouts uniform,jitter:0.3,usage:0.5
+    python experiments/eA5_layout.py --width 0.2 --layouts uniform,jitter:0.25 --tag j025
+    python experiments/eA5b_rings.py --name n240_w0.2              # ring-moire scores
+    python experiments/eA5b_rings.py --name n240_w0.3_all11
+    python experiments/eA5b_rings.py --name j025
 
-Writes results/eA5_layout/<tag>_{runs.json,summary.csv,summary.md,*.png}.
+Writes results/eA5_layout/<name>{.json,_paths.npz,_summary.csv,_summary.md,_grid*.png}, name = n<N>_w<width>[_all11].
 """
 import argparse
 import os

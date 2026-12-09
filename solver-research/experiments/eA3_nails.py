@@ -4,11 +4,11 @@ Part 'nails': N in 120..720 with the min gap scaled to keep the app's
 angular gap (8 of 240 nails = 12 degrees), at each thread width given.
 Part 'gap': min_gap in {1, 2, 4, 8, 16, 32} at 240 nails.
 
-    python experiments/eA3_nails.py --part gap   --images all
-    python experiments/eA3_nails.py --part nails --images all --widths 0.2
-    python experiments/eA3_nails.py --part nails --widths 0.1,0.45 --tag widths
+    python experiments/eA3_nails.py --part gap   --images all --widths 0.2
+    python experiments/eA3_nails.py --part nails --images all --widths 0.3
+    python experiments/eA3_nails.py --part nails --widths 0.15,0.6 --nails 120,240,480,720 --tag widths
 
-Writes results/eA3_nails/<part>[_<tag>]_{runs.json,summary.csv,summary.md,*.png}.
+Writes results/eA3_nails/<part>[_<tag>]{.json,_paths.npz,_summary.csv,_summary.md,_grid*.png}.
 """
 import argparse
 import os
@@ -71,8 +71,9 @@ def main():
                                       ('solve_s', '{:.1f}')])
     open(os.path.join(out, f'{name}_summary.md'), 'w').write(md + '\n')
     print(md)
-    show = images if len(images) <= 4 else ['astronaut', 'cat', 'horse', 'logo']
-    C.config_grids(res, show, labels, out, name, key=4000)
+    if a.part == 'nails':     # every min gap <= 8 gives the identical path: no pictures
+        show = images if len(images) <= 4 else ['astronaut', 'cat', 'horse', 'logo']
+        C.config_grids(res, show, labels, out, name, key=4000)
 
 
 if __name__ == '__main__':

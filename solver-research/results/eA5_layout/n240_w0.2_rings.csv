@@ -1,0 +1,29 @@
+image,label,lines,ring_1m,ring_2m
+astronaut,usage 0.5,4000,0.93828,0.65026
+cat,usage 0.5,4000,0.4219,0.28566
+horse,usage 0.5,1835,0.65146,0.49323
+flat,usage 0.5,2401,0.42943,0.24824
+astronaut,usage 1.0,4000,0.62342,0.48376
+cat,usage 1.0,4000,0.40231,0.26678
+horse,usage 1.0,1836,0.70949,0.5381
+flat,usage 1.0,2399,0.4553,0.29404
+astronaut,uniform,4000,1.547,0.95733
+cat,uniform,4000,1.4123,0.70023
+horse,uniform,1710,1.9894,1.4002
+flat,uniform,2394,1.5488,0.88424
+astronaut,jitter 0.15,4000,1.2245,0.6163
+cat,jitter 0.15,4000,1.2732,0.59076
+horse,jitter 0.15,1771,1.3818,0.82253
+flat,jitter 0.15,2381,1.234,0.58747
+astronaut,jitter 0.3,4000,0.79797,0.56072
+cat,jitter 0.3,4000,0.40281,0.23823
+horse,jitter 0.3,1750,0.77817,0.55395
+flat,jitter 0.3,2392,0.52568,0.31511
+astronaut,edge 0.5,4000,0.76227,0.60758
+cat,edge 0.5,4000,0.46207,0.29384
+horse,edge 0.5,1708,0.72937,0.53293
+flat,edge 0.5,2396,0.48194,0.31945
+astronaut,edge 1.0,4000,0.57394,0.44199
+cat,edge 1.0,4000,0.47624,0.27778
+horse,edge 1.0,1639,0.64262,0.48425
+flat,edge 1.0,2401,0.49426,0.32537

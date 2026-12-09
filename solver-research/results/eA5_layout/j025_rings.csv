@@ -1,0 +1,9 @@
+image,label,lines,ring_1m,ring_2m
+astronaut,uniform,4000,1.547,0.95733
+cat,uniform,4000,1.4123,0.70023
+horse,uniform,1710,1.9894,1.4002
+flat,uniform,2394,1.5488,0.88424
+astronaut,jitter 0.25,4000,0.82476,0.55001
+cat,jitter 0.25,4000,0.75905,0.41195
+horse,jitter 0.25,1702,0.98474,0.6406
+flat,jitter 0.25,2390,0.73462,0.37499

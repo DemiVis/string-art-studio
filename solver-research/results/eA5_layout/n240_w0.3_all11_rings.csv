@@ -1,0 +1,34 @@
+image,label,lines,ring_1m,ring_2m
+astronaut,usage 0.5,3031,0.67046,0.50076
+cameraman,usage 0.5,3598,0.64746,0.50347
+bust,usage 0.5,3235,0.87059,0.64941
+cat,usage 0.5,3526,0.52593,0.3383
+eagle,usage 0.5,3770,0.58312,0.37212
+horse,usage 0.5,1241,0.77403,0.56832
+logo,usage 0.5,1667,3.6492,2.711
+coins,usage 0.5,4000,0.76542,0.55952
+rings,usage 0.5,2101,6.4851,4.9008
+flat,usage 0.5,1575,0.60755,0.38694
+fog,usage 0.5,1096,0.52383,0.33149
+astronaut,uniform,3019,1.5474,1.0395
+cameraman,uniform,3564,1.7178,1.1702
+bust,uniform,3253,1.4551,0.8076
+cat,uniform,3540,1.4917,0.75211
+eagle,uniform,3689,1.7945,1.1625
+horse,uniform,1204,1.7803,1.2362
+logo,uniform,1663,3.8079,2.6895
+coins,uniform,4000,1.9809,1.2922
+rings,uniform,2097,6.7924,5.0428
+flat,uniform,1580,1.4822,0.79654
+fog,uniform,1099,0.80069,0.40091
+astronaut,jitter 0.3,3034,0.78566,0.5522
+cameraman,jitter 0.3,3519,0.76491,0.55363
+bust,jitter 0.3,3205,0.95087,0.67634
+cat,jitter 0.3,3523,0.51341,0.29264
+eagle,jitter 0.3,3683,0.61614,0.40781
+horse,jitter 0.3,1204,0.83936,0.57154
+logo,jitter 0.3,1678,3.664,2.7157
+coins,jitter 0.3,4000,0.63689,0.446
+rings,jitter 0.3,2102,6.5181,4.9493
+flat,jitter 0.3,1573,0.57136,0.35502
+fog,jitter 0.3,1096,0.48806,0.31114
