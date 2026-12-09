@@ -20,9 +20,8 @@ import numba as nb
 import numpy as np
 
 from . import physics
-from .core import Problem as _GreyProblem  # noqa: F401  (shared geometry helpers)
-from .core import _scaled_cov, _allowed_mask
-from .geometry import DEFAULT_OFFSET, ChordCache, edge_id, nail_gap, nail_xy01
+from .geometry import (DEFAULT_OFFSET, allowed_mask, angle_factor, board_cache, edge_id,
+                       nail_gap, scaled_cov)
 
 # linear sRGB -> XYZ (D65), and the Lab reference white
 M_XYZ = np.array([[0.4124564, 0.3575761, 0.1804375],
@@ -88,17 +87,12 @@ class LayerProblem:
         self.board = np.asarray(self.board, np.float64).reshape(self.C)
         self.K = self.threads.shape[0]
         self.pitch = self.phys.diameter_mm / S
-        xy_mm = nail_xy01(self.nails, self.offset, self.angles) * self.phys.diameter_mm
-        cc = ChordCache(self.nails, S, self.offset, self.angles, xy_px=xy_mm / self.pitch - 0.5)
+        cc = board_cache(self.nails, S, self.phys.diameter_mm, self.offset, self.angles)
         self.cache = cc
         self.off, self.idx = cc.off, cc.idx
-        ends = cc.ends
-        major = np.maximum(np.abs(cc.px[ends[:, 0]] - cc.px[ends[:, 1]]),
-                           np.abs(cc.py[ends[:, 0]] - cc.py[ends[:, 1]]))
-        k = (cc.len / np.maximum(major, 1.0)).astype(np.float64)
-        self.cov = _scaled_cov(cc.off, cc.cov, k, self.phys.thread_mm / self.pitch)
-        self.E = ends.shape[0]
-        self.allowed = _allowed_mask(ends, self.nails, self.min_gap)
+        self.cov = scaled_cov(cc.off, cc.cov, angle_factor(cc), self.phys.thread_mm / self.pitch)
+        self.E = cc.ends.shape[0]
+        self.allowed = allowed_mask(cc.ends, self.nails, self.min_gap)
         lin = physics.srgb_to_linear(t).reshape(S * S, self.C)
         self.f_target = np.ascontiguousarray(percept_np(lin).reshape(S * S, self.C))
         c = (S - 1) / 2.0
@@ -404,12 +398,19 @@ def prefix(paths, order, m):
     return [p[:c + 1] for p, c in zip(paths, counts)]
 
 
-def model_error(lp: LayerProblem, T):
-    buf = np.empty(3)
-    R = np.empty(3)
-    lut = lstar_lut()
-    return float(sum(lp.w[q] * _pix_err(T, q, 0, T[0, q], lp.threads, lp.board, lp.C,
-                                        lp.f_target, buf, R, lut) for q in range(T.shape[1])))
+def composite(lp: LayerProblem, T):
+    """(S*S, C) linear reflectance of the board with every layer on it."""
+    R = np.broadcast_to(lp.board, (T.shape[1], lp.C)).copy()
+    for k in range(lp.K):
+        R = R * T[k][:, None] + lp.threads[k] * (1.0 - T[k][:, None])
+    return R
+
+
+def model_error(lp: LayerProblem, T) -> float:
+    """The solver's objective: weighted squared perceptual error (L*/100 or
+    Lab/100) summed over the working grid."""
+    d = percept_np(composite(lp, T)) - lp.f_target
+    return float(np.sum(lp.w * np.sum(d * d, axis=1)))
 
 
 # ── physical evaluation of a multi-layer result ─────────────────────────

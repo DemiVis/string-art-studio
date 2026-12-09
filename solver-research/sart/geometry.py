@@ -147,3 +147,45 @@ class ChordCache:
     @property
     def nbytes(self) -> int:
         return self.idx.nbytes + self.cov.nbytes + self.off.nbytes
+
+
+# ── physical coverage (shared by the research solvers) ──────────────────
+def board_cache(nails: int, size: int, diameter_mm: float, offset: float = DEFAULT_OFFSET,
+                angles: np.ndarray | None = None) -> ChordCache:
+    """Chord cache on the evaluation-grid convention: pixel p covers
+    [p, p+1) x pitch, so a nail at x mm sits at x / pitch - 0.5 px."""
+    pitch = diameter_mm / size
+    xy_mm = nail_xy01(nails, offset, angles) * diameter_mm
+    return ChordCache(nails, size, offset, angles, xy_px=xy_mm / pitch - 0.5)
+
+
+def angle_factor(cc: ChordCache) -> np.ndarray:
+    """Per chord, length / major-axis steps. Wu lines give each major-axis
+    column a total coverage of 1, so a chord at angle theta gets cos(theta)
+    of its real ink; multiplying by this restores it (E01)."""
+    ends = cc.ends
+    major = np.maximum(np.abs(cc.px[ends[:, 0]] - cc.px[ends[:, 1]]),
+                       np.abs(cc.py[ends[:, 0]] - cc.py[ends[:, 1]]))
+    return (cc.len / np.maximum(major, 1.0)).astype(np.float64)
+
+
+@nb.njit(cache=True)
+def scaled_cov(off, cov, k, a):
+    """Per-pass coverage in [0, 0.999]: Wu byte coverage / 255 x a x k[e],
+    with a = thread width / pixel pitch and k the angle factor."""
+    out = np.empty(cov.shape[0], np.float32)
+    for e in range(off.shape[0] - 1):
+        s = a * k[e] / 255.0
+        for p in range(off[e], off[e + 1]):
+            c = cov[p] * s
+            out[p] = c if c < 0.999 else 0.999
+    return out
+
+
+@nb.njit(cache=True)
+def allowed_mask(ends, n, min_gap):
+    """Chords whose nails are at least min_gap apart around the ring."""
+    m = np.zeros(ends.shape[0], np.bool_)
+    for e in range(ends.shape[0]):
+        m[e] = nail_gap(ends[e, 0], ends[e, 1], n) >= min_gap
+    return m

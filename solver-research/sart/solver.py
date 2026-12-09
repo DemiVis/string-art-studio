@@ -25,7 +25,7 @@ from __future__ import annotations
 import json
 import os
 import time
-from dataclasses import asdict, dataclass, field, replace
+from dataclasses import asdict, dataclass, replace
 
 import numpy as np
 
@@ -37,6 +37,7 @@ BLACK_THREAD = 0.0056     # the app's #111111 (L* 5)
 WHITE_THREAD = 0.80       # white cotton / polyester (L* 92)
 WHITE_BOARD = 1.0         # the reference white (L* 100)
 GREY_BOARD = 0.20         # mid-grey paint or card (L* 52)
+LIGHT_GREY_BOARD = 0.50   # light grey (L* 76)
 
 
 @dataclass(frozen=True)
@@ -54,15 +55,16 @@ class Setup:
     name: str = ''
 
     def physical(self, distance_mm: float = 2000.0) -> physics.Physical:
+        # thread_refl/board_refl only matter to the single-thread research
+        # code; the layered model reads the tones from the Setup itself
         return physics.Physical(diameter_mm=self.diameter_mm, thread_mm=self.thread_mm,
                                 thread_refl=self.threads[0], board_refl=self.board,
                                 distance_mm=distance_mm)
 
 
-LIGHT_GREY_BOARD = 0.50   # light grey (L* 76)
-
-# The set-ups choose_setup tries by default (E05: picking among these by
-# predicted error is within 0.1 dL of the best of all ten set-ups tried).
+# The set-ups choose_setup tries by default. E05: picking among these five
+# by predicted error gave mean dL 10.76, vs 10.73 picking the same way among
+# all ten set-ups tried and 13.92 for 'classic' alone.
 PRESETS = {
     'classic': Setup(name='classic'),                                     # black on white
     'two-tone': Setup(board=GREY_BOARD, threads=(BLACK_THREAD, WHITE_THREAD), name='two-tone'),
@@ -83,7 +85,6 @@ class Plan:
     err0: float                    # model error of the bare board
     weight: float                  # sum of pixel weights (for RMSE)
     solve_s: float = 0.0
-    extra: dict = field(default_factory=dict)
 
     @property
     def lines(self) -> int:

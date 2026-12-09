@@ -23,6 +23,7 @@ import numpy as np
 
 from . import physics
 from .geometry import DEFAULT_OFFSET, ChordCache, edge_id, nail_gap, nail_xy01
+from .geometry import allowed_mask as _allowed_mask, scaled_cov as _scaled_cov
 
 SPACES = {'lin': 0, 'lstar': 1, 'srgb': 2}
 NLUT = 1 << 16
@@ -134,25 +135,6 @@ def _residual(T, lut, ft):
     for p in range(T.shape[0]):
         r[p] = G(lut, T[p]) - ft[p]
     return r
-
-
-@nb.njit(cache=True)
-def _scaled_cov(off, cov, k, a):
-    out = np.empty(cov.shape[0], np.float32)
-    for e in range(off.shape[0] - 1):
-        s = a * k[e] / 255.0
-        for p in range(off[e], off[e + 1]):
-            c = cov[p] * s
-            out[p] = c if c < 0.999 else 0.999
-    return out
-
-
-@nb.njit(cache=True)
-def _allowed_mask(ends, n, min_gap):
-    m = np.zeros(ends.shape[0], np.bool_)
-    for e in range(ends.shape[0]):
-        m[e] = nail_gap(ends[e, 0], ends[e, 1], n) >= min_gap
-    return m
 
 
 @nb.njit(cache=True)
