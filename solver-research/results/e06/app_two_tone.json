@@ -1,0 +1,651 @@
+[
+ {
+  "image": "astronaut",
+  "config": "app W+k",
+  "solve_s": 2.714116172000004,
+  "lines_per_layer": [
+   4000
+  ],
+  "dE_rmse": 12.304236260493242,
+  "dL_rmse": 12.304236260493242,
+  "ms_ssim": 0.6576725131366284,
+  "lines": 4000,
+  "thread_m": 1877.6983609296879,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 32,
+  "p95_wraps": 28.0,
+  "build_h": 3.888888888888889
+ },
+ {
+  "image": "astronaut",
+  "config": "app G+kw oracle",
+  "solve_s": 2.2503274120000043,
+  "lines_per_layer": [
+   1258,
+   1419
+  ],
+  "dE_rmse": 14.565385061920326,
+  "dL_rmse": 14.565385061920326,
+  "ms_ssim": 0.5823672564142862,
+  "lines": 2677,
+  "thread_m": 1232.0862154056908,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 43,
+  "p95_wraps": 26.099999999999966,
+  "build_h": 2.602638888888889
+ },
+ {
+  "image": "astronaut",
+  "config": "app G+kw 5:3",
+  "solve_s": 2.5171816680000063,
+  "lines_per_layer": [
+   1258,
+   1500
+  ],
+  "dE_rmse": 14.653957685501911,
+  "dL_rmse": 14.653957685501911,
+  "ms_ssim": 0.5858228307031919,
+  "lines": 2758,
+  "thread_m": 1265.5759668056373,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 43,
+  "p95_wraps": 26.14999999999995,
+  "build_h": 2.681388888888889
+ },
+ {
+  "image": "cameraman",
+  "config": "app W+k",
+  "solve_s": 2.943458708999998,
+  "lines_per_layer": [
+   4000
+  ],
+  "dE_rmse": 13.583202125810267,
+  "dL_rmse": 13.583202125810267,
+  "ms_ssim": 0.6500465080080501,
+  "lines": 4000,
+  "thread_m": 2012.6138495226114,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 57,
+  "p95_wraps": 38.0,
+  "build_h": 3.888888888888889
+ },
+ {
+  "image": "cameraman",
+  "config": "app G+kw oracle",
+  "solve_s": 2.61820217799999,
+  "lines_per_layer": [
+   2075,
+   890
+  ],
+  "dE_rmse": 14.35436523596377,
+  "dL_rmse": 14.35436523596377,
+  "ms_ssim": 0.6077067450019157,
+  "lines": 2965,
+  "thread_m": 1281.501089657089,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 74,
+  "p95_wraps": 36.14999999999995,
+  "build_h": 2.8826388888888888
+ },
+ {
+  "image": "cameraman",
+  "config": "app G+kw 5:3",
+  "solve_s": 2.776592996000005,
+  "lines_per_layer": [
+   2075,
+   1500
+  ],
+  "dE_rmse": 14.71073237152241,
+  "dL_rmse": 14.71073237152241,
+  "ms_ssim": 0.627895728163161,
+  "lines": 3575,
+  "thread_m": 1530.58535145125,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 79,
+  "p95_wraps": 40.0,
+  "build_h": 3.4756944444444446
+ },
+ {
+  "image": "bust",
+  "config": "app W+k",
+  "solve_s": 3.74102505099998,
+  "lines_per_layer": [
+   4000
+  ],
+  "dE_rmse": 11.729231879639743,
+  "dL_rmse": 11.729231879639743,
+  "ms_ssim": 0.7215372001299811,
+  "lines": 4000,
+  "thread_m": 1891.4877116015698,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 51,
+  "p95_wraps": 40.0,
+  "build_h": 3.888888888888889
+ },
+ {
+  "image": "bust",
+  "config": "app G+kw oracle",
+  "solve_s": 1.319294278000001,
+  "lines_per_layer": [
+   1619,
+   953
+  ],
+  "dE_rmse": 14.222756684608383,
+  "dL_rmse": 14.222756684608383,
+  "ms_ssim": 0.631219607495333,
+  "lines": 2572,
+  "thread_m": 1014.8352750796862,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 58,
+  "p95_wraps": 34.0,
+  "build_h": 2.5005555555555556
+ },
+ {
+  "image": "bust",
+  "config": "app G+kw 5:3",
+  "solve_s": 2.8096037480000007,
+  "lines_per_layer": [
+   1619,
+   1500
+  ],
+  "dE_rmse": 14.240849648721701,
+  "dL_rmse": 14.240849648721701,
+  "ms_ssim": 0.6655196360949338,
+  "lines": 3119,
+  "thread_m": 1243.7916263539844,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 61,
+  "p95_wraps": 35.099999999999966,
+  "build_h": 3.0323611111111113
+ },
+ {
+  "image": "cat",
+  "config": "app W+k",
+  "solve_s": 3.0318243019999898,
+  "lines_per_layer": [
+   4000
+  ],
+  "dE_rmse": 9.486009208352932,
+  "dL_rmse": 9.486009208352932,
+  "ms_ssim": 0.7260852412787905,
+  "lines": 4000,
+  "thread_m": 1999.1626910738855,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 29,
+  "p95_wraps": 23.049999999999983,
+  "build_h": 3.888888888888889
+ },
+ {
+  "image": "cat",
+  "config": "app G+kw oracle",
+  "solve_s": 1.3381627120000132,
+  "lines_per_layer": [
+   970,
+   568
+  ],
+  "dE_rmse": 9.735052667913356,
+  "dL_rmse": 9.735052667913356,
+  "ms_ssim": 0.6465141038289355,
+  "lines": 1538,
+  "thread_m": 697.9877062876443,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 20,
+  "p95_wraps": 13.0,
+  "build_h": 1.4952777777777777
+ },
+ {
+  "image": "cat",
+  "config": "app G+kw 5:3",
+  "solve_s": 1.6056041459999904,
+  "lines_per_layer": [
+   970,
+   594
+  ],
+  "dE_rmse": 9.86021282948063,
+  "dL_rmse": 9.86021282948063,
+  "ms_ssim": 0.6482870745123943,
+  "lines": 1564,
+  "thread_m": 704.3508294576891,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 20,
+  "p95_wraps": 13.0,
+  "build_h": 1.5205555555555557
+ },
+ {
+  "image": "eagle",
+  "config": "app W+k",
+  "solve_s": 3.044935768999977,
+  "lines_per_layer": [
+   4000
+  ],
+  "dE_rmse": 14.16570533503432,
+  "dL_rmse": 14.16570533503432,
+  "ms_ssim": 0.6944574324639765,
+  "lines": 4000,
+  "thread_m": 2033.8067986165106,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 38,
+  "p95_wraps": 32.0,
+  "build_h": 3.888888888888889
+ },
+ {
+  "image": "eagle",
+  "config": "app G+kw oracle",
+  "solve_s": 2.516585432999989,
+  "lines_per_layer": [
+   2984,
+   1004
+  ],
+  "dE_rmse": 14.054629147975811,
+  "dL_rmse": 14.054629147975811,
+  "ms_ssim": 0.6960221346746557,
+  "lines": 3988,
+  "thread_m": 1906.3044125491367,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 91,
+  "p95_wraps": 57.249999999999915,
+  "build_h": 3.877222222222222
+ },
+ {
+  "image": "eagle",
+  "config": "app G+kw 5:3",
+  "solve_s": 2.5609999529999925,
+  "lines_per_layer": [
+   2500,
+   1500
+  ],
+  "dE_rmse": 13.963243015157296,
+  "dL_rmse": 13.963243015157296,
+  "ms_ssim": 0.7203719376658815,
+  "lines": 4000,
+  "thread_m": 1917.3299853679748,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 65,
+  "p95_wraps": 46.14999999999995,
+  "build_h": 3.888888888888889
+ },
+ {
+  "image": "horse",
+  "config": "app W+k",
+  "solve_s": 1.2726485499999853,
+  "lines_per_layer": [
+   1470
+  ],
+  "dE_rmse": 19.824048600011906,
+  "dL_rmse": 19.824048600011906,
+  "ms_ssim": 0.652270831021754,
+  "lines": 1470,
+  "thread_m": 858.7114281399935,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 26,
+  "p95_wraps": 17.0,
+  "build_h": 1.4291666666666667
+ },
+ {
+  "image": "horse",
+  "config": "app G+kw oracle",
+  "solve_s": 2.6357229049999944,
+  "lines_per_layer": [
+   0,
+   3022
+  ],
+  "dE_rmse": 23.84536608452059,
+  "dL_rmse": 23.84536608452059,
+  "ms_ssim": 0.6208894754538503,
+  "lines": 3022,
+  "thread_m": 1375.8471814496331,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 31,
+  "p95_wraps": 22.049999999999983,
+  "build_h": 2.9380555555555556
+ },
+ {
+  "image": "horse",
+  "config": "app G+kw 5:3",
+  "solve_s": 1.2170958049999854,
+  "lines_per_layer": [
+   0,
+   1500
+  ],
+  "dE_rmse": 28.389519794469596,
+  "dL_rmse": 28.389519794469596,
+  "ms_ssim": 0.5558788947625645,
+  "lines": 1500,
+  "thread_m": 717.4508592802871,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 18,
+  "p95_wraps": 14.0,
+  "build_h": 1.4583333333333333
+ },
+ {
+  "image": "logo",
+  "config": "app W+k",
+  "solve_s": 1.9159303710000017,
+  "lines_per_layer": [
+   1986
+  ],
+  "dE_rmse": 25.25021690008234,
+  "dL_rmse": 25.25021690008234,
+  "ms_ssim": 0.544861587758217,
+  "lines": 1986,
+  "thread_m": 1100.975825073217,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 16,
+  "p95_wraps": 12.049999999999983,
+  "build_h": 1.9308333333333334
+ },
+ {
+  "image": "logo",
+  "config": "app G+kw oracle",
+  "solve_s": 1.50403458400001,
+  "lines_per_layer": [
+   0,
+   2590
+  ],
+  "dE_rmse": 24.79820683698175,
+  "dL_rmse": 24.79820683698175,
+  "ms_ssim": 0.5947040098791392,
+  "lines": 2590,
+  "thread_m": 1084.4432590897245,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 18,
+  "p95_wraps": 16.049999999999983,
+  "build_h": 2.5180555555555557
+ },
+ {
+  "image": "logo",
+  "config": "app G+kw 5:3",
+  "solve_s": 0.9097687619999988,
+  "lines_per_layer": [
+   0,
+   1500
+  ],
+  "dE_rmse": 27.76676963865282,
+  "dL_rmse": 27.76676963865282,
+  "ms_ssim": 0.5375002066233109,
+  "lines": 1500,
+  "thread_m": 643.2263860670407,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 13,
+  "p95_wraps": 10.0,
+  "build_h": 1.4583333333333333
+ },
+ {
+  "image": "coins",
+  "config": "app W+k",
+  "solve_s": 3.61996227100002,
+  "lines_per_layer": [
+   4000
+  ],
+  "dE_rmse": 17.078541146052476,
+  "dL_rmse": 17.078541146052476,
+  "ms_ssim": 0.6738586635715207,
+  "lines": 4000,
+  "thread_m": 2032.6507325445375,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 29,
+  "p95_wraps": 25.0,
+  "build_h": 3.888888888888889
+ },
+ {
+  "image": "coins",
+  "config": "app G+kw oracle",
+  "solve_s": 2.8169394960000034,
+  "lines_per_layer": [
+   2945,
+   374
+  ],
+  "dE_rmse": 15.447004651085699,
+  "dL_rmse": 15.447004651085699,
+  "ms_ssim": 0.5341645601174505,
+  "lines": 3319,
+  "thread_m": 1507.9940887650687,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 41,
+  "p95_wraps": 31.049999999999983,
+  "build_h": 3.2268055555555555
+ },
+ {
+  "image": "coins",
+  "config": "app G+kw 5:3",
+  "solve_s": 1.957979297999998,
+  "lines_per_layer": [
+   2500,
+   634
+  ],
+  "dE_rmse": 16.772433483093824,
+  "dL_rmse": 16.772433483093824,
+  "ms_ssim": 0.5329171807323398,
+  "lines": 3134,
+  "thread_m": 1417.6452558598962,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 39,
+  "p95_wraps": 28.0,
+  "build_h": 3.0469444444444442
+ },
+ {
+  "image": "rings",
+  "config": "app W+k",
+  "solve_s": 1.6047712120000028,
+  "lines_per_layer": [
+   2642
+  ],
+  "dE_rmse": 23.183118291920074,
+  "dL_rmse": 23.183118291920074,
+  "ms_ssim": 0.3962301395679094,
+  "lines": 2642,
+  "thread_m": 1440.7816855097824,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 18,
+  "p95_wraps": 15.0,
+  "build_h": 2.568611111111111
+ },
+ {
+  "image": "rings",
+  "config": "app G+kw oracle",
+  "solve_s": 1.325634473000008,
+  "lines_per_layer": [
+   3,
+   2135
+  ],
+  "dE_rmse": 24.98481114842119,
+  "dL_rmse": 24.98481114842119,
+  "ms_ssim": 0.28988159575383393,
+  "lines": 2138,
+  "thread_m": 870.1540647016228,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 13,
+  "p95_wraps": 12.0,
+  "build_h": 2.078611111111111
+ },
+ {
+  "image": "rings",
+  "config": "app G+kw 5:3",
+  "solve_s": 1.1479097109999827,
+  "lines_per_layer": [
+   3,
+   1500
+  ],
+  "dE_rmse": 25.552023857924056,
+  "dL_rmse": 25.552023857924056,
+  "ms_ssim": 0.2781013677991739,
+  "lines": 1503,
+  "thread_m": 647.7747757027627,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 10,
+  "p95_wraps": 9.0,
+  "build_h": 1.46125
+ },
+ {
+  "image": "flat",
+  "config": "app W+k",
+  "solve_s": 1.3780252660000087,
+  "lines_per_layer": [
+   2179
+  ],
+  "dE_rmse": 7.363103656332914,
+  "dL_rmse": 7.363103656332914,
+  "ms_ssim": 0.7304876566260327,
+  "lines": 2179,
+  "thread_m": 1194.797219097587,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 30,
+  "p95_wraps": 17.0,
+  "build_h": 2.118472222222222
+ },
+ {
+  "image": "flat",
+  "config": "app G+kw oracle",
+  "solve_s": 2.1099046450000003,
+  "lines_per_layer": [
+   0,
+   3207
+  ],
+  "dE_rmse": 7.462643932305241,
+  "dL_rmse": 7.462643932305241,
+  "ms_ssim": 0.8524795128340331,
+  "lines": 3207,
+  "thread_m": 1260.764746922805,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 29,
+  "p95_wraps": 23.0,
+  "build_h": 3.1179166666666664
+ },
+ {
+  "image": "flat",
+  "config": "app G+kw 5:3",
+  "solve_s": 0.8533038389999774,
+  "lines_per_layer": [
+   0,
+   1500
+  ],
+  "dE_rmse": 7.581508645640609,
+  "dL_rmse": 7.581508645640609,
+  "ms_ssim": 0.8163707553169847,
+  "lines": 1500,
+  "thread_m": 628.6062208802234,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 16,
+  "p95_wraps": 12.0,
+  "build_h": 1.4583333333333333
+ },
+ {
+  "image": "fog",
+  "config": "app W+k",
+  "solve_s": 0.7363174060000119,
+  "lines_per_layer": [
+   1430
+  ],
+  "dE_rmse": 4.492657331609798,
+  "dL_rmse": 4.492657331609798,
+  "ms_ssim": 0.8509981284011713,
+  "lines": 1430,
+  "thread_m": 620.6031600416582,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 18,
+  "p95_wraps": 15.049999999999983,
+  "build_h": 1.3902777777777777
+ },
+ {
+  "image": "fog",
+  "config": "app G+kw oracle",
+  "solve_s": 2.7108889080000154,
+  "lines_per_layer": [
+   0,
+   3943
+  ],
+  "dE_rmse": 4.544779388565962,
+  "dL_rmse": 4.544779388565962,
+  "ms_ssim": 0.9288058823746906,
+  "lines": 3943,
+  "thread_m": 2035.6404334733338,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 31,
+  "p95_wraps": 29.0,
+  "build_h": 3.8334722222222224
+ },
+ {
+  "image": "fog",
+  "config": "app G+kw 5:3",
+  "solve_s": 0.9774766030000137,
+  "lines_per_layer": [
+   0,
+   1500
+  ],
+  "dE_rmse": 8.772187364334865,
+  "dL_rmse": 8.772187364334865,
+  "ms_ssim": 0.8537683439310555,
+  "lines": 1500,
+  "thread_m": 815.3105889662224,
+  "nails": 240,
+  "diameter_mm": 600.0,
+  "min_nail_spacing_mm": 7.8539816339741275,
+  "max_wraps": 16,
+  "p95_wraps": 15.0,
+  "build_h": 1.4583333333333333
+ }
+]

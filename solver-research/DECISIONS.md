@@ -140,3 +140,28 @@ generated or loaded at run time; nothing third-party is committed.
   and the materials instead.
 - **Also:** working grid 250 px (E03: equal likeness, ~2.5x faster
   than 500 px); no repeated chords per thread.
+
+## D11. Which capabilities matter most, and how they were weighed
+
+The brief named example capabilities and asked me to pick. Each candidate
+was weighed on three things, in this order: (a) its **measured** effect on
+the likeness of the physical piece, the top priority; (b) how many *other*
+capabilities it enables (the brief asks for a method that enables many);
+(c) cost and risk to build. Measurements are what moved the ranking: my
+prior was that search quality (b, c in the table) would matter most, and
+the relaxation bound showed it cannot.
+
+| rank | capability | likeness effect (measured) | enables | verdict |
+|---|---|---|---|---|
+| 1 | **physical image model + perceptual objective** | -3.5 % dL alone (Benchmark 1); prerequisite for 2-5 | every "what if" about thread, board, distance; honest previews; set-up choice | foundation |
+| 2 | **more than one thread tone on a toned board, solved jointly** | -14 % dL fixed grey board, -23 % with per-image choice (E05); the app cannot get it (E06) | fewer lines for the same likeness (about half); light-on-dark subjects; set-up advice | core recommendation |
+| 3 | **explicit likeness vs build-effort dial** | none by itself; turns 1-2 into a choice the user can make | "stop at N lines", build-time estimates, a knee suggestion | free with the greedy (any prefix is a valid piece), so ship it |
+| 4 | **score an image / choose the set-up before a full solve** | -23 % vs fixed classic when it picks board and threads (E05); subagent B: a 60-120 px solve predicts the full result's dL to ~1 | input warnings, edit suggestions, auto set-up | high value, low cost (reuses 1-3) |
+| 5 | **fewer nails, smaller boards, thread width** | subagent A: thread width moves likeness per line strongly; nails and layout less | material and board advice | answerable *because* of 1; reported, not a solver change |
+| 6 | speed | none (results are already 2-8 s at 250 px) | interactivity of 3-4 | adequate; coarse grids where many solves are needed |
+| 7 | slower-for-better search, exploring more of the solution space | at most 4-8 % of model error is left for any search (relaxation bound); three searches recovered ~0 | little | deprioritised on evidence |
+| 8 | colour | not measured (test set is grey; not in the brief's list) | new markets | the layered model supports it (CIELAB, `layers.py`); left as a next step |
+
+So the recommended *method* is ranks 1-4 together: a physical, perceptual
+model solved by a joint multi-thread greedy whose solve order doubles as
+the effort dial and whose predicted error doubles as the input score.

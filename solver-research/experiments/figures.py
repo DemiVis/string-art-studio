@@ -35,19 +35,20 @@ def _style(ax):
     ax.set_axisbelow(True)
 
 
+def at_most(curve, m, key):
+    """The value with at most m lines: the prefix at m, or the full solve if
+    it stopped before m."""
+    return max((p for p in curve if p['lines'] <= m), key=lambda p: p['lines'])[key]
+
+
 def curves(rows, out):
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.2), dpi=150)
     for ax, (key, title) in zip(axes, (('dL_2m', 'Perceived lightness error at 2 m (dL, lower is better)'),
                                        ('ms_ssim_2m', 'Structure at 2 m (MS-SSIM, higher is better)'))):
         _style(ax)
         for m in ('app', 'classic', 'two-tone', 'auto'):
-            pts = {}
-            for r in (r for r in rows if r['method'] == m):
-                for c in r['curve']:
-                    L = min((1000, 2000, 3000, 4000), key=lambda v: abs(v - c['lines']))
-                    pts.setdefault(L, []).append(c[key])
-            xs = sorted(pts)
-            ys = [np.mean(pts[x]) for x in xs]
+            xs = [1000, 2000, 3000, 4000]
+            ys = [np.mean([at_most(r['curve'], x, key) for r in rows if r['method'] == m]) for x in xs]
             ax.plot(xs, ys, color=COLOURS[m], lw=2, marker='o', ms=6, solid_capstyle='round')
             ax.annotate(LABELS[m], (xs[-1], ys[-1]), xytext=(8, 0), textcoords='offset points',
                         va='center', fontsize=8, color=INK)
@@ -55,8 +56,9 @@ def curves(rows, out):
         ax.set_xlabel('lines (all threads)', fontsize=9, color=INK2)
         ax.set_xticks([1000, 2000, 3000, 4000])
         ax.set_xlim(800, 5600)
-    fig.text(0.01, 0.01, 'Mean over the 11 test images; a point at 4000 is each run\'s full solve '
-             '(some stop earlier). Source: results/e07/final.json', fontsize=7, color=INK2)
+    fig.text(0.01, 0.01, 'Mean over the 11 test images of the likeness with at most that many lines '
+             '(a run that stops earlier keeps its final value). Source: results/e07/final.json',
+             fontsize=7, color=INK2)
     fig.tight_layout(rect=(0, 0.03, 1, 1))
     fig.savefig(out)
     plt.close(fig)

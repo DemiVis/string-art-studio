@@ -1,12 +1,17 @@
 """E07 -- final comparison on the shared test set, through the clean API
 (sart/solver.py) against the verified app port.
 
-  app        the app's worker, default settings (sart/baseline.py)
-  classic    recommended solver, black thread on a white board
-  two-tone   recommended solver, black + white thread on a grey board
-  white+kw   recommended solver, black + white thread on a white board
-  auto       the set-up above with the lowest *predicted* dL (the solver's
-             own model error; no physical scoring), i.e. choose_setup
+  app             the app's worker, default settings (sart/baseline.py)
+  classic         recommended solver, black thread on a white board
+  two-tone        black + white thread on a mid-grey board (0.20)
+  two-tone-wk     the same, white thread under black
+  light-two-tone  black + white on a light-grey board (0.50)
+  white-two-tone  black + white on a white board
+  auto            the set-up above with the lowest *predicted* dL (the
+                  solver's own model error; no physical scoring), i.e.
+                  solver.choose_setup at the 250 px working grid
+  auto120         the same choice made on a 120 px grid (~4x cheaper),
+                  then the winner's 250 px solve
 
 All: 240 nails, 600 mm board, 0.2 mm thread, at most 4000 lines; scored by
 the physical simulation at 1, 2 and 4 m; curves at 1000..4000 lines are
@@ -70,6 +75,8 @@ def run_image(name):
         plans[key] = (p.setup, p.paths, p.order, p.solve_s, p)
     # auto = choose_setup over the presets, i.e. the lowest predicted dL
     ranked = sorted((float(v[4].curve()[-1]), k) for k, v in plans.items() if v[4] is not None)
+    ranked120 = sorted((d, next(k for k, s in solver.PRESETS.items() if s.name == p.setup.name), p.solve_s)
+                       for d, p in solver.choose_setup(img, solver.PRESETS, LINES, working_px=120))
     for key, (setup, paths, order, solve_s, plan) in plans.items():
         row = {'image': name, 'held_out': name in testset.HELD_OUT, 'method': key,
                'setup': setup.name, 'solve_s': solve_s,
@@ -96,7 +103,11 @@ def run_image(name):
                 ranking=[(k, d) for d, k in ranked],
                 solve_s=sum(plans[k][3] for _, k in ranked))
     rows.append(auto)
-    print(f"{name:10s} auto -> {best}  dL2m={auto['dL_2m']:6.2f}", flush=True)
+    best120 = ranked120[0][1]
+    rows.append(dict(next(r for r in rows if r['method'] == best120), method='auto120',
+                     ranking=[(k, d) for d, k, _ in ranked120],
+                     solve_s=sum(t for _, _, t in ranked120) + plans[best120][3]))
+    print(f"{name:10s} auto -> {best}  dL2m={auto['dL_2m']:6.2f}; auto120 -> {best120}", flush=True)
     px = 300
     g = Image.new('L', (px * len(tiles), px + 16), 255)
     for i, (im, lab) in enumerate(tiles):

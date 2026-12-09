@@ -263,3 +263,81 @@ Gardner 1863; `SOURCES.md`) was added as a **held-out** image: it is not
 in `testset.NAMES`, played no part in choosing any method, and appears only
 in the final comparison (E07), to check that the conclusions carry over to
 the most common string-art subject.
+
+### E05: board tone, thread tones, layer order (`experiments/e05_tones_sweep.py`, `results/e05/`)
+
+Ten set-ups x 11 images, joint greedy, at most 4000 lines in total, 0.2 mm
+thread, physical evaluation at 2 m. Board tones are linear reflectances
+(W = 1.0, G50 = 0.50 light grey, G20 = 0.20 mid grey, G05 = 0.05,
+B = 0.04 matte black); threads k = black 0.0056, w = white 0.80,
+g = grey 0.20, listed bottom to top.
+
+| set-up | mean dL | MS-SSIM | best on |
+|---|---|---|---|
+| W+k (black on white, today's set-up) | 13.92 | 0.680 | 0 |
+| B+w (white on black) | 13.01 | 0.658 | 0 |
+| W+kw | 12.53 | 0.725 | 3 (horse, logo, rings) |
+| G05+kw | 12.16 | 0.681 | 0 |
+| G10+kw | 12.06 | 0.693 | 2 |
+| G20+kw | 11.95 | 0.712 | 0 |
+| G20+kgw (third, grey thread) | 11.92 | 0.714 | 0 |
+| G20+wk (white under black) | 11.92 | 0.737 | 2 (cat, coins) |
+| G35+kw | 11.63 | 0.730 | 2 |
+| G50+kw | **11.46** | **0.740** | 2 |
+
+- **A toned board with dark and light thread beats black on white.**
+  G20+kw wins on 10 of 11 images (all but the horse silhouette), and every
+  grey board from 0.05 to 0.50 wins on the mean (11.5-12.2 vs 13.9). The bare board already supplies the mean tone; the threads only
+  have to push away from it in both directions.
+- **It also halves the thread for a given likeness.** Mean dL with at most
+  m lines (prefix of the solve, or the full solve if it stopped earlier):
+
+  | set-up | 1000 | 2000 | 3000 | 4000 |
+  |---|---|---|---|---|
+  | W+k | 29.90 | 21.35 | 16.67 | 13.92 |
+  | G20+kw | 19.15 | 15.02 | 12.95 | 11.95 |
+  | G50+kw | 21.32 | 16.09 | 13.06 | 11.46 |
+  | G20+wk | 19.24 | 15.17 | 13.06 | 11.92 |
+
+  On the six photos, G20+kw at 2000 lines (12.6) is as good as W+k at
+  4000 (12.0), and at 3000 lines it is far better (10.7).
+- **The best board tone and layer order depend on the image**: light grey
+  for the bust and flat shapes, mid grey for most photos, white under black
+  for the cat and the coins (fine dark texture over light), white board
+  for the silhouette, logo and rings (large pure-white areas).
+- **The solver's own model error picks the set-up well.** Within each
+  image, model error and physical dL rank the ten set-ups with Spearman
+  0.59-0.99 (rings 0.22). Choosing per image by *predicted* error alone
+  among five presets {W+k, W+kw, G20+kw, G20+wk, G50+kw} gives mean dL
+  **10.76**, vs 10.65 for an oracle choosing by physical dL among the same
+  five and 10.50 for an oracle over all ten. This is `solver.choose_setup`.
+- **Dead end: a third, grey thread.** The greedy gives the grey layer
+  0-103 lines of 4000 on ten images (the cat is the exception, 1022), and
+  kgw ends equal to kw on the mean (11.92 vs 11.95).
+- Cost: two layers take ~2.8x the solve time of one at 250 px (7 s vs
+  2.5 s on a shared CPU), because every layer's moves are scanned at each
+  step.
+
+### E06: can the app already get the two-tone gain? (`experiments/e06_app_two_tone.py`, `results/e06/`)
+
+No. The app can be given a grey board and black + white layers today.
+Given the same board, threads and even the split the joint solver chose
+(an oracle the app does not have), its own solve is *worse* than its
+default:
+
+| | mean dL | MS-SSIM |
+|---|---|---|
+| app, default (black on white) | 14.41 | 0.664 |
+| app, grey board, black then white, oracle split | 15.27 | 0.635 |
+| app, grey board, 2500 black then 1500 white | 16.57 | 0.620 |
+| new solver, black on white | 13.92 | 0.680 |
+| new solver, grey board, joint black + white | 11.95 | 0.712 |
+
+Why: the app's alpha model treats sRGB values as coverage, so on a grey
+board its black layer runs out of improving moves early (astronaut: 1258
+of 2581 lines) or never starts from nail 0 (horse, logo, flat, fog: 0
+black lines), and solving the layers one after the other cannot trade
+black against white. The gain needs the physical model *and* the joint
+solve. (The app's default here reproduces Benchmark 1's baseline exactly,
+14.41, through the layered evaluation path: a cross-check of the two
+evaluation codes.)

@@ -59,10 +59,18 @@ class Setup:
                                 distance_mm=distance_mm)
 
 
+LIGHT_GREY_BOARD = 0.50   # light grey (L* 76)
+
+# The set-ups choose_setup tries by default (E05: picking among these by
+# predicted error is within 0.1 dL of the best of all ten set-ups tried).
 PRESETS = {
     'classic': Setup(name='classic'),                                     # black on white
     'two-tone': Setup(board=GREY_BOARD, threads=(BLACK_THREAD, WHITE_THREAD), name='two-tone'),
-    'white+kw': Setup(threads=(BLACK_THREAD, WHITE_THREAD), name='white+kw'),
+    'two-tone-wk': Setup(board=GREY_BOARD, threads=(WHITE_THREAD, BLACK_THREAD),
+                         name='two-tone-wk'),                             # white under black
+    'light-two-tone': Setup(board=LIGHT_GREY_BOARD, threads=(BLACK_THREAD, WHITE_THREAD),
+                            name='light-two-tone'),
+    'white-two-tone': Setup(threads=(BLACK_THREAD, WHITE_THREAD), name='white-two-tone'),
 }
 
 
@@ -128,11 +136,15 @@ def solve(image_srgb, setup: Setup = Setup(), max_lines: int = 4000,
                 lp.last_err0, float(lp.w.sum()), time.perf_counter() - t0)
 
 
-def choose_setup(image_srgb, candidates=PRESETS, max_lines: int = 4000):
-    """Solve each candidate set-up at the working grid and rank them by
-    predicted L* RMSE at `max_lines`. Returns [(predicted_dL, plan), ...],
-    best first."""
+def choose_setup(image_srgb, candidates=PRESETS, max_lines: int = 4000,
+                 working_px: int | None = None):
+    """Solve each candidate set-up and rank them by predicted L* RMSE at
+    `max_lines`. Returns [(predicted_dL, plan), ...], best first.
+    working_px (e.g. 120) ranks on a coarser grid, ~4x faster; the plans
+    returned are then at that grid, so re-solve the winner at full size."""
     cands = candidates.values() if isinstance(candidates, dict) else candidates
+    if working_px is not None:
+        cands = [replace(s, working_px=working_px) for s in cands]
     out = [(float(p.curve()[-1]), p) for p in (solve(image_srgb, s, max_lines) for s in cands)]
     return sorted(out, key=lambda r: r[0])
 
