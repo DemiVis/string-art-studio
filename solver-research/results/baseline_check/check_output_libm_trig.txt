@@ -1,0 +1,45 @@
+defaults               astronaut  js= 4000 lines   3.92s  py= 4000 lines   2.23s  IDENTICAL
+defaults               cameraman  js= 4000 lines   3.46s  py= 4000 lines   2.19s  IDENTICAL
+defaults               bust       js= 4000 lines   4.36s  py= 4000 lines   1.85s  IDENTICAL
+defaults               cat        js= 4000 lines   4.37s  py= 4000 lines   2.05s  IDENTICAL
+defaults               eagle      js= 4000 lines   4.24s  py= 4000 lines   2.36s  IDENTICAL
+defaults               horse      js= 1470 lines   1.99s  py= 1470 lines   0.84s  IDENTICAL
+defaults               logo       js= 1986 lines   2.18s  py= 1986 lines   1.13s  IDENTICAL
+defaults               coins      js= 4000 lines   3.72s  py= 4000 lines   2.35s  IDENTICAL
+defaults               rings      js= 2642 lines   3.00s  py= 2642 lines   1.36s  IDENTICAL
+defaults               flat       js= 2179 lines   2.73s  py= 2179 lines   1.14s  IDENTICAL
+defaults               fog        js= 1430 lines   2.03s  py= 1430 lines   0.67s  IDENTICAL
+bias+0.4,gap3,reuse1   astronaut  js= 4000 lines   3.69s  py= 4000 lines   2.21s  IDENTICAL
+bias+0.4,gap3,reuse1   cameraman  js= 4000 lines   3.99s  py= 4000 lines   2.40s  IDENTICAL
+bias+0.4,gap3,reuse1   bust       js= 4000 lines   3.81s  py= 4000 lines   2.27s  IDENTICAL
+bias+0.4,gap3,reuse1   cat        js= 4000 lines   4.06s  py= 4000 lines   2.10s  IDENTICAL
+bias+0.4,gap3,reuse1   eagle      js= 4000 lines   3.58s  py= 4000 lines   1.75s  IDENTICAL
+bias+0.4,gap3,reuse1   horse      js= 1454 lines   1.95s  py= 1454 lines   0.84s  IDENTICAL
+bias+0.4,gap3,reuse1   logo       js= 1988 lines   2.58s  py= 1971 lines   1.04s  DIFFER at step 1436
+bias+0.4,gap3,reuse1   coins      js= 4000 lines   3.60s  py= 4000 lines   1.82s  IDENTICAL
+bias+0.4,gap3,reuse1   rings      js= 2617 lines   2.98s  py= 2617 lines   1.42s  IDENTICAL
+bias+0.4,gap3,reuse1   flat       js= 2139 lines   2.60s  py= 2139 lines   1.22s  IDENTICAL
+bias+0.4,gap3,reuse1   fog        js= 1435 lines   2.11s  py= 1435 lines   0.95s  IDENTICAL
+no-early-stop,a.25     astronaut  js= 4000 lines   3.63s  py= 4000 lines   1.90s  IDENTICAL
+no-early-stop,a.25     cameraman  js= 4000 lines   3.47s  py= 4000 lines   2.22s  DIFFER at step 1724
+no-early-stop,a.25     bust       js= 4000 lines   3.53s  py= 4000 lines   2.05s  IDENTICAL
+no-early-stop,a.25     cat        js= 4000 lines   3.94s  py= 4000 lines   2.03s  IDENTICAL
+no-early-stop,a.25     eagle      js= 4000 lines   4.48s  py= 4000 lines   2.20s  DIFFER at step 1686
+no-early-stop,a.25     horse      js= 4000 lines   3.51s  py= 4000 lines   1.52s  IDENTICAL
+no-early-stop,a.25     logo       js= 4000 lines   3.36s  py= 4000 lines   1.65s  IDENTICAL
+no-early-stop,a.25     coins      js= 4000 lines   3.76s  py= 4000 lines   2.05s  IDENTICAL
+no-early-stop,a.25     rings      js= 4000 lines   3.02s  py= 4000 lines   1.94s  IDENTICAL
+no-early-stop,a.25     flat       js= 4000 lines   3.56s  py= 4000 lines   2.02s  IDENTICAL
+no-early-stop,a.25     fog        js= 4000 lines   3.09s  py= 4000 lines   1.89s  DIFFER at step 650
+180 nails, 300px       astronaut  js= 2568 lines   1.08s  py= 2568 lines   0.39s  IDENTICAL
+180 nails, 300px       cameraman  js= 3020 lines   1.44s  py= 3020 lines   0.44s  IDENTICAL
+180 nails, 300px       bust       js= 2805 lines   1.04s  py= 2805 lines   0.45s  IDENTICAL
+180 nails, 300px       cat        js= 3075 lines   1.15s  py= 3075 lines   0.37s  IDENTICAL
+180 nails, 300px       eagle      js= 3408 lines   1.26s  py= 3408 lines   0.42s  IDENTICAL
+180 nails, 300px       horse      js=  842 lines   0.53s  py=  842 lines   0.11s  IDENTICAL
+180 nails, 300px       logo       js= 1177 lines   0.76s  py= 1177 lines   0.18s  IDENTICAL
+180 nails, 300px       coins      js= 4000 lines   1.36s  py= 4000 lines   0.48s  IDENTICAL
+180 nails, 300px       rings      js= 1594 lines   0.80s  py= 1594 lines   0.24s  IDENTICAL
+180 nails, 300px       flat       js= 1271 lines   0.70s  py= 1271 lines   0.16s  IDENTICAL
+180 nails, 300px       fog        js=  863 lines   0.60s  py=  863 lines   0.13s  IDENTICAL
+MISMATCH

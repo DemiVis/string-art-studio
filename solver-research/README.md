@@ -27,6 +27,8 @@ pip install -r requirements.txt
 
 Python 3.11+ and Node 18+ (Node only for the baseline cross-check).
 The first run compiles numba kernels (~30 s); later runs use the on-disk cache.
+numba does not notice when an inlined helper in another module changes
+(e.g. `geometry.edge_id`); after editing one, delete `sart/__pycache__`.
 
 ## Reproduce
 

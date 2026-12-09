@@ -51,7 +51,7 @@ def ms_ssim(x, y, mask):
     vals = []
     for k in range(5):
         s, cs = _ssim_maps(x, y)
-        m = _erode(mask, 5) if mask.shape[0] > 40 else mask
+        m = _erode(mask, min(5, max(1, mask.shape[0] // 10)))
         vals.append(max(_mask_mean(s if k == 4 else cs, m), 1e-6))
         if k < 4:
             x, y = _down2(x), _down2(y)
@@ -74,10 +74,12 @@ def likeness(view_res: np.ndarray, view_tgt: np.ndarray, mask=None, eval_mm: flo
     if mask is None:
         mask = physics.board_mask(n)
     d = (view_res - view_tgt)[mask] * 100
-    # structural metrics on a ~1.2 mm grid (roughly the eye's resolution at 2 m)
-    step = max(1, int(round(1.2 / eval_mm)))
+    # structural metrics on a ~1.2 mm grid (roughly the eye's resolution at 2 m).
+    # Halvings only, so the grid is 1.2 mm exactly at the default 0.6 mm eval
+    # grid; keep eval_px fixed when comparing numbers across runs.
+    halvings = max(0, int(round(math.log2(max(1.0, 1.2 / eval_mm)))))
     xr, xt, mk = view_res, view_tgt, mask
-    for _ in range(int(round(math.log2(step)))):
+    for _ in range(halvings):
         xr, xt = _down2(xr), _down2(xt)
         mk = _down2(mk.astype(np.float64)) > 0.99
     coarse = lambda a: ndimage.gaussian_filter(a, 8.0 / eval_mm)
@@ -97,7 +99,7 @@ SEC_PER_LINE = 3.5   # the app's estimate of hand threading pace
 
 def cost(paths, nails: int, diameter_mm: float, offset: float = DEFAULT_OFFSET,
          angles=None) -> dict:
-    paths = paths if isinstance(paths, (list, tuple)) else [paths]
+    paths = physics._as_paths(paths)
     xy = nail_xy01(nails, offset, angles) * diameter_mm
     lines = 0
     length = 0.0

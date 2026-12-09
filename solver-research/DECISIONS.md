@@ -65,8 +65,15 @@ finished *physical* piece, (2) a solver method that enables many capabilities,
   sampling; **GMSD** (gradient-magnitude similarity deviation) for edges.
 - Also: Pearson correlation (the README's measure) and tone_rmse (L* RMSE
   after a further 8 mm blur: does the overall shading match?).
-- Final choice of headline metric is made after checking the metrics
-  against the eye (log entry "metric vs eye").
+- **Outcome of the eye check (E02):** headline = **dL_rmse**, secondary =
+  **MS-SSIM**. These two ranked six visibly different results the way I did
+  on all four test images. SSIM and GMSD ranked the faintest, most
+  washed-out result best on 3 of 4 images, so they are reported but not
+  used for decisions. Correlation is affine-invariant and over-rates faint
+  results. A metric that ignores absolute tone was my prior; the grids
+  contradicted it.
+- Results are always compared at the default 1000 px eval grid (0.6 mm):
+  SSIM windows and GMSD constants are in grid pixels.
 
 ## D6. Test set
 
@@ -86,5 +93,5 @@ generated or loaded at run time; nothing third-party is committed.
 - One subtlety: V8's `Math.cos/sin` differ from libm by 1 ulp on 9 of 480
   nail coordinates at 240 nails, which moves 2 of 28,680 chords by a pixel in
   rasterisation. The check injects V8's coordinates so it tests the logic;
-  with libm coordinates 41 of 44 runs are still identical and the rest diverge
-  only after 650+ steps. This is immaterial to every result here.
+  with libm coordinates 40 of 44 runs are still identical and the other 4
+  diverge only after step 650 or later (`results/baseline_check/`). This is immaterial to every result here.

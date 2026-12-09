@@ -53,3 +53,50 @@ summarised here and argued in `DECISIONS.md`.
 - First look, baseline on the bust at 0.2 mm thread: face recognisable, but
   a strong saw-tooth ring of short chords at the rim and a background far
   darker than the target (dL_rmse 11.7, MS-SSIM 0.72).
+
+### E01: physics validation (`experiments/e01_physics_validation.py`, `results/e01/`)
+
+- Hi-res occlusion render converges: 0.1 mm vs 0.05 mm sampling differ by
+  0.1-0.5 L* RMSE after the viewing blur (horse, the darkest, is worst).
+  0.1 mm is used throughout.
+- Cheap overlap models vs the occlusion truth (perceived L* RMSE, baseline
+  paths, thread 0.12/0.20/0.35 mm):
+  additive (clipped) 8-24 -- unusable; multiplicative (the app's) 1.7-4.4,
+  biased light; multiplicative with chord-angle correction 0.7-3.2, bias ~0.
+  Root cause of the bias: Wu lines give every major-axis column total
+  coverage 1, so a 45-degree chord gets 1/sqrt(2) of its real ink.
+  **Decision:** solvers use multiplicative + angle correction with
+  per-pass coverage = thread width / pixel pitch (no free "opacity").
+- Tone: the app aims for coverage = 1 - sRGB value, but light mixes
+  linearly, so a mid-grey (sRGB 0.5) needs 79 % coverage, not 50 %.
+
+### First look at where the error is (bust, baseline)
+
+- Error map: hair and shoulders far too *light*, background slightly too dark.
+  The binding constraint is dynamic range: every chord crosses the board,
+  so near-black regions cannot be reached without greying everything.
+  84 % of the squared error is inside r < 0.8 R; the dense rim is not the
+  problem.
+- Physically calibrated greedy (L* objective, linear target, angle-corrected
+  coverage, no repeats) vs baseline on the bust: dL 11.73 -> 10.94; the
+  unconstrained "best chord anywhere" greedy + Eulerian routing: 10.86
+  (+56 parity chords). Modest; both slow (20-25 s) in this first version.
+
+### E02: metric vs eye (`experiments/e02_metric_vs_eye.py`, `results/e02/`)
+
+Six baseline variants (opacity 0.05-0.35, 1500-8000 lines) on astronaut,
+cat, horse, flat, viewed as at 2 m. My ranking by eye, then each metric:
+
+- astronaut: eye F, C, A, D, B, E. dL_rmse identical order. MS-SSIM swaps
+  A/D. Correlation ranks the faint E above A. GMSD ranks D first.
+- cat: eye F, C, A~D, E~B. dL_rmse F, A~C, D, B, E. MS-SSIM F, C, D, A, E, B.
+  GMSD and SSIM rank the faintest result (E) best.
+- flat: eye C=F, B, A~D, E. dL_rmse matches; MS-SSIM close; SSIM and GMSD
+  rank the faintest (E) best.
+- horse: eye B=C=F, A~D, E. dL_rmse and MS-SSIM match; SSIM ranks E best.
+
+**Decision (D5 updated):** headline metric is **dL_rmse**, secondary
+**MS-SSIM**. SSIM and GMSD reward faint, washed-out results and are not
+used for decisions; correlation (affine-invariant) partly does the same.
+Contrary to my prior, absolute tone matters to the eye: a correct-structure
+but faint piece does not look like the photo.

@@ -128,6 +128,15 @@ def _box_down(T, f):
     return out
 
 
+def _as_paths(p):
+    """A single nail sequence, or a list of them (one per thread)."""
+    if isinstance(p, np.ndarray):
+        return [p] if p.ndim == 1 else list(p)
+    if isinstance(p, (list, tuple)) and len(p) and np.ndim(p[0]) == 1:
+        return list(p)
+    return [np.asarray(p)]
+
+
 def chord_endpoints_mm(path: np.ndarray, nails: int, diameter_mm: float,
                        offset: float = DEFAULT_OFFSET, angles=None):
     xy = nail_xy01(nails, offset, angles) * diameter_mm
@@ -142,7 +151,7 @@ def transmission(path_or_paths, nails: int, phys: Physical, offset: float = DEFA
     n_hi = phys.eval_px * f
     hmm = phys.diameter_mm / n_hi
     T = np.ones((n_hi, n_hi), np.float32)
-    paths = path_or_paths if isinstance(path_or_paths, (list, tuple)) else [path_or_paths]
+    paths = _as_paths(path_or_paths)
     for p in paths:
         if len(p) < 2:
             continue
@@ -170,9 +179,11 @@ _mtf_cache: dict = {}
 
 
 def view(lin: np.ndarray, phys: Physical, distance_mm: float | None = None,
-         pad_value: float = 1.0) -> np.ndarray:
-    """Linear reflectance on the eval grid -> perceived L* (0..1) at distance."""
+         pad_value: float | None = None) -> np.ndarray:
+    """Linear reflectance on the eval grid -> perceived L* (0..1) at distance.
+    Outside the grid is bare board (pad_value defaults to board_refl)."""
     d = phys.distance_mm if distance_mm is None else distance_mm
+    pad_value = phys.board_refl if pad_value is None else pad_value
     n = lin.shape[0]
     N = 2 * n
     key = (N, round(phys.eval_mm, 9), d)
