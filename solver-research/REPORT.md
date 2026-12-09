@@ -412,7 +412,8 @@ same way (`tools/check_baseline.py` style).
 ### Path 4. Check the input before solving
 
 From subagent B (section 4.2): a 60 px solve predicts the final likeness
-within ~0.7 L* in under a second; the rim ceiling warns about light
+within ~0.7 L* in under a second (validated for black on white; two-tone
+needs the same check); the rim ceiling warns about light
 edges with no solve at all; an edge fade toward the tone the rim will have
 (instead of white) and grey (not white) backgrounds help the subject by
 ~1 L*. Effort small; it reuses the solver. Do not auto-tune tone or
@@ -426,7 +427,11 @@ about 0.12-0.5 mm and snapped to stocked thread), use ~360 nails on a 600
 mm board, never fewer than 240, and jitter nail positions by +-0.25 of
 the spacing (free with a printed drilling template; `Setup(jitter=0.25)`).
 Effort small (advice and the drilling template; the solver already takes
-widths and layouts). Gains: E10.
+widths and layouts). **Gain with paths 2-3 (E10, "standard": 3000 lines
+of 0.3 mm on 360 jittered nails): -33 % dL against the app at the same
+stringing time and with less thread, better on 11 of 11 images by dL and
+MS-SSIM; held-out portrait -44 %.** Cost: ~0.7 h more drilling (assumed
+20 s per nail) and, for thicker thread, visible texture close up.
 
 ### Not recommended
 
