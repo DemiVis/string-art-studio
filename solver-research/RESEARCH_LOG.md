@@ -472,3 +472,26 @@ the same set-ups (10.62, E07). MS-SSIM at 2000 lines and 0.45 mm is 0.696
 Set-ups chosen at 2000 lines / 0.45 mm: mid grey for most photos, light
 grey for the astronaut, bust and flat shapes, white under black for the cat
 and coins, black + white on white for the graphics.
+
+### E10: everything recommended, together (`experiments/e10_recommended.py`, `results/e10/`)
+
+Auto set-up (chosen at 120 px), thread width for the budget, 360 nails
+jittered +-0.25 spacing (min gap 2.74 mm), against the app's defaults
+(E07), 11 images + held-out portrait, physical scoring:
+
+| | lines | thread m | build h | dL 1 m | dL 2 m | dL 4 m | MS-SSIM 2 m | better than app (dL / MS-SSIM) |
+|---|---|---|---|---|---|---|---|---|
+| app (240 nails, 0.2 mm) | 3064 | 1551 | 3.0 | 16.50 | 14.41 | 12.24 | 0.664 | |
+| quick: 2000 lines, 0.45 mm | 1873 | 928 | 1.8 | 11.90 | **9.89 (-31 %)** | 8.35 | 0.716 | 11/11, 10/11 |
+| standard: 3000 lines, 0.30 mm | 2943 | 1462 | 2.9 | 11.48 | **9.71 (-33 %)** | 8.33 | 0.755 | 11/11, 11/11 |
+
+Held-out Lincoln: app 13.60, quick 7.74, standard **7.57 (-44 %)**.
+MS-SSIM at 1 m (the close-up view, where thick thread shows): app 0.585,
+quick 0.637, standard 0.685.
+
+By eye (`results/e10/*.jpg`): Lincoln reads clearly with the right tones
+and no ring moiré; the horse is a solid silhouette (the app's is grey
+haze); the cameraman's coat is right but his face and camera lose detail,
+and white-on-top streaks are prominent again (D12's open question).
+The quick build's thread texture is visible close up, as subagent A warned;
+the standard build is the better default.

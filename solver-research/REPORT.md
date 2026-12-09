@@ -49,9 +49,10 @@ multiplicative with a **chord-angle correction** by 0.7-3.2 with no bias.
 (Wu lines give each major-axis column total coverage 1, so a 45-degree
 chord gets 1/sqrt(2) of its real ink.)
 
-A dL of 10 is a typical mean lightness error of 10 L* units after the eye's
-blur: clearly a portrait, clearly not a photo. Differences of ~0.5 are
-visible side by side; 2 is obvious.
+A dL of 10 means the piece, as seen, differs from the photo by about 10 L*
+units on average (L* runs from 0, black, to 100, white). The run-to-run
+noise of a solve (start nail) is 0.02 (subagent B), so differences of a few
+tenths are real; whether they are *visible* was judged on the image grids.
 
 ## 3. What decides likeness
 
@@ -181,10 +182,13 @@ loop; "auto120" makes that choice on a 120 px grid. Full tables:
 - **Held out** (Lincoln, close-up portrait, never used to choose
   anything): app 13.60, black on white 12.46, **auto 8.64 (-36 %)**,
   choosing white thread under black.
-- Where it loses: the rings test pattern (23.63 vs the app's 23.18). On the
-  silhouette and the logo, black on white alone loses to the app by dL (it
-  wins by MS-SSIM), and auto recovers by choosing a black + white thread on
-  a white or light board.
+- Where it loses: by dL only on the rings test pattern (23.63 vs the app's
+  23.18; it wins there by MS-SSIM, 0.445 vs 0.396). Black on white alone
+  loses to the app by dL on all three graphics (horse, logo, rings; on the
+  horse by MS-SSIM too): on high-contrast images the greedy runs past its
+  best line count because its working-grid model has no eye blur (subagent
+  A). Auto recovers on the horse (16.51) and logo (20.92) by choosing black
+  + white thread on a white or light board.
 - **Speed:** one solve is 3.5 s (one thread) to 11 s (two threads) at the
   250 px grid on this shared machine; auto tries five set-ups (47 s), or
   27 s choosing at 120 px with almost no loss. Subagent B's 60 px
@@ -194,8 +198,9 @@ loop; "auto120" makes that choice on a 120 px grid. Full tables:
 `contact_held_out.png`): the two-tone pieces carry the photo's large
 tones (dark coat, dark bird, light sky) that black on white cannot, and the
 cat and Lincoln with white thread under black are much closer to the photo
-than anything else. Black-on-white results (app and new) show concentric
-moiré rings in the centre that the toned set-ups mostly avoid. One
+than anything else. All results on uniformly spaced nails show concentric
+moiré rings, most visibly black on white; subagent A traced them to the
+uniform spacing and removed most of them by jittering the nails (4.1). One
 artefact to know about: with white thread *on top* of a mid-grey board,
 long white streaks cross dark areas (the bust's face, the cameraman's
 coat). dL tolerates them; MS-SSIM and my eye do not. Leaving that one
@@ -207,7 +212,102 @@ dL as the rule (D5) and record this as a product choice (D12).
 
 ## 4. Physical trade-offs and input suitability (subagent studies)
 
-SUBAGENTS_PLACEHOLDER
+Two questions ran in parallel as subagent studies, each given the harness,
+the baseline numbers and one clear question. Their full reports, with
+tables, image grids and rerun commands, are
+`results/eA_physical_tradeoffs/REPORT.md` and
+`results/eB_input_suitability/REPORT.md`. Both used the single black thread
+on white (they started before the two-tone results); I checked their
+headline tables against their result files.
+
+### 4.1 Physical trade-offs (subagent A)
+
+*How should thread width, line count, nails, board size and nail layout
+be chosen, and can a tool recommend them?*
+
+- **Ink is a property of the image.** For each image, thread width x
+  (lines where the greedy stops) is constant within 5 % from 0.1 to 0.8 mm,
+  and a 0.3 s pilot solve at 100 px predicts it within 2.7 %. So the thread
+  width can be set from the line budget: **width = ink / lines**. At 1000
+  lines that rule (0.77 mm on average) reaches dL 13.98 with black on white,
+  where 0.2 mm thread gives 29.9.
+- Best single width at 4000 lines: 0.3 mm (13.07 vs 13.92 at 0.2 mm).
+  Thread of 0.45 mm and thicker looks scratchy close up; the eye and
+  MS-SSIM agree on that, dL alone does not.
+- **Nails:** 360 instead of 240 on a 600 mm board helps on 11/11 images
+  (-0.5 dL); fewer than 240 is clearly worse. The app's min-gap guard has
+  no effect under the physical model.
+- **Board size** reduces to thread width / diameter when the viewing
+  distance scales with the board: scale the thread with the board, and add
+  nails on big boards rather than removing them on small ones.
+- **Uniform nail spacing causes concentric ring moiré**: every chord
+  skipping k nails is tangent to the same circle. Jittering nail positions
+  by +-0.25 of the spacing removes ~55 % of it at no cost in likeness (the
+  rings are visible in the black-on-white contact sheets of E07).
+- Together (width rule, 360 jittered nails, black on white): -14 % dL at
+  3000 lines.
+
+### 4.2 Input suitability (subagent B)
+
+*Can we tell, before a full solve, how well an image will convert, and
+which edits make it convert better?*
+
+- **A 60 px solve, re-rendered at 250 px and scored through the eye
+  model, predicts the full result within 0.69 L*** (mean, leave one image
+  out; Spearman 0.992; within one image's edits 0.94 at worst), in 0.3-0.6
+  s. On the held-out portrait: 0.90. Image statistics are fine for a rough
+  warning but cannot rank edits of one photo.
+- **The rim ceiling.** Every chord crosses the outer ring twice, so with L
+  lines of width w the ring at radius r is no lighter than about
+  exp(-wL / (pi r)): L* 84 at 2000 lines, 70 at 4000 (black on white).
+  No solve broke it; 127 of 303 targets asked for more and missed by 16 L*
+  there. A white edge or background is always expensive.
+- **Edits:** tone edits (gamma, contrast, brightness, sharpening, auto
+  levels) never bring the piece closer to the original photo; a white
+  background makes the subject worse (+3.6 L*); a grey background or an
+  edge fade toward the tone the rim will have anyway improve the untouched
+  subject by about 1 L* (held-out portrait 2.7). Framing should not be
+  chosen by dL: the metrics disagree.
+
+These agree with section 3.4 from another side: a toned board already
+puts the background and the rim at a tone the threads can reach.
+
+### 4.3 All recommendations together (E09, E10)
+
+E09 asked whether subagent A's thicker-thread rule and the two-tone
+set-ups add up (auto set-up, 240 nails, 11 images, dL at 2 m):
+
+| lines | 0.2 mm | 0.3 mm | 0.45 mm | thread m (0.45 mm) |
+|---|---|---|---|---|
+| 1000 | 17.31 | 15.25 | **13.14** | 485 |
+| 2000 | 13.80 | 11.69 | **10.24** | 921 |
+| *app, up to 4000 lines (mean 3064), 0.2 mm* | *14.41* | | | *1551* |
+
+They do: **1000 lines of 0.45 mm thread with the automatic set-up beat
+the app's default run**, with a third of its stringing and thread, and
+2000 lines beat 4000 lines of 0.2 mm in the same set-ups.
+
+E10 then ran **every recommendation together**: the automatic set-up,
+thread width for the budget, and 360 nails jittered by +-0.25 of the
+spacing (minimum gap 2.74 mm), against the app's defaults:
+
+| | lines | thread m | build h | dL 1 m | dL 2 m | dL 4 m | MS-SSIM 2 m | better than the app (dL / MS-SSIM) |
+|---|---|---|---|---|---|---|---|---|
+| the app (240 nails, 0.2 mm) | 3064 | 1551 | 3.0 | 16.50 | 14.41 | 12.24 | 0.664 | |
+| **quick**: 2000 lines, 0.45 mm | 1873 | 928 | 1.8 | 11.90 | **9.89 (-31 %)** | 8.35 | 0.716 | 11/11, 10/11 |
+| **standard**: 3000 lines, 0.30 mm | 2943 | 1462 | 2.9 | 11.48 | **9.71 (-33 %)** | 8.33 | 0.755 | 11/11, 11/11 |
+| held-out portrait | | | | | 13.60 -> 7.74 / **7.57 (-44 %)** | | | |
+
+**For the same build time and less thread than the app, the error of the
+finished piece falls by a third, on every image.** By eye
+(`results/e10/*.jpg`): the held-out portrait reads clearly with the right
+tones and no ring moiré, the horse is a solid silhouette where the app's
+is grey haze; the cameraman shows the white-on-top streaks again (D12).
+The quick build's thicker thread is visibly textured close up (MS-SSIM at
+1 m 0.637, against 0.685 for standard and 0.585 for the app): standard is
+the better default, quick the option for a short build.
+
+![held-out portrait, quick and standard](results/e10/lincoln.jpg)
 
 ## 5. Capability prioritisation
 
@@ -221,14 +321,110 @@ the physical likeness, (b) how many other capabilities it enables,
 | 2 | several thread tones on a toned board, solved jointly | -14 % (fixed grey board) to -23 % (per-image set-up), half the lines for the same likeness | core recommendation |
 | 3 | likeness vs build-effort dial | free: every prefix of the solve is a valid piece, and its predicted likeness is known exactly | ship it |
 | 4 | score an image / choose the set-up before a full solve | the solver's own predicted error picks the set-up nearly as well as an oracle | ship it (reuses 1-3) |
-| 5 | thread width, nails, board size, layout | subagent A | advice, made possible by 1 |
+| 5 | thread width, nails, board size, layout | thread width matched to the line budget: the app's likeness with a third of the lines (E09); 360 jittered nails: -0.5 dL and most ring moiré gone (subagent A) | advice + drilling template, made possible by 1 |
 | 6 | speed | 2-8 s per solve at 250 px | adequate |
 | 7 | slower-for-better search | capped at a few tenths of dL by the relaxation bound | deprioritised |
 | 8 | colour | not measured | next step; the layered model supports it |
 
 ## 6. Recommendations
 
-RECS_PLACEHOLDER
+Ordered by value for effort. Gains are E07 means against the app on the
+shared test set (dL at 2 m; lower is better). Effort assumes porting the
+reviewed Python to the app's JS worker, which the bit-exact baseline port
+shows is a direct translation, and checking it against the Python the
+same way (`tools/check_baseline.py` style).
+
+### Path 1. Make the app's image model physical (foundation)
+
+- **What:** in the worker, convert the target to linear light; model each
+  chord pass as transmission with coverage = thread width / pixel pitch x
+  Wu coverage x chord-angle factor; score in L* through a lookup table with
+  cached residuals; 250 px working grid; no repeated chords; start nails
+  chosen by the solver. `alpha` stops being a setting: it follows from
+  thread width and board size.
+- **Gain:** -3.3 % dL alone (14.41 -> 13.93), better on 8 of 11. More
+  importantly it is what makes paths 2-4 work: the app's own two-tone
+  mode is *worse* than its default without it (E06).
+- **Effort:** small, 1-2 days (the change is inside `pickBest` /
+  `applyEdge` and the cache build). **Risk:** low; results look different
+  (darker, as the photo is); the thread width becomes a user input.
+
+### Path 2. Black and white thread on a toned board, solved jointly (the core recommendation)
+
+- **What:** the layered model and joint greedy of `sart/layers.py` (grey
+  fast path, ~250 lines): each thread tone is one continuous thread; each
+  step lays the best next chord of any thread; the bottom thread is built
+  first. The app already has board colour, layers and a layered build guide,
+  so the data model and the build guide stay as they are; the
+  layer-by-layer solve is replaced by the joint one.
+- **Gain:** fixed mid-grey board: -18.5 % (11.74); with the per-image
+  choice of path 3: **-26 %** (10.62), better on 10 of 11, held-out
+  portrait -36 %. **Half the thread for the same likeness**: 2000 lines of
+  two-tone beat 4000 of the app.
+- **Effort:** medium, 3-5 days with a cross-check against the Python.
+  Solve time is ~2-3x one thread (all threads' moves are scanned each step).
+- **Risks:** (1) the builder needs a toned board (paint or card) and a
+  second thread; (2) white-on-top streaks across dark areas on some images
+  (D12); (3) **the physical model is validated against its own
+  high-resolution render, not against a photographed build.** Thread sheen,
+  shadows of raised crossings and the real reflectance of the chosen
+  threads and board are not modelled. Before shipping, build two small test
+  pieces (black on white and two-tone) and compare photographs taken under
+  diffuse light with `solver.render`.
+
+### Path 3. The effort dial and the automatic set-up
+
+- **What:** every prefix of the solve is a valid, buildable piece and
+  `Plan.curve()` gives its predicted likeness for free, so one solve gives
+  the whole likeness-against-lines curve: offer "stop at N lines", a
+  suggested stopping point (`Plan.lines_within`), and build-time estimates.
+  `choose_setup` picks board tone and thread order per image (on a coarse
+  grid to stay fast).
+- **Gain:** -26 % against -18.5 % for a fixed two-tone set-up. The
+  suggested stopping point saves lines at a small, stated cost: within
+  0.5 L* (predicted) of the full plan, two-tone plans need 15 % fewer
+  lines on average (24 % within 1 L*); black on white 9 % (13 %).
+- **Effort:** small (1-2 days of solver work; any interface is later work).
+  **Risk:** low; the predicted curve reads ~3 L* high in absolute terms
+  (no eye blur) but ranks correctly (subagent B: Spearman 0.985).
+
+### Path 4. Check the input before solving
+
+From subagent B (section 4.2): a 60 px solve predicts the final likeness
+within ~0.7 L* in under a second; the rim ceiling warns about light
+edges with no solve at all; an edge fade toward the tone the rim will have
+(instead of white) and grey (not white) backgrounds help the subject by
+~1 L*. Effort small; it reuses the solver. Do not auto-tune tone or
+auto-frame by dL (no gain / metrics disagree).
+
+### Path 5. Material and board advice
+
+From subagent A (section 4.1) and E09/E10: choose the thread width from
+the line budget with a 0.3 s pilot solve (width = ink / lines, clamped to
+about 0.12-0.5 mm and snapped to stocked thread), use ~360 nails on a 600
+mm board, never fewer than 240, and jitter nail positions by +-0.25 of
+the spacing (free with a printed drilling template; `Setup(jitter=0.25)`).
+Effort small (advice and the drilling template; the solver already takes
+widths and layouts). Gains: E10.
+
+### Not recommended
+
+- More search effort (global, local, or Birsak-style add/remove): capped at
+  a few tenths of dL by the relaxation bound; measured ~0.
+- A third thread tone: no gain.
+- Tone edits to the input, and framing chosen by dL.
+- Keeping the alpha-blend model with only part of the physics fixed: worse
+  than the app.
+
+### Next steps worth testing
+
+- Colour: `layers.py` already solves several coloured threads jointly in
+  CIELAB (the general path, ~10x slower than grey); not measured here.
+- A solver-side treatment of the unreachable rim (subagent B's suggestion)
+  instead of an input edit.
+- An eye check of white-on-top streaks against real builds, to settle the
+  preset list (D12).
+- The 60 px predictor inside `choose_setup` for a ~1 s set-up choice.
 
 ## 7. Dead ends and negative results
 
@@ -245,7 +441,12 @@ RECS_PLACEHOLDER
 - **First board-tone pass (E04)**: spoilt by a solver bug (a layer with no
   improving move from its start nail was switched off for good); found
   because one layer got zero lines; fixed, rerun as E05.
-- DEADENDS_PLACEHOLDER
+- **Thin thread** (<= 0.15 mm) on 240 nails, **fewer than 240 nails**,
+  **edge-adaptive nail spacing**, and an image-only formula for the ink
+  (subagent A).
+- **Tone edits** to the input, a **white background**, and framing chosen
+  by dL (subagent B); image statistics as an edit ranker.
+- A **1000-line prefix** as a predictor of the full result (subagent B).
 
 ## 8. Reproduce
 
@@ -253,4 +454,22 @@ All commands from `solver-research/`, Python 3.11+, `pip install -r
 requirements.txt`; Node 18+ only for the baseline check. With several
 processes, set `NUMBA_NUM_THREADS=1`.
 
-REPRO_PLACEHOLDER
+```
+python tools/check_baseline.py --variants              # port == JS worker: 55 runs identical
+python experiments/e01_physics_validation.py           # overlap models vs the occlusion render
+python experiments/e02_metric_vs_eye.py                # metric-vs-eye grids (results/e02/)
+python -m sart.bench baseline baseline_a167 g_app_model g_phys_alpha g_len g_lin_target \
+    g_lstar greedy_phys global_route global_ls_route --jobs 4      # Benchmark 1 (3.1-3.2)
+python experiments/e03_working_resolution.py           # working grid
+python experiments/e05_tones_sweep.py --jobs 2         # board and thread tones (3.4)
+python experiments/e06_app_two_tone.py                 # the app's own two-tone mode (needs E05)
+python experiments/e07_final.py --jobs 2               # final comparison (3.5)
+python experiments/e08_search_headroom.py              # search headroom (3.2)
+python experiments/e09_width_and_tones.py --jobs 2     # thread width x two-tone (4.3)
+python experiments/e10_recommended.py --jobs 2         # everything together (4.3)
+python experiments/figures.py                          # figures and E07 tables from saved results
+python -m sart.solver photo.jpg --setup auto --out out/   # use the solver
+```
+
+Subagent studies: the "Reproduce" sections of their reports. Machine:
+4 shared cores; full reruns take a few hours in total, E07 about 30 min.
