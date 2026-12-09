@@ -38,3 +38,32 @@ python tools/check_baseline.py --variants    # port == JS worker, 44 runs
 
 Experiment commands are listed in `REPORT.md` next to the numbers they
 produce.
+
+## Using the harness (API in brief)
+
+```python
+from sart import testset, physics, metrics, core, bench
+
+phys = physics.Physical()                    # 600 mm board, 0.2 mm thread, viewed at 2 m
+target = testset.frame('cat', 250)           # sRGB grey, board-masked, 250 x 250
+
+pb = core.Problem(target, nails=240, size=250, phys=phys)   # physical model, L* objective
+path, st = core.greedy_path(pb, 4000)        # the app's search, physical model
+x, st, order, _ = core.lazy_greedy(pb, 3940) # best chord anywhere, then...
+path, x, st, n = core.route(pb, x, st)       # ...one continuous thread (Eulerian trail)
+
+m = metrics.evaluate(path, 240, phys, testset.frame('cat', phys.eval_px))
+m['dL_rmse'], m['ms_ssim'], m['lines'], m['thread_m']
+```
+
+- **Headline metric `dL_rmse`** (lower is better): RMSE of perceived CIE L*
+  (0-100) of the simulated piece vs the photo, both seen through the eye
+  model at `phys.distance_mm`. Secondary: `ms_ssim` (higher is better).
+  Chosen by checking metrics against the eye (`DECISIONS.md` D5).
+- Always evaluate on the default `eval_px=1000` grid.
+- `python -m sart.bench <method>... --jobs 4` runs registered methods
+  (`sart/methods.py`) on all 11 images and writes `results/bench/<method>/`;
+  `bench.table([...], ref='baseline')` and `bench.sheet([...], png)` build
+  comparison tables and contact sheets from those files.
+- With several processes, set `NUMBA_NUM_THREADS=1` to avoid oversubscribing
+  the CPU.
