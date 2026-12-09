@@ -1,0 +1,7 @@
+numpy>=2.0
+scipy>=1.12
+numba>=0.60
+scikit-image>=0.24
+pooch>=1.8        # scikit-image fetches the CC0 'eagle' photo on first use
+matplotlib>=3.8
+pillow>=10

@@ -1,0 +1,23 @@
+# Test images: sources and licences
+
+No image files are committed. `sart/testset.py` builds every test image at run
+time, so the repository only carries code. Rendered comparison grids under
+`results/` are derived works of these images.
+
+| Name | Category | Source | Licence |
+|---|---|---|---|
+| astronaut | human portrait | scikit-image `data.astronaut()` (Eileen Collins, NASA) | Public domain |
+| cameraman | human figure | scikit-image `data.camera()` (photo by Lav Varshney) | CC0 |
+| bust | human portrait (synthetic) | procedural; approximate replica of the app's `samples.js` portrait | this repo (MIT) |
+| cat | animal portrait | scikit-image `data.chelsea()` (photo by Stefan van der Walt) | CC0 |
+| eagle | animal portrait | scikit-image `data.eagle()` (photo by Dayane Machado; downloaded by scikit-image on first use) | CC0 |
+| horse | high-contrast silhouette | scikit-image `data.horse()` (Andreas Preuss) | CC0 |
+| logo | sharp modern logo | procedural geometric mark | this repo (MIT) |
+| coins | fine detail | scikit-image `data.coins()` (Greek coins, Pompeii) | No known copyright restrictions |
+| rings | fine detail + tone ramp | procedural; approximate replica of the app's `samples.js` target | this repo (MIT) |
+| flat | flat mid-tones | procedural flat grey shapes | this repo (MIT) |
+| fog | low-contrast scene | procedural misty hills | this repo (MIT) |
+
+Licence statements are those in scikit-image's own `skimage.data` docstrings
+(version 0.26). Wikimedia Commons was blocked by this environment's network
+policy, so no further public-domain portraits could be fetched.

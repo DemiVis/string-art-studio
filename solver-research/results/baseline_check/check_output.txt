@@ -1,0 +1,45 @@
+defaults               astronaut  js= 4000 lines   4.02s  py= 4000 lines   2.49s  IDENTICAL
+defaults               cameraman  js= 4000 lines   4.22s  py= 4000 lines   2.07s  IDENTICAL
+defaults               bust       js= 4000 lines   3.63s  py= 4000 lines   1.66s  IDENTICAL
+defaults               cat        js= 4000 lines   3.82s  py= 4000 lines   2.06s  IDENTICAL
+defaults               eagle      js= 4000 lines   3.84s  py= 4000 lines   1.73s  IDENTICAL
+defaults               horse      js= 1470 lines   2.00s  py= 1470 lines   0.58s  IDENTICAL
+defaults               logo       js= 1986 lines   2.37s  py= 1986 lines   0.99s  IDENTICAL
+defaults               coins      js= 4000 lines   3.86s  py= 4000 lines   2.19s  IDENTICAL
+defaults               rings      js= 2642 lines   2.79s  py= 2642 lines   1.39s  IDENTICAL
+defaults               flat       js= 2179 lines   2.46s  py= 2179 lines   1.19s  IDENTICAL
+defaults               fog        js= 1430 lines   2.02s  py= 1430 lines   0.63s  IDENTICAL
+bias+0.4,gap3,reuse1   astronaut  js= 4000 lines   4.14s  py= 4000 lines   2.07s  IDENTICAL
+bias+0.4,gap3,reuse1   cameraman  js= 4000 lines   4.03s  py= 4000 lines   2.06s  IDENTICAL
+bias+0.4,gap3,reuse1   bust       js= 4000 lines   3.89s  py= 4000 lines   2.10s  IDENTICAL
+bias+0.4,gap3,reuse1   cat        js= 4000 lines   4.02s  py= 4000 lines   1.87s  IDENTICAL
+bias+0.4,gap3,reuse1   eagle      js= 4000 lines   3.80s  py= 4000 lines   2.22s  IDENTICAL
+bias+0.4,gap3,reuse1   horse      js= 1454 lines   2.14s  py= 1454 lines   1.12s  IDENTICAL
+bias+0.4,gap3,reuse1   logo       js= 1988 lines   2.79s  py= 1988 lines   1.00s  IDENTICAL
+bias+0.4,gap3,reuse1   coins      js= 4000 lines   4.06s  py= 4000 lines   2.35s  IDENTICAL
+bias+0.4,gap3,reuse1   rings      js= 2617 lines   3.01s  py= 2617 lines   1.57s  IDENTICAL
+bias+0.4,gap3,reuse1   flat       js= 2139 lines   2.45s  py= 2139 lines   1.21s  IDENTICAL
+bias+0.4,gap3,reuse1   fog        js= 1435 lines   2.32s  py= 1435 lines   0.78s  IDENTICAL
+no-early-stop,a.25     astronaut  js= 4000 lines   3.43s  py= 4000 lines   1.86s  IDENTICAL
+no-early-stop,a.25     cameraman  js= 4000 lines   3.61s  py= 4000 lines   2.02s  IDENTICAL
+no-early-stop,a.25     bust       js= 4000 lines   3.75s  py= 4000 lines   1.91s  IDENTICAL
+no-early-stop,a.25     cat        js= 4000 lines   3.77s  py= 4000 lines   1.60s  IDENTICAL
+no-early-stop,a.25     eagle      js= 4000 lines   3.48s  py= 4000 lines   1.67s  IDENTICAL
+no-early-stop,a.25     horse      js= 4000 lines   3.31s  py= 4000 lines   1.54s  IDENTICAL
+no-early-stop,a.25     logo       js= 4000 lines   3.11s  py= 4000 lines   1.51s  IDENTICAL
+no-early-stop,a.25     coins      js= 4000 lines   3.55s  py= 4000 lines   1.70s  IDENTICAL
+no-early-stop,a.25     rings      js= 4000 lines   3.33s  py= 4000 lines   1.72s  IDENTICAL
+no-early-stop,a.25     flat       js= 4000 lines   3.60s  py= 4000 lines   1.73s  IDENTICAL
+no-early-stop,a.25     fog        js= 4000 lines   3.23s  py= 4000 lines   1.49s  IDENTICAL
+180 nails, 300px       astronaut  js= 2568 lines   0.90s  py= 2568 lines   0.29s  IDENTICAL
+180 nails, 300px       cameraman  js= 3020 lines   1.12s  py= 3020 lines   0.40s  IDENTICAL
+180 nails, 300px       bust       js= 2805 lines   0.99s  py= 2805 lines   0.34s  IDENTICAL
+180 nails, 300px       cat        js= 3075 lines   1.07s  py= 3075 lines   0.36s  IDENTICAL
+180 nails, 300px       eagle      js= 3408 lines   1.08s  py= 3408 lines   0.39s  IDENTICAL
+180 nails, 300px       horse      js=  842 lines   0.56s  py=  842 lines   0.10s  IDENTICAL
+180 nails, 300px       logo       js= 1177 lines   0.72s  py= 1177 lines   0.14s  IDENTICAL
+180 nails, 300px       coins      js= 4000 lines   1.25s  py= 4000 lines   0.48s  IDENTICAL
+180 nails, 300px       rings      js= 1594 lines   0.72s  py= 1594 lines   0.23s  IDENTICAL
+180 nails, 300px       flat       js= 1271 lines   0.64s  py= 1271 lines   0.17s  IDENTICAL
+180 nails, 300px       fog        js=  863 lines   0.62s  py=  863 lines   0.10s  IDENTICAL
+ALL IDENTICAL
