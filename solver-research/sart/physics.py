@@ -211,5 +211,7 @@ def simulate(path_or_paths, nails: int, phys: Physical, offset: float = DEFAULT_
 
 
 def target_view(img_srgb: np.ndarray, phys: Physical, distance_mm: float | None = None) -> np.ndarray:
-    """Eval-grid sRGB target -> perceived L* at distance."""
-    return view(srgb_to_linear(img_srgb) * phys.board_refl, phys, distance_mm)
+    """Eval-grid sRGB target -> perceived L* at distance. The photo is seen
+    as a print on white paper (white = 1), whatever the board colour; the
+    margin outside the eval grid is bare board in both views."""
+    return view(srgb_to_linear(img_srgb), phys, distance_mm)

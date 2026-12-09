@@ -85,11 +85,13 @@ class Problem:
         self.cov = _scaled_cov(cc.off, cc.cov, k.astype(np.float64), a)
         self.len_mm = cc.len.astype(np.float64) * self.pitch
         rho = self.phys.thread_refl
+        rb = self.phys.board_refl
         self.rho = rho
         t = np.asarray(self.target_srgb, dtype=np.float64)
         R_t = physics.srgb_to_linear(t) if self.linear_target else t
         self.R_target = R_t.ravel().copy()
-        self.lut = F_np(rho + (1 - rho) * np.linspace(0, 1, NLUT + 1), self.space)
+        tt = np.linspace(0, 1, NLUT + 1)
+        self.lut = F_np(rb * tt + rho * (1 - tt), self.space)      # R = board*T + thread*(1-T)
         self.f_target = F_np(self.R_target, self.space)
         w = np.ones(S * S) if self.weights is None else np.asarray(self.weights, np.float64).ravel()
         c = (S - 1) / 2.0

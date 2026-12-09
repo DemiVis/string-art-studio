@@ -1,0 +1,293 @@
+"""Several threads (layers) on one board, grey or colour.
+
+Physical model, per pixel and channel, with layers built bottom (k=0) to top:
+    R = Rb * prod_k T_k + sum_k rho_k * (1 - T_k) * prod_{j>k} T_j
+Each layer's coverage is the union of its own threads (T_k = transmission
+of layer k); a later layer hides what is under it. Layers are independent
+in position, so this is also the expected union across layers.
+
+Solver: joint greedy. Every layer is its own continuous thread with its own
+current nail; each step lays the single best chord among all layers' next
+moves (subject to each layer's line budget). Objective: squared error in
+L* (grey) or CIELAB (colour, Delta E 1976) per working pixel.
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+
+import numba as nb
+import numpy as np
+
+from . import physics
+from .core import Problem as _GreyProblem  # noqa: F401  (shared geometry helpers)
+from .core import _scaled_cov, _allowed_mask
+from .geometry import DEFAULT_OFFSET, ChordCache, edge_id, nail_gap, nail_xy01
+
+# linear sRGB -> XYZ (D65), and the Lab reference white
+M_XYZ = np.array([[0.4124564, 0.3575761, 0.1804375],
+                  [0.2126729, 0.7151522, 0.0721750],
+                  [0.0193339, 0.1191920, 0.9503041]])
+WHITE = M_XYZ.sum(axis=1)
+
+
+@nb.njit(cache=True, inline='always')
+def _f_lab(t):
+    if t > 216.0 / 24389.0:
+        return np.cbrt(t)
+    return (24389.0 / 27.0 * t + 16.0) / 116.0
+
+
+@nb.njit(cache=True, inline='always')
+def to_percept(R, C, out):
+    """Linear reflectance (C channels) -> perceptual coords scaled to ~[0,1]
+    per unit: grey -> L*/100; colour -> (L*, a*, b*)/100."""
+    if C == 1:
+        out[0] = 1.16 * _f_lab(max(R[0], 0.0)) - 0.16
+        return
+    r, g, b = max(R[0], 0.0), max(R[1], 0.0), max(R[2], 0.0)
+    X = (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.9504559
+    Y = (0.2126729 * r + 0.7151522 * g + 0.0721750 * b)
+    Z = (0.0193339 * r + 0.1191920 * g + 0.9503041 * b) / 1.0890578
+    fx, fy, fz = _f_lab(X), _f_lab(Y), _f_lab(Z)
+    out[0] = 1.16 * fy - 0.16
+    out[1] = 5.0 * (fx - fy)
+    out[2] = 2.0 * (fy - fz)
+
+
+def percept_np(R):
+    """(..., C) linear -> (..., C) perceptual, vectorised."""
+    R = np.clip(np.asarray(R, np.float64), 0, None)
+    f = lambda t: np.where(t > 216 / 24389, np.cbrt(t), (24389 / 27 * t + 16) / 116)
+    if R.shape[-1] == 1:
+        return 1.16 * f(R) - 0.16
+    XYZ = R @ M_XYZ.T / WHITE
+    fx, fy, fz = f(XYZ[..., 0]), f(XYZ[..., 1]), f(XYZ[..., 2])
+    return np.stack([1.16 * fy - 0.16, 5 * (fx - fy), 2 * (fy - fz)], axis=-1)
+
+
+@dataclass
+class LayerProblem:
+    target_srgb: np.ndarray            # (S, S) grey or (S, S, 3) colour, sRGB
+    threads: np.ndarray                # (K, C) linear reflectance of each layer's thread
+    board: np.ndarray                  # (C,) linear reflectance of the board
+    nails: int = 240
+    size: int = 250
+    phys: physics.Physical = field(default_factory=physics.Physical)
+    offset: float = DEFAULT_OFFSET
+    angles: np.ndarray | None = None
+    min_gap: int = 8
+
+    def __post_init__(self):
+        S = self.size
+        t = np.asarray(self.target_srgb, np.float64)
+        if t.ndim == 2:
+            t = t[..., None]
+        self.C = t.shape[-1]
+        self.threads = np.asarray(self.threads, np.float64).reshape(-1, self.C)
+        self.board = np.asarray(self.board, np.float64).reshape(self.C)
+        self.K = self.threads.shape[0]
+        self.pitch = self.phys.diameter_mm / S
+        xy_mm = nail_xy01(self.nails, self.offset, self.angles) * self.phys.diameter_mm
+        cc = ChordCache(self.nails, S, self.offset, self.angles, xy_px=xy_mm / self.pitch - 0.5)
+        self.cache = cc
+        self.off, self.idx = cc.off, cc.idx
+        ends = cc.ends
+        major = np.maximum(np.abs(cc.px[ends[:, 0]] - cc.px[ends[:, 1]]),
+                           np.abs(cc.py[ends[:, 0]] - cc.py[ends[:, 1]]))
+        k = (cc.len / np.maximum(major, 1.0)).astype(np.float64)
+        self.cov = _scaled_cov(cc.off, cc.cov, k, self.phys.thread_mm / self.pitch)
+        self.E = ends.shape[0]
+        self.allowed = _allowed_mask(ends, self.nails, self.min_gap)
+        lin = physics.srgb_to_linear(t).reshape(S * S, self.C)
+        self.f_target = np.ascontiguousarray(percept_np(lin).reshape(S * S, self.C))
+        c = (S - 1) / 2.0
+        yy, xx = np.mgrid[0:S, 0:S]
+        self.w = (((xx - c) ** 2 + (yy - c) ** 2) <= (S / 2.0) ** 2).ravel().astype(np.float64)
+
+    def new_T(self):
+        return np.ones((self.K, self.size * self.size))
+
+
+@nb.njit(cache=True, inline='always')
+def _pix_err(T, q, kk, tk, threads, board, C, ft, buf, R):
+    """Perceptual squared error at pixel q with layer kk's transmission
+    replaced by tk."""
+    K = T.shape[0]
+    for c in range(C):
+        acc = board[c]
+        for k in range(K):
+            t = tk if k == kk else T[k, q]
+            acc = acc * t + threads[k, c] * (1.0 - t)
+        R[c] = acc
+    to_percept(R, C, buf)
+    s = 0.0
+    for c in range(C):
+        d = buf[c] - ft[q, c]
+        s += d * d
+    return s
+
+
+@nb.njit(cache=True)
+def _gain(e, kk, off, idx, cov, T, threads, board, C, ft, w, buf, R):
+    g = 0.0
+    for p in range(off[e], off[e + 1]):
+        q = idx[p]
+        if w[q] == 0:
+            continue
+        t = T[kk, q]
+        g += w[q] * (_pix_err(T, q, kk, t, threads, board, C, ft, buf, R)
+                     - _pix_err(T, q, kk, t * (1.0 - cov[p]), threads, board, C, ft, buf, R))
+    return g
+
+
+@nb.njit(cache=True)
+def _joint_greedy(off, idx, cov, T, threads, board, C, ft, w, n, starts, budgets, min_gap, cap):
+    K = T.shape[0]
+    total = 0
+    for k in range(K):
+        total += budgets[k]
+    paths = np.full((K, total + 1), -1, np.int32)
+    lens = np.ones(K, np.int64)
+    at = starts.copy()
+    for k in range(K):
+        paths[k, 0] = starts[k]
+    used = np.zeros((K, off.shape[0] - 1), np.uint8)
+    done = np.zeros(K, np.bool_)
+    buf = np.empty(3)
+    R = np.empty(3)
+    # cached best move per layer; recomputed only for layers whose board changed
+    placed = 0
+    while placed < cap:
+        best = 0.0
+        bk = -1
+        bj = -1
+        for k in range(K):
+            if done[k] or lens[k] - 1 >= budgets[k]:
+                continue
+            kb = 0.0
+            kj = -1
+            for j in range(n):
+                if j == at[k] or nail_gap(at[k], j, n) < min_gap:
+                    continue
+                e = edge_id(at[k], j, n)
+                if used[k, e]:
+                    continue
+                g = _gain(e, k, off, idx, cov, T, threads, board, C, ft, w, buf, R)
+                if g > kb:
+                    kb = g
+                    kj = j
+            if kj < 0:
+                done[k] = True
+                continue
+            if kb > best:
+                best = kb
+                bk = k
+                bj = kj
+        if bk < 0:
+            break
+        e = edge_id(at[bk], bj, n)
+        for p in range(off[e], off[e + 1]):
+            T[bk, idx[p]] *= 1.0 - cov[p]
+        used[bk, e] = 1
+        paths[bk, lens[bk]] = bj
+        lens[bk] += 1
+        at[bk] = bj
+        placed += 1
+    return paths, lens
+
+
+def joint_greedy(lp: LayerProblem, budgets, starts=None, total=None):
+    """Lay chords one at a time, each the best next move of any layer, until
+    every layer is out of budget or useful moves, or `total` lines are laid.
+    Returns a list of K nail sequences (bottom layer first) and T."""
+    T = lp.new_T()
+    starts = np.zeros(lp.K, np.int64) if starts is None else np.asarray(starts, np.int64)
+    paths, lens = _joint_greedy(lp.off, lp.idx, lp.cov, T, lp.threads, lp.board, lp.C,
+                                lp.f_target, lp.w, lp.nails, starts,
+                                np.asarray(budgets, np.int64), lp.min_gap,
+                                int(total if total is not None else sum(budgets)))
+    return [paths[k, :lens[k]].copy() for k in range(lp.K)], T
+
+
+def model_error(lp: LayerProblem, T):
+    buf = np.empty(3)
+    R = np.empty(3)
+    return float(sum(lp.w[q] * _pix_err(T, q, 0, T[0, q], lp.threads, lp.board, lp.C,
+                                        lp.f_target, buf, R) for q in range(T.shape[1])))
+
+
+# ── physical evaluation of a multi-layer result ─────────────────────────
+def simulate(paths, nails, threads, board, phys: physics.Physical, offset=DEFAULT_OFFSET,
+             angles=None, factor=None):
+    """Hi-res occlusion per layer, composited bottom to top per hi-res pixel,
+    then box-averaged: returns (eval_px, eval_px, C) linear reflectance."""
+    threads = np.atleast_2d(np.asarray(threads, np.float64))
+    board = np.atleast_1d(np.asarray(board, np.float64))
+    C = board.shape[0]
+    f = factor or phys.hires_factor()
+    n_hi = phys.eval_px * f
+    hmm = phys.diameter_mm / n_hi
+    out = np.zeros((phys.eval_px, phys.eval_px, C))
+    acc = np.ones((C, n_hi, n_hi), np.float32) * board[:, None, None].astype(np.float32)
+    for k, p in enumerate(paths):
+        if len(p) < 2:
+            continue
+        T = np.ones((n_hi, n_hi), np.float32)
+        a, b = physics.chord_endpoints_mm(p, nails, phys.diameter_mm, offset, angles)
+        physics._render_hires(T, a[:, 0] / hmm - 0.5, a[:, 1] / hmm - 0.5, b[:, 0] / hmm - 0.5,
+                              b[:, 1] / hmm - 0.5, 0.5 * phys.thread_mm / hmm, phys.opacity)
+        for c in range(C):
+            acc[c] = acc[c] * T + np.float32(threads[k, c]) * (1 - T)
+        del T
+    for c in range(C):
+        out[..., c] = physics._box_down(acc[c], f)
+    return out
+
+
+def view(lin, phys, distance_mm=None, board=None):
+    """(n, n, C) linear -> (n, n, C) perceptual (L*/100, a*/100, b*/100)
+    after the eye's blur in linear light."""
+    C = lin.shape[-1]
+    pad = np.ones(C) if board is None else np.atleast_1d(board)
+    blurred = np.stack([_blur(lin[..., c], phys, distance_mm, pad[c]) for c in range(C)], axis=-1)
+    return percept_np(blurred)
+
+
+def _blur(ch, phys, distance_mm, pad):
+    d = phys.distance_mm if distance_mm is None else distance_mm
+    n = ch.shape[0]
+    N = 2 * n
+    key = (N, round(phys.eval_mm, 9), d)
+    if key not in physics._mtf_cache:
+        physics._mtf_cache[key] = physics.hvs_mtf(N, phys.eval_mm, d)
+    buf = np.full((N, N), pad, np.float64)
+    o = n // 2
+    buf[o:o + n, o:o + n] = ch
+    return np.fft.irfft2(np.fft.rfft2(buf) * physics._mtf_cache[key], s=(N, N))[o:o + n, o:o + n]
+
+
+def evaluate(paths, nails, threads, board, phys, target_srgb_eval, angles=None):
+    """dE_rmse (CIELAB Delta E 1976 RMSE; equals dL_rmse for grey), plus
+    per-component RMSEs and cost metrics."""
+    from . import metrics
+    lin = simulate(paths, nails, threads, board, phys, angles=angles)
+    t = np.asarray(target_srgb_eval, np.float64).copy()
+    if t.ndim == 2:
+        t = t[..., None]
+    # outside the nail circle the piece shows bare board: frame the photo the same way
+    n = t.shape[0]
+    c = (n - 1) / 2
+    yy, xx = np.mgrid[0:n, 0:n]
+    t[(xx - c) ** 2 + (yy - c) ** 2 > c * c] = physics.linear_to_srgb(np.atleast_1d(board))
+    vt = view(physics.srgb_to_linear(t), phys, board=board)
+    vr = view(lin, phys, board=board)
+    mask = physics.board_mask(phys.eval_px)
+    d = (vr - vt)[mask] * 100
+    out = {'dE_rmse': float(np.sqrt(np.mean(np.sum(d * d, axis=-1)))),
+           'dL_rmse': float(np.sqrt(np.mean(d[:, 0] ** 2)))}
+    lk = metrics.likeness(vr[..., 0], vt[..., 0], mask, phys.eval_mm)
+    out['ms_ssim'] = lk['ms_ssim']
+    out.update(metrics.cost(list(paths), nails, phys.diameter_mm, angles=angles))
+    out['_views'] = (vr, vt)
+    return out

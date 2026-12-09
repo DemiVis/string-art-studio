@@ -100,3 +100,65 @@ cat, horse, flat, viewed as at 2 m. My ranking by eye, then each metric:
 used for decisions; correlation (affine-invariant) partly does the same.
 Contrary to my prior, absolute tone matters to the eye: a correct-structure
 but faint piece does not look like the photo.
+
+### Benchmark 1: model ablation and search strategies (`python -m sart.bench ...`)
+
+All at 4000 lines max (early stop on), 0.2 mm thread, 600 mm board, 2 m.
+Mean over 11 images (`results/bench/`):
+
+| method | dL_rmse | MS-SSIM | what changes |
+|---|---|---|---|
+| baseline | 14.41 | 0.664 | the app (port), alpha 0.10 |
+| baseline_a167 | 20.24 | 0.641 | the app with alpha matched to 0.2 mm thread |
+| g_app_model | 15.00 | 0.662 | research greedy, app's model, no repeat penalty |
+| g_phys_alpha | 21.88 | 0.634 | + per-pass coverage from real thread width |
+| g_len | 22.87 | 0.637 | + chord-angle correction |
+| g_lin_target | 15.80 | 0.636 | + target converted to linear light |
+| g_lstar | 13.97 | 0.680 | + error measured in L* instead of linear light |
+| greedy_phys | **13.91** | 0.679 | + no repeated chords |
+| global_route | 13.97 | 0.684 | best chord anywhere + Eulerian routing |
+| global_ls_route | (see table) | | + swap local search |
+
+- **The app's defaults are two errors that cancel.** Its alpha 0.10 implies
+  0.12 mm thread (it lays thread darker than it thinks) and it treats sRGB
+  values as coverage (it aims too light). Fixing either alone makes things
+  much worse (20-23); fixing both and scoring in L* gives -3.5 %.
+- Scoring in linear light is worse than the baseline: squared error in
+  linear light hardly sees errors in dark areas. L* is what fixes it.
+- greedy_phys beats the baseline on 8/11 images. It loses on horse, logo
+  and rings (high-contrast, early-stopping images) by dL, but wins on
+  MS-SSIM there, and by eye the spokes, legs and logo edges are crisper;
+  dL penalises the greyer background. Both metrics are kept.
+- **Search barely matters.** Global greedy + routing is within 0.06 of
+  the path greedy; parity repair needs ~60 extra chords.
+- Line-count curves (`curve` in each JSON): at 4000 lines likeness is
+  still improving steeply (cat: dL 25.6 at 2000, 16.2 at 3000, 8.2 at 4000).
+  The greedy, left alone, stops at 5348 (cat, dL 5.2), 4509 (astronaut;
+  dL *rises* from 11.9 to 12.3 between 4000 and the stop: the model's
+  remaining mismatch with the occlusion physics shows at the margin) and
+  1710 (horse). **The amount of thread is the dominant variable.**
+
+### Relaxation bound (`sart/relax.py`)
+
+Fractional chords x in [0,1], same model, sum x = 4000, projected
+accelerated gradient (300 iterations, ~11 s at 250 px). Model error:
+bust greedy 1129 / global 1125 / relaxation 1084; cat 742 / 738 / 686.
+The relaxed optimum uses thousands of fractional chords, so integer
+solutions cannot reach it; **search headroom is at most 4-8 % of model
+error**, i.e. a few percent of dL.
+
+### Path-preserving local search (`sart/pathsearch.py`) -- negative
+
+Move one nail of the sequence (two chords out, two in; the thread stays
+one path), candidates ranked by summed gains then re-scored exactly.
+Bust: model error 1129.4 -> 1126.4 in 6 sweeps (22 s); dL 10.89 -> 10.88.
+Cat: 741.5 -> 741.2, dL unchanged. The greedy is already a local optimum
+for this neighbourhood. Dropped.
+
+### E03: working resolution (`experiments/e03_working_resolution.py`)
+
+Path greedy at 120-700 px (5 mm to 0.86 mm pixels), 4 images: dL varies by
+<= 0.2 and is slightly *better* at 170-250 px; time falls 5-10x
+(4.5 s at 500 px, 1.9 s at 250, 0.8 s at 120). The eye at 2 m cannot see
+1 mm detail, so a finer working grid buys nothing.
+**Decision:** new methods work at 250 px.
