@@ -202,3 +202,64 @@ The worker solves layers one after another on one shared board. The port
 now does too, and on a grey board with black + white layers it matches the
 real worker on all 11 images (55/55 runs identical with the other variants).
 So the app's *own* two-tone result can be measured fairly (E06).
+
+### Literature, second attempt (network opened mid-session)
+
+Now readable: Birsak et al. 2018 (preprint from cg.tuwien.ac.at) and
+Demoussel, Larboulette & Dattatreya, "A Greedy Algorithm for Generative
+String Art", Bridges 2022. Still blocked: medium.com (Cloudflare bot
+check, a site-side 403, not this environment's proxy). sean-reid.github.io
+now redirects to seanre.id, whose string page is an interactive toy with
+no write-up. Read *after* the experiments above, so nothing here steered
+them; where they agree, that is independent confirmation.
+
+**Birsak et al.** (EG 2018; 630 mm ring, 256 pins, 0.15 mm polyester,
+robot-built):
+- Opaque thread, so overlaps saturate. They render chords on a 4096 px
+  "super-resolution" canvas sized to the thread width, clamp, then
+  box-filter down to 512 px (64 grey levels per pixel): the same idea as
+  our evaluation render (0.1 mm occlusion, box down to 0.6 mm), used inside
+  their objective. Our solver instead uses the expected-union
+  (multiplicative) model at 250 px, which E01 found within 0.7-3.2 L* of
+  the occlusion render. It is far cheaper: their solves take 2-4 h.
+- Objective: L2 on [0, 1] grey values with no linearisation and no
+  perceptual space, the same "sRGB as coverage" assumption as the app.
+  They report better results when the input is scaled darker
+  (y' = c y, c = 0.5-0.9), and recommend "darker, smoother" inputs. That is
+  what linearising the target does on principle: a mid-grey needs 79 %
+  coverage, not 50 % (E01).
+- Search: greedy add, then alternating remove/add until neither helps.
+  Our relaxation bound and swap search say this buys little (D10).
+- One thread: auxiliary edges routed *around the rim* to fix parity, then
+  Hierholzer's algorithm; they model which side of a pin the thread passes
+  (4 chords per pin pair). The path greedy needs neither (it is a path by
+  construction).
+- 256 pins were "adequate" for 630 mm; more pins helped "only negligibly"
+  (compare subagent A's nail-count results).
+- Importance map W (user-painted weights), as in `solver.solve(weights=)`.
+- Their builds use 2.7-6 km of thread and 6,500-15,000 chords, far more
+  than the app's default 4,000, consistent with our finding that thread
+  quantity is the dominant variable (Benchmark 1).
+- Future work they name: coloured and more transparent strings, pins
+  inside the frame.
+
+**Demoussel et al.** (Bridges 2022): a fast greedy with sampled candidate
+pools (1000 random chords, keep the best 30 per round) and no removal;
+optional grey background and semi-transparent strings of a fixed grey
+(their own results use 30 %-opaque black); importance maps; stop when the
+error stops falling. RMS on raw grey values, rendered at 1000 pins and
+1/4-px string width. They argue (as we found) that removal is not worth
+its cost, and they name "perceptual studies" as the missing piece in
+evaluation; E02 is a small step of that kind.
+
+Neither paper models light mixing in linear light, scores in a
+perceptual space, simulates viewing distance, or solves for several thread
+tones jointly on a toned board. Those are where this work's gains come from.
+
+### Held-out portrait
+
+With Wikimedia open, one public-domain close-up portrait (Lincoln,
+Gardner 1863; `SOURCES.md`) was added as a **held-out** image: it is not
+in `testset.NAMES`, played no part in choosing any method, and appears only
+in the final comparison (E07), to check that the conclusions carry over to
+the most common string-art subject.

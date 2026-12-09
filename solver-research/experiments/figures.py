@@ -105,10 +105,13 @@ def main():
     f7 = os.path.join(ROOT, 'e07', 'final.json')
     if os.path.exists(f7):
         rows = json.load(open(f7))
-        curves(rows, os.path.join(OUT, 'curves.png'))
+        curves([r for r in rows if not r.get('held_out')], os.path.join(OUT, 'curves.png'))
         contact(['cameraman', 'cat', 'eagle', 'bust'], os.path.join(OUT, 'contact_photos.png'))
         contact(['astronaut', 'coins', 'horse', 'logo'], os.path.join(OUT, 'contact_mixed.png'))
         contact(['rings', 'flat', 'fog'], os.path.join(OUT, 'contact_tests.png'))
+        if any(r.get('held_out') for r in rows):
+            contact(sorted({r['image'] for r in rows if r.get('held_out')}),
+                    os.path.join(OUT, 'contact_held_out.png'))
     f5 = os.path.join(ROOT, 'e05', 'tones_sweep.json')
     if os.path.exists(f5):
         tones(json.load(open(f5)), os.path.join(OUT, 'tones.png'))

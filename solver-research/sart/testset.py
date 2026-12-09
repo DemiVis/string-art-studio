@@ -32,6 +32,15 @@ CATALOG = {
 }
 NAMES = list(CATALOG)
 
+# Held out: added after every method was chosen, used only in the final
+# comparison (E07) to check that the conclusions carry over to a close-up
+# portrait, the most common string-art subject. Fetched at run time.
+HELD_OUT = {
+    'lincoln': ('human portrait (close-up)', 'Alexander Gardner, 1863, public domain (Wikimedia Commons)'),
+}
+_LINCOLN = ('https://upload.wikimedia.org/wikipedia/commons/a/ab/Abraham_Lincoln_O-77_matte_collodion_print.jpg',
+            'sha256:f5e79a35f74b54e0435dfc87f5956d6917725e2f5b8c17932ecf5bad704e29b2')
+
 
 def _grey(rgb):
     rgb = np.asarray(rgb, dtype=np.float64)
@@ -201,10 +210,21 @@ def _rings():
     return img.clip(0, 1)
 
 
+def _lincoln():
+    import pooch
+    url, h = _LINCOLN
+    path = pooch.retrieve(url, h, fname='lincoln_gardner_1863.jpg', path=pooch.os_cache('sart-testset'),
+                          downloader=pooch.HTTPDownloader(
+                              headers={'User-Agent': 'string-art-research/0.1 (test-set fetch)'}))
+    with Image.open(path) as im:
+        a = np.asarray(im.convert('RGB'), np.float64) / 255.0
+    return _crop(_grey(a), 170, 300, 1600)
+
+
 _MAKERS = {
     'astronaut': _astronaut, 'cameraman': _cameraman, 'bust': _bust, 'cat': _cat,
     'eagle': _eagle, 'horse': _horse, 'logo': _logo, 'coins': _coins,
-    'rings': _rings, 'flat': _flat, 'fog': _fog,
+    'rings': _rings, 'flat': _flat, 'fog': _fog, 'lincoln': _lincoln,
 }
 _cache: dict[str, np.ndarray] = {}
 

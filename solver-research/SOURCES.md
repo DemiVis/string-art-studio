@@ -19,5 +19,16 @@ time, so the repository only carries code. Rendered comparison grids under
 | fog | low-contrast scene | procedural misty hills | this repo (MIT) |
 
 Licence statements are those in scikit-image's own `skimage.data` docstrings
-(version 0.26). Wikimedia Commons was blocked by this environment's network
-policy, so no further public-domain portraits could be fetched.
+(version 0.26).
+
+## Held out (final comparison only)
+
+| Name | Category | Source | Licence |
+|---|---|---|---|
+| lincoln | human portrait (close-up) | Alexander Gardner, *Abraham Lincoln*, 8 Nov 1863, matte collodion print (O-77); [Wikimedia Commons file](https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_O-77_matte_collodion_print.jpg), credit museums.fivecolleges.edu | Public domain (author died 1882; marked "Public domain", not copyrighted, on Commons) |
+
+Downloaded at run time from `upload.wikimedia.org` and checked against a
+pinned SHA-256 (the Commons SHA-1 matches too); cropped to the head.
+Wikimedia Commons was blocked for most of the session; once it opened, its
+API rate-limited this environment's shared address (HTTP 429), so only this
+one portrait was fetched.

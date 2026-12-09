@@ -11,7 +11,8 @@
 All: 240 nails, 600 mm board, 0.2 mm thread, at most 4000 lines; scored by
 the physical simulation at 1, 2 and 4 m; curves at 1000..4000 lines are
 prefixes of the same solve (the app's sequence is a single path, so its
-prefixes are valid too).
+prefixes are valid too). The held-out portrait (testset.HELD_OUT) is run
+too and flagged `held_out` in the rows.
 
     python experiments/e07_final.py [image,...] [--jobs N]
 """
@@ -70,7 +71,8 @@ def run_image(name):
     # auto = choose_setup over the presets, i.e. the lowest predicted dL
     ranked = sorted((float(v[4].curve()[-1]), k) for k, v in plans.items() if v[4] is not None)
     for key, (setup, paths, order, solve_s, plan) in plans.items():
-        row = {'image': name, 'method': key, 'setup': setup.name, 'solve_s': solve_s,
+        row = {'image': name, 'held_out': name in testset.HELD_OUT, 'method': key,
+               'setup': setup.name, 'solve_s': solve_s,
                'lines_per_layer': [len(p) - 1 for p in paths]}
         if plan is not None:
             row['predicted_dL'] = float(plan.curve()[-1])
@@ -109,7 +111,7 @@ def run_image(name):
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     jobs = int(sys.argv[sys.argv.index('--jobs') + 1]) if '--jobs' in sys.argv else 1
-    names = args[0].split(',') if args and not args[0].isdigit() else testset.NAMES
+    names = args[0].split(',') if args and not args[0].isdigit() else testset.NAMES + list(testset.HELD_OUT)
     os.makedirs(OUT, exist_ok=True)
     with ProcessPoolExecutor(jobs) as ex:
         allrows = [r for rows in ex.map(run_image, names) for r in rows]
