@@ -10,7 +10,6 @@ import os
 import subprocess
 import sys
 import tempfile
-import time
 
 import numpy as np
 
@@ -24,8 +23,8 @@ def js_solve(target, cfg: baseline.BaselineConfig):
         'bg': [baseline.hex_grey(cfg.bg_hex)], 'bgHex': cfg.bg_hex,
         'minGap': cfg.min_gap, 'reuse': cfg.reuse, 'lenBias': cfg.len_bias,
         'earlyStop': cfg.early_stop, 'memBudget': 1600 * 1048576,
-        'layers': [{'hex': cfg.thread_hex, 'rgb': [baseline.hex_grey(cfg.thread_hex)],
-                    'alpha': cfg.alpha, 'lines': cfg.lines, 'start': cfg.start}],
+        'layers': [{'hex': h, 'rgb': [baseline.hex_grey(h)], 'alpha': a, 'lines': n, 'start': s}
+                   for h, n, a, s in cfg.layer_list()],
     }
     with tempfile.TemporaryDirectory() as d:
         cp, tp, op = (os.path.join(d, f) for f in ('cfg.json', 't.f32', 'out.json'))
@@ -34,7 +33,8 @@ def js_solve(target, cfg: baseline.BaselineConfig):
         subprocess.run(['node', os.path.join(os.path.dirname(__file__), 'run_js_worker.mjs'),
                         cp, tp, op], check=True)
         out = json.load(open(op))
-    return np.array(out['path'][0] if out['path'] else [cfg.start]), out['ms'] / 1000
+    paths = [np.array(p) for p in out['path']] or [np.array([cfg.start])]
+    return paths, out['ms'] / 1000
 
 
 def v8_nail_px(nails, size, offset):
@@ -60,6 +60,9 @@ def main():
             ('bias+0.4,gap3,reuse1', baseline.BaselineConfig(lines=a.lines, len_bias=0.4, min_gap=3, reuse=1.0)),
             ('no-early-stop,a.25', baseline.BaselineConfig(lines=a.lines, early_stop=False, alpha=0.25)),
             ('180 nails, 300px', baseline.BaselineConfig(lines=a.lines, nails=180, size=300, len_bias=-0.3)),
+            ('grey board, k+w layers', baseline.BaselineConfig(
+                bg_hex='#7c7c7c', layers=[('#111111', a.lines * 5 // 8, 0.10, 0),
+                                          ('#e8e8e8', a.lines * 3 // 8, 0.10, 60)])),
         ]
     ok = True
     for label, cfg in cfgs:
@@ -69,14 +72,16 @@ def main():
             tgt = testset.frame(name, cfg.size)
             # the app's target is luma of 8-bit canvas pixels; quantise likewise
             tgt = (np.round(tgt * 255) / 255).astype(np.float32)
-            jp, js_s = js_solve(tgt, cfg)
-            t = time.perf_counter()
+            jps, js_s = js_solve(tgt, cfg)
             pr = baseline.solve(tgt, cfg, cache)
-            same = len(jp) == len(pr.path) and np.array_equal(jp, pr.path)
-            first = -1 if same else int(np.argmax(np.r_[jp[:len(pr.path)] != pr.path[:len(jp)], True]))
+            pps = [p for p in pr.info['paths'] if len(p) > 1] or [pr.info['paths'][0]]  # the worker drops empty layers
+            jp, pp = np.concatenate(jps), np.concatenate(pps)
+            same = len(jps) == len(pps) and all(
+                len(x) == len(y) and np.array_equal(x, y) for x, y in zip(jps, pps))
+            first = -1 if same else int(np.argmax(np.r_[jp[:len(pp)] != pp[:len(jp)], True]))
             ok &= same
-            print(f'{label:22s} {name:10s} js={len(jp)-1:5d} lines {js_s:6.2f}s  '
-                  f'py={len(pr.path)-1:5d} lines {pr.solve_s:6.2f}s  '
+            print(f'{label:24s} {name:10s} js={len(jp)-len(jps):5d} lines {js_s:6.2f}s  '
+                  f'py={len(pp)-len(pps):5d} lines {pr.solve_s:6.2f}s  '
                   f'{"IDENTICAL" if same else f"DIFFER at step {first}"}', flush=True)
     print('ALL IDENTICAL' if ok else 'MISMATCH')
     sys.exit(0 if ok else 1)

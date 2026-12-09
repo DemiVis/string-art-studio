@@ -109,11 +109,38 @@ class LayerProblem:
         return np.ones((self.K, self.size * self.size))
 
 
+NLUT = 1 << 16
+_LSTAR_LUT = None
+
+
+def lstar_lut():
+    """L*/100 tabulated over linear reflectance [0, 1] (grey fast path)."""
+    global _LSTAR_LUT
+    if _LSTAR_LUT is None:
+        _LSTAR_LUT = physics.linear_to_lstar(np.linspace(0, 1, NLUT + 1))
+    return _LSTAR_LUT
+
+
 @nb.njit(cache=True, inline='always')
-def _pix_err(T, q, kk, tk, threads, board, C, ft, buf, R):
+def _pix_err(T, q, kk, tk, threads, board, C, ft, buf, R, lut):
     """Perceptual squared error at pixel q with layer kk's transmission
     replaced by tk."""
     K = T.shape[0]
+    if C == 1:
+        acc = board[0]
+        for k in range(K):
+            t = tk if k == kk else T[k, q]
+            acc = acc * t + threads[k, 0] * (1.0 - t)
+        x = acc * NLUT
+        i = int(x)
+        if i >= NLUT:
+            v = lut[NLUT]
+        elif i < 0:
+            v = lut[0]
+        else:
+            v = lut[i] + (x - i) * (lut[i + 1] - lut[i])
+        d = v - ft[q, 0]
+        return d * d
     for c in range(C):
         acc = board[c]
         for k in range(K):
@@ -129,20 +156,20 @@ def _pix_err(T, q, kk, tk, threads, board, C, ft, buf, R):
 
 
 @nb.njit(cache=True)
-def _gain(e, kk, off, idx, cov, T, threads, board, C, ft, w, buf, R):
+def _gain(e, kk, off, idx, cov, T, threads, board, C, ft, w, buf, R, lut):
     g = 0.0
     for p in range(off[e], off[e + 1]):
         q = idx[p]
         if w[q] == 0:
             continue
         t = T[kk, q]
-        g += w[q] * (_pix_err(T, q, kk, t, threads, board, C, ft, buf, R)
-                     - _pix_err(T, q, kk, t * (1.0 - cov[p]), threads, board, C, ft, buf, R))
+        g += w[q] * (_pix_err(T, q, kk, t, threads, board, C, ft, buf, R, lut)
+                     - _pix_err(T, q, kk, t * (1.0 - cov[p]), threads, board, C, ft, buf, R, lut))
     return g
 
 
 @nb.njit(cache=True)
-def _joint_greedy(off, idx, cov, T, threads, board, C, ft, w, n, starts, budgets, min_gap, cap):
+def _joint_greedy(off, idx, cov, T, threads, board, C, ft, w, n, starts, budgets, min_gap, cap, lut):
     K = T.shape[0]
     total = 0
     for k in range(K):
@@ -153,37 +180,28 @@ def _joint_greedy(off, idx, cov, T, threads, board, C, ft, w, n, starts, budgets
     for k in range(K):
         paths[k, 0] = starts[k]
     used = np.zeros((K, off.shape[0] - 1), np.uint8)
-    done = np.zeros(K, np.bool_)
     buf = np.empty(3)
     R = np.empty(3)
-    # cached best move per layer; recomputed only for layers whose board changed
+    who = np.empty(cap, np.int8)
     placed = 0
     while placed < cap:
         best = 0.0
         bk = -1
         bj = -1
         for k in range(K):
-            if done[k] or lens[k] - 1 >= budgets[k]:
+            if lens[k] - 1 >= budgets[k]:
                 continue
-            kb = 0.0
-            kj = -1
             for j in range(n):
                 if j == at[k] or nail_gap(at[k], j, n) < min_gap:
                     continue
                 e = edge_id(at[k], j, n)
                 if used[k, e]:
                     continue
-                g = _gain(e, k, off, idx, cov, T, threads, board, C, ft, w, buf, R)
-                if g > kb:
-                    kb = g
-                    kj = j
-            if kj < 0:
-                done[k] = True
-                continue
-            if kb > best:
-                best = kb
-                bk = k
-                bj = kj
+                g = _gain(e, k, off, idx, cov, T, threads, board, C, ft, w, buf, R, lut)
+                if g > best:
+                    best = g
+                    bk = k
+                    bj = j
         if bk < 0:
             break
         e = edge_id(at[bk], bj, n)
@@ -193,28 +211,202 @@ def _joint_greedy(off, idx, cov, T, threads, board, C, ft, w, n, starts, budgets
         paths[bk, lens[bk]] = bj
         lens[bk] += 1
         at[bk] = bj
+        who[placed] = bk
         placed += 1
-    return paths, lens
+    return paths, lens, who[:placed]
+
+
+@nb.njit(cache=True)
+def _best_starts(off, idx, cov, T, threads, board, C, ft, w, ends, allowed, lut):
+    K = T.shape[0]
+    out = np.zeros(K, np.int64)
+    buf = np.empty(3)
+    R = np.empty(3)
+    for k in range(K):
+        best = -1e300
+        for e in range(ends.shape[0]):
+            if not allowed[e]:
+                continue
+            g = _gain(e, k, off, idx, cov, T, threads, board, C, ft, w, buf, R, lut)
+            if g > best:
+                best = g
+                out[k] = ends[e, 0]
+    return out
+
+
+@nb.njit(cache=True, inline='always')
+def _lut(lut, R):
+    x = R * NLUT
+    i = int(x)
+    if i >= NLUT:
+        return lut[NLUT]
+    if i < 0:
+        return lut[0]
+    return lut[i] + (x - i) * (lut[i + 1] - lut[i])
+
+
+@nb.njit(cache=True, inline='always')
+def _slope(T, q, k, threads, board):
+    """dR/dT_k at pixel q (grey): R = A + B * T_k with
+    B = prod_{j>k} T_j * (R_below_k - rho_k)."""
+    below = board[0]
+    for j in range(k):
+        below = below * T[j, q] + threads[j, 0] * (1.0 - T[j, q])
+    above = 1.0
+    for j in range(k + 1, T.shape[0]):
+        above *= T[j, q]
+    return above * (below - threads[k, 0])
+
+
+@nb.njit(cache=True)
+def _gain_grey(e, k, off, idx, cov, T, Rc, rc, threads, board, ft, w, lut):
+    g = 0.0
+    for p in range(off[e], off[e + 1]):
+        q = idx[p]
+        if w[q] == 0:
+            continue
+        dR = -_slope(T, q, k, threads, board) * T[k, q] * cov[p]
+        d1 = _lut(lut, Rc[q] + dR) - ft[q, 0]
+        g += w[q] * (rc[q] * rc[q] - d1 * d1)
+    return g
+
+
+@nb.njit(cache=True)
+def _apply_grey(e, k, off, idx, cov, T, Rc, rc, threads, board, ft, lut):
+    for p in range(off[e], off[e + 1]):
+        q = idx[p]
+        Rc[q] -= _slope(T, q, k, threads, board) * T[k, q] * cov[p]
+        T[k, q] *= 1.0 - cov[p]
+        rc[q] = _lut(lut, Rc[q]) - ft[q, 0]
+
+
+@nb.njit(cache=True)
+def _composite_grey(T, threads, board, ft, lut, Rc, rc):
+    for q in range(T.shape[1]):
+        acc = board[0]
+        for k in range(T.shape[0]):
+            acc = acc * T[k, q] + threads[k, 0] * (1.0 - T[k, q])
+        Rc[q] = acc
+        rc[q] = _lut(lut, acc) - ft[q, 0]
+
+
+@nb.njit(cache=True)
+def _best_starts_grey(off, idx, cov, T, Rc, rc, threads, board, ft, w, ends, allowed, lut):
+    """For each layer, the first nail of its single best chord on the
+    current board (where a free start would begin)."""
+    K = T.shape[0]
+    out = np.zeros(K, np.int64)
+    for k in range(K):
+        best = -1e300
+        for e in range(ends.shape[0]):
+            if not allowed[e]:
+                continue
+            g = _gain_grey(e, k, off, idx, cov, T, Rc, rc, threads, board, ft, w, lut)
+            if g > best:
+                best = g
+                out[k] = ends[e, 0]
+    return out
+
+
+@nb.njit(cache=True)
+def _joint_greedy_grey(off, idx, cov, T, threads, board, ft, w, n, starts, budgets,
+                       min_gap, cap, lut):
+    K = T.shape[0]
+    S2 = T.shape[1]
+    Rc = np.empty(S2)
+    rc = np.empty(S2)
+    _composite_grey(T, threads, board, ft, lut, Rc, rc)
+    total = 0
+    for k in range(K):
+        total += budgets[k]
+    paths = np.full((K, total + 1), -1, np.int32)
+    lens = np.ones(K, np.int64)
+    at = starts.copy()
+    for k in range(K):
+        paths[k, 0] = starts[k]
+    used = np.zeros((K, off.shape[0] - 1), np.uint8)
+    who = np.empty(cap, np.int8)
+    placed = 0
+    while placed < cap:
+        # every layer is re-scanned each step: one that has no improving
+        # move from its nail now may have one after another layer's chord
+        best = 0.0
+        bk = -1
+        bj = -1
+        for k in range(K):
+            if lens[k] - 1 >= budgets[k]:
+                continue
+            for j in range(n):
+                if j == at[k] or nail_gap(at[k], j, n) < min_gap:
+                    continue
+                e = edge_id(at[k], j, n)
+                if used[k, e]:
+                    continue
+                g = _gain_grey(e, k, off, idx, cov, T, Rc, rc, threads, board, ft, w, lut)
+                if g > best:
+                    best = g
+                    bk = k
+                    bj = j
+        if bk < 0:
+            break
+        e = edge_id(at[bk], bj, n)
+        _apply_grey(e, bk, off, idx, cov, T, Rc, rc, threads, board, ft, lut)
+        used[bk, e] = 1
+        paths[bk, lens[bk]] = bj
+        lens[bk] += 1
+        at[bk] = bj
+        who[placed] = bk
+        placed += 1
+    return paths, lens, who[:placed]
 
 
 def joint_greedy(lp: LayerProblem, budgets, starts=None, total=None):
     """Lay chords one at a time, each the best next move of any layer, until
-    every layer is out of budget or useful moves, or `total` lines are laid.
-    Returns a list of K nail sequences (bottom layer first) and T."""
+    every layer is out of budget or improving moves, or `total` lines are
+    laid. starts=None begins each layer at the first nail of its own best
+    chord. Returns a list of K nail sequences (bottom layer first) and T;
+    `lp.last_order` holds the layer of each placement in solve order."""
     T = lp.new_T()
-    starts = np.zeros(lp.K, np.int64) if starts is None else np.asarray(starts, np.int64)
-    paths, lens = _joint_greedy(lp.off, lp.idx, lp.cov, T, lp.threads, lp.board, lp.C,
-                                lp.f_target, lp.w, lp.nails, starts,
-                                np.asarray(budgets, np.int64), lp.min_gap,
-                                int(total if total is not None else sum(budgets)))
+    lut = lstar_lut()
+    budgets = np.asarray(budgets, np.int64)
+    cap = int(total if total is not None else budgets.sum())
+    ends = lp.cache.ends.astype(np.int64)
+    if lp.C == 1:
+        if starts is None:
+            Rc = np.empty(T.shape[1])
+            rc = np.empty(T.shape[1])
+            _composite_grey(T, lp.threads, lp.board, lp.f_target, lut, Rc, rc)
+            starts = _best_starts_grey(lp.off, lp.idx, lp.cov, T, Rc, rc, lp.threads, lp.board,
+                                       lp.f_target, lp.w, ends, lp.allowed, lut)
+        paths, lens, who = _joint_greedy_grey(lp.off, lp.idx, lp.cov, T, lp.threads, lp.board,
+                                              lp.f_target, lp.w, lp.nails,
+                                              np.asarray(starts, np.int64), budgets, lp.min_gap,
+                                              cap, lut)
+    else:
+        if starts is None:
+            starts = _best_starts(lp.off, lp.idx, lp.cov, T, lp.threads, lp.board, lp.C,
+                                  lp.f_target, lp.w, ends, lp.allowed, lut)
+        paths, lens, who = _joint_greedy(lp.off, lp.idx, lp.cov, T, lp.threads, lp.board, lp.C,
+                                         lp.f_target, lp.w, lp.nails,
+                                         np.asarray(starts, np.int64), budgets, lp.min_gap, cap,
+                                         lut)
+    lp.last_order = who
     return [paths[k, :lens[k]].copy() for k in range(lp.K)], T
+
+
+def prefix(paths, order, m):
+    """The joint solution after its first m placements (any prefix of the
+    solve order is itself a valid multi-thread result)."""
+    counts = np.bincount(np.asarray(order[:m], np.int64), minlength=len(paths))
+    return [p[:c + 1] for p, c in zip(paths, counts)]
 
 
 def model_error(lp: LayerProblem, T):
     buf = np.empty(3)
     R = np.empty(3)
+    lut = lstar_lut()
     return float(sum(lp.w[q] * _pix_err(T, q, 0, T[0, q], lp.threads, lp.board, lp.C,
-                                        lp.f_target, buf, R) for q in range(T.shape[1])))
+                                        lp.f_target, buf, R, lut) for q in range(T.shape[1])))
 
 
 # ── physical evaluation of a multi-layer result ─────────────────────────

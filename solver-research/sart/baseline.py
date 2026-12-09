@@ -45,6 +45,14 @@ class BaselineConfig:
     thread_hex: str = '#111111'
     bg_hex: str = '#ffffff'
     start: int = 0
+    # the app's layer list: (hex, lines, alpha, start) solved one after the
+    # other on one shared board; None = one layer from the fields above
+    layers: list | None = None
+
+    def layer_list(self):
+        if self.layers is None:
+            return [(self.thread_hex, self.lines, self.alpha, self.start)]
+        return [tuple(L) for L in self.layers]
 
 
 @dataclass
@@ -59,8 +67,7 @@ class Result:
 
 @nb.njit(cache=True)
 def _greedy(off, idx, cov, lf, cur, tgt, n, start, lines, alpha, c0,
-            min_gap, reuse, early_stop, stride):
-    used = np.zeros(lf.shape[0], np.uint16)
+            min_gap, reuse, early_stop, stride, used):
     path = np.empty(lines + 1, np.int32)
     path[0] = start
     at = start
@@ -119,13 +126,13 @@ def get_cache(nails: int, size: int, offset: float = DEFAULT_OFFSET) -> ChordCac
 def solve(target: np.ndarray, cfg: BaselineConfig = BaselineConfig(),
           cache: ChordCache | None = None) -> Result:
     """target: (size, size) single-channel values in [0, 1] exactly as the app
-    would hand them to the worker (luma, circle-masked, adjustments applied)."""
+    would hand them to the worker (luma, circle-masked, adjustments applied).
+    With several layers, `info['paths']` holds every layer's sequence."""
     t0 = time.perf_counter()
     cc = cache or get_cache(cfg.nails, cfg.size, cfg.offset)
     t1 = time.perf_counter()
     tgt = np.ascontiguousarray(target, dtype=np.float32).ravel()
     bg = hex_grey(cfg.bg_hex)
-    c0 = hex_grey(cfg.thread_hex)
     cur = np.full(cfg.size * cfg.size, bg, dtype=np.float32)
     avg_len = 0.6366 * cfg.size
     work = cfg.nails * avg_len * 1
@@ -136,9 +143,13 @@ def solve(target: np.ndarray, cfg: BaselineConfig = BaselineConfig(),
         lf = (np.maximum(cc.len.astype(np.float64), 1) / avg_len) ** cfg.len_bias
         lf = lf.astype(np.float32)
     min_gap = int(min(max(cfg.min_gap, 1), cfg.nails // 2))
-    path = _greedy(cc.off, cc.idx, cc.cov, lf, cur, tgt, cfg.nails, cfg.start,
-                   cfg.lines, cfg.alpha, c0, min_gap, cfg.reuse, cfg.early_stop, stride)
+    used = np.zeros(cc.len.shape[0], np.uint16)     # shared by all layers, as in the worker
+    paths = []
+    for hexstr, lines, alpha, start in cfg.layer_list():
+        paths.append(np.asarray(_greedy(cc.off, cc.idx, cc.cov, lf, cur, tgt, cfg.nails, start,
+                                        lines, alpha, hex_grey(hexstr), min_gap, cfg.reuse,
+                                        cfg.early_stop, stride, used)))
     t2 = time.perf_counter()
-    return Result(path=np.asarray(path), nails=cfg.nails, offset=cfg.offset,
+    return Result(path=paths[0], nails=cfg.nails, offset=cfg.offset,
                   solve_s=t2 - t0, info={'cache_s': t1 - t0, 'search_s': t2 - t1,
-                                         'stride': stride, 'model': cur})
+                                         'stride': stride, 'model': cur, 'paths': paths})

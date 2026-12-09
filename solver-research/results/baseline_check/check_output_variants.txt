@@ -1,0 +1,50 @@
+defaults                 logo       js= 1986 lines   2.62s  py= 1986 lines   1.06s  IDENTICAL
+defaults                 coins      js= 4000 lines   4.30s  py= 4000 lines   2.07s  IDENTICAL
+defaults                 rings      js= 2642 lines   3.37s  py= 2642 lines   1.31s  IDENTICAL
+defaults                 flat       js= 2179 lines   2.89s  py= 2179 lines   1.14s  IDENTICAL
+defaults                 fog        js= 1430 lines   2.12s  py= 1430 lines   0.70s  IDENTICAL
+bias+0.4,gap3,reuse1     astronaut  js= 4000 lines   4.50s  py= 4000 lines   2.12s  IDENTICAL
+bias+0.4,gap3,reuse1     cameraman  js= 4000 lines   4.25s  py= 4000 lines   2.15s  IDENTICAL
+bias+0.4,gap3,reuse1     bust       js= 4000 lines   4.49s  py= 4000 lines   1.74s  IDENTICAL
+bias+0.4,gap3,reuse1     cat        js= 4000 lines   4.79s  py= 4000 lines   2.24s  IDENTICAL
+bias+0.4,gap3,reuse1     eagle      js= 4000 lines   4.48s  py= 4000 lines   1.73s  IDENTICAL
+bias+0.4,gap3,reuse1     horse      js= 1454 lines   2.09s  py= 1454 lines   0.69s  IDENTICAL
+bias+0.4,gap3,reuse1     logo       js= 1988 lines   2.84s  py= 1988 lines   0.98s  IDENTICAL
+bias+0.4,gap3,reuse1     coins      js= 4000 lines   4.09s  py= 4000 lines   1.95s  IDENTICAL
+bias+0.4,gap3,reuse1     rings      js= 2617 lines   3.19s  py= 2617 lines   1.37s  IDENTICAL
+bias+0.4,gap3,reuse1     flat       js= 2139 lines   3.04s  py= 2139 lines   1.09s  IDENTICAL
+bias+0.4,gap3,reuse1     fog        js= 1435 lines   2.36s  py= 1435 lines   0.77s  IDENTICAL
+no-early-stop,a.25       astronaut  js= 4000 lines   4.38s  py= 4000 lines   1.88s  IDENTICAL
+no-early-stop,a.25       cameraman  js= 4000 lines   4.58s  py= 4000 lines   1.92s  IDENTICAL
+no-early-stop,a.25       bust       js= 4000 lines   4.16s  py= 4000 lines   1.74s  IDENTICAL
+no-early-stop,a.25       cat        js= 4000 lines   4.40s  py= 4000 lines   1.93s  IDENTICAL
+no-early-stop,a.25       eagle      js= 4000 lines   4.14s  py= 4000 lines   1.97s  IDENTICAL
+no-early-stop,a.25       horse      js= 4000 lines   4.17s  py= 4000 lines   1.94s  IDENTICAL
+no-early-stop,a.25       logo       js= 4000 lines   4.58s  py= 4000 lines   1.78s  IDENTICAL
+no-early-stop,a.25       coins      js= 4000 lines   4.58s  py= 4000 lines   1.89s  IDENTICAL
+no-early-stop,a.25       rings      js= 4000 lines   4.04s  py= 4000 lines   1.72s  IDENTICAL
+no-early-stop,a.25       flat       js= 4000 lines   3.91s  py= 4000 lines   1.78s  IDENTICAL
+no-early-stop,a.25       fog        js= 4000 lines   4.17s  py= 4000 lines   1.85s  IDENTICAL
+180 nails, 300px         astronaut  js= 2568 lines   1.14s  py= 2568 lines   0.38s  IDENTICAL
+180 nails, 300px         cameraman  js= 3020 lines   1.24s  py= 3020 lines   0.41s  IDENTICAL
+180 nails, 300px         bust       js= 2805 lines   1.28s  py= 2805 lines   0.33s  IDENTICAL
+180 nails, 300px         cat        js= 3075 lines   1.16s  py= 3075 lines   0.37s  IDENTICAL
+180 nails, 300px         eagle      js= 3408 lines   1.28s  py= 3408 lines   0.45s  IDENTICAL
+180 nails, 300px         horse      js=  842 lines   0.59s  py=  842 lines   0.10s  IDENTICAL
+180 nails, 300px         logo       js= 1177 lines   0.75s  py= 1177 lines   0.17s  IDENTICAL
+180 nails, 300px         coins      js= 4000 lines   1.46s  py= 4000 lines   0.55s  IDENTICAL
+180 nails, 300px         rings      js= 1594 lines   0.96s  py= 1594 lines   0.23s  IDENTICAL
+180 nails, 300px         flat       js= 1271 lines   0.78s  py= 1271 lines   0.29s  IDENTICAL
+180 nails, 300px         fog        js=  863 lines   0.84s  py=  863 lines   0.16s  IDENTICAL
+grey board, k+w layers   astronaut  js= 2758 lines   3.71s  py= 2758 lines   1.33s  IDENTICAL
+grey board, k+w layers   cameraman  js= 3575 lines   4.19s  py= 3575 lines   1.84s  IDENTICAL
+grey board, k+w layers   bust       js= 3119 lines   3.72s  py= 3119 lines   1.57s  IDENTICAL
+grey board, k+w layers   cat        js= 1503 lines   2.46s  py= 1503 lines   0.98s  IDENTICAL
+grey board, k+w layers   eagle      js= 4000 lines   4.54s  py= 4000 lines   2.12s  IDENTICAL
+grey board, k+w layers   horse      js= 1500 lines   3.21s  py= 1500 lines   0.99s  IDENTICAL
+grey board, k+w layers   logo       js= 1500 lines   3.15s  py= 1500 lines   1.10s  IDENTICAL
+grey board, k+w layers   coins      js= 3137 lines   4.03s  py= 3137 lines   1.57s  IDENTICAL
+grey board, k+w layers   rings      js= 1503 lines   2.27s  py= 1503 lines   0.68s  IDENTICAL
+grey board, k+w layers   flat       js= 1500 lines   2.32s  py= 1500 lines   0.92s  IDENTICAL
+grey board, k+w layers   fog        js= 1500 lines   2.20s  py= 1500 lines   0.90s  IDENTICAL
+ALL IDENTICAL
