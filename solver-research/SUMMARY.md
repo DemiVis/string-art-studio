@@ -3,11 +3,13 @@
 **Bottom line.** The best lever for likeness is not a cleverer search but
 a correct model of the physical piece, solved for **black and white
 thread together on a toned board**, with the thread width and nail layout
-chosen to match. For the same build time as the app (2.9 h) and less
-thread, this cuts the perceived error of the finished piece by **33 %**,
-better on **every** test image, and by 44 % on a held-out portrait. The
-solver change alone, at the app's own settings, gives -26 %; the same
-likeness as the app needs about **a third of the lines**. Every prefix of the
+chosen to match. For the same stringing time as the app (2.9 h vs
+3.0 h; plus ~0.7 h to drill 120 more nails) and less thread, this cuts
+the perceived error of the finished piece by **33 %**, better on
+**every** test image, and by 44 % on a held-out portrait. Taken in
+steps: the new solver on the app's own materials gives -3 %; adding a
+toned board and a white thread, -26 %; the app's likeness is reached with
+about **a third of the lines** when the thread is thicker (E09). Every prefix of the
 solve is a valid piece with a known predicted likeness, so one solve also
 gives an explicit likeness-against-effort dial. The method is
 `solver-research/sart/solver.py` (reviewed, reproducible); the app can
@@ -35,7 +37,7 @@ adopt it in stages.
 | the app today | 14.41 | 0.664 | 21.6 |
 | new solver, black on white | 13.93 (-3 %) | 0.681 | 21.3 |
 | new solver, black + white on mid-grey board | 11.74 (-19 %) | 0.713 | 15.0 |
-| **new solver, set-up chosen per image** | **10.62 (-26 %)** | **0.749** | **13.5** |
+| **new solver, set-up chosen per image** | **10.62 (-26 %, better on 10/11)** | **0.749** | **13.5** |
 | held-out portrait: app -> new (auto) | 13.60 -> 8.64 | | |
 
 **Everything recommended together** (E10: automatic set-up, thread width
@@ -43,13 +45,15 @@ for the budget, 360 nails jittered against ring moiré):
 
 | | lines | build h | thread m | dL at 2 m | MS-SSIM | better than app |
 |---|---|---|---|---|---|---|
-| the app today | 3064 | 3.0 | 1551 | 14.41 | 0.664 | |
+| the app today (240 nails) | 3064 | 3.0 | 1551 | 14.41 | 0.664 | |
 | standard: 3000 lines, 0.3 mm | 2943 | 2.9 | 1462 | **9.71 (-33 %)** | **0.755** | 11/11 |
 | quick: 2000 lines, 0.45 mm | 1873 | 1.8 | 928 | 9.89 (-31 %) | 0.716 | 11/11 |
 | held-out portrait | | | | 13.60 -> 7.57 | | |
 
-Even 1000 lines (0.45 mm thread, automatic set-up, 240 nails) beat the
-app's default run: 13.14 vs 14.41 (E09).
+Build h counts stringing at 3.5 s per line; 360 nails also mean ~0.7 h
+more drilling than 240 (assumed 20 s per nail). Even 1000 lines (0.45 mm
+thread, automatic set-up, 240 nails) beat the app's default run: 13.14
+vs 14.41 (E09).
 
 Images: `results/figures/contact_photos.png`, `results/e07/*.png`;
 curves: `results/figures/curves.png`.
@@ -61,10 +65,11 @@ curves: `results/figures/curves.png`.
    thread darker than it thinks), and it treats sRGB numbers as thread
    coverage (it aims too light). Fixing both, and scoring in L*, is
    better; fixing either alone is much worse.
-2. **Search hardly matters.** A continuous relaxation bounds what any
-   search could gain at a few percent of the model error; global greedy
-   with Eulerian routing, swap search and path local search each gained
-   ~0. (Birsak et al. 2018 spend hours on such search.)
+2. **Search hardly matters.** Global greedy with Eulerian routing, swap
+   search and path local search improve the solver's own error by ~1 % at
+   most on average and the physical likeness not at all; a continuous
+   relaxation suggests little more is there. (Birsak et al. 2018 spend
+   hours on such search.)
 3. **Materials matter most.** One black thread on white plateaus (dL ~13
    at any thread width or line count): it can only darken. A toned board
    gives the mean tone for free and black + white thread push both ways.
@@ -73,15 +78,16 @@ curves: `results/figures/curves.png`.
 4. **The solver predicts its own result.** Its model error ranks set-ups
    per image like the physical simulation does, so it can choose the board
    tone and thread order itself; a 60 px solve predicts the final likeness
-   to within ~0.7 L* in under a second (subagent B).
+   to within ~0.7 L* in under a second (subagent B; validated for black on
+   white only).
 5. **Thread quantity sets the ceiling, and thread width trades against
    line count.** The "ink" an image needs (thread width x lines) is a
    property of the image that a 0.3 s pilot solve predicts, so thicker
    thread needs proportionally fewer lines; with 0.45 mm thread and the
    automatic set-up, 1000 lines already beat the app's default run (a
    third of its stringing). Uniform nail spacing causes concentric ring
-   moiré; jittering the nails removes most of it, and 360 nails beat 240 on
-   every image (subagent A).
+   moiré; jittering the nails removes about half of it, and 360 nails beat
+   240 on every image (subagent A).
 
 ## Capabilities, ranked by measured value (D11)
 
@@ -90,8 +96,8 @@ curves: `results/figures/curves.png`.
 3. Likeness-against-effort dial (free: any prefix of the solve is a piece).
 4. Input scoring and set-up choice before a full solve (cheap, reuses 1-3).
 5. Thread width / nails / board size advice (made answerable by 1).
-6. Speed (already 3-11 s per solve; adequate).
-7. Slower-for-better search (capped by the relaxation bound; deprioritised).
+6. Speed (3.5-11 s per solve at 240 nails on a shared machine; adequate).
+7. Slower-for-better search (~1 % of model error, no physical gain; deprioritised).
 8. Colour (supported by the layered model; not measured).
 
 ## Recommendations
@@ -102,7 +108,7 @@ curves: `results/figures/curves.png`.
 | 2 | black + white thread on a toned board, joint solve | -19 % (fixed grey); -26 % with 3; **-33 % with 3 and 5** at the app's build time | 3-5 days | needs a toned board and a second thread; model not yet checked against a photographed build |
 | 3 | effort dial + automatic set-up | 15 % fewer lines within 0.5 L*; picks board and order | 1-2 days | low |
 | 4 | input preflight (60 px predictor, rim warning, grey edge fade) | ~1 L* on the subject where it applies | 1-2 days | low |
-| 5 | material advice: thread width for the line budget, 360 jittered nails | the app's likeness with a third of the lines; -0.5 dL and most ring moiré gone | 1 day (advice, drilling template) | thick thread looks textured close up |
+| 5 | material advice: thread width for the line budget, 360 jittered nails | the app's likeness with a third of the lines; -0.5 dL and about half the ring moiré gone | 1 day (advice, drilling template) | thick thread looks textured close up; ~0.7 h more drilling |
 
 Not recommended: more search, a third thread tone, auto tone edits,
 framing by dL.

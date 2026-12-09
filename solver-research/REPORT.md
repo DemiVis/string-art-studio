@@ -84,15 +84,26 @@ barely sees dark-area errors. L* is what makes the physics pay.
 | path greedy (the app's search) | 13.91 | 5.5 s |
 | best chord anywhere + Eulerian routing | 13.97 | 6.8 s |
 | + swap local search | 13.94 | 41 s |
-| path-preserving local search | ~0 change | 22 s on one image |
-| continuous relaxation (lower bound) | at most 4-8 % below the greedy's *model error* | |
 
-The relaxation is a lower bound on what any search could reach in this
-model, so a better search (slower solving for more quality, or exploring
-the solution space) is capped at a few tenths of dL. This reversed my prior
-and moved effort to the model and the materials. Birsak et al. (2018) spend
-2-4 hours per image on greedy add/remove search; the bound says that buys
-little here. (`RESEARCH_LOG.md`, D10.)
+E08 measured the same strategies by the solver's own *model error*, at
+the greedy's line count, on all 11 images (`results/e08/`):
+
+| search | model error below the path greedy |
+|---|---|
+| best chord anywhere + Eulerian routing | 0.9 % mean (0.2-5.7 %; most on the low-contrast fog) |
+| path-preserving local search | 0.1 % mean (max 0.8 %) |
+| continuous relaxation (fractional chords) | 0.2-7.5 % on 9 images; 22 % and 77 % on flat and fog |
+
+The small model gains of better searches did not show in the physical
+likeness at all (13.97 and 13.94 vs 13.91). The relaxation is *not* a
+bound here: the problem is non-convex, and the integer global search beats
+it on the horse and the rings. Its large gaps on flat and fog are
+fractional chords drawing fine greys that whole threads cannot, an
+integrality gap rather than something a search could find. Either way,
+slower-for-better search buys little in this model. This reversed my prior
+and moved effort to the model and the materials. Birsak et al. (2018)
+spend 2-4 hours per image on greedy add/remove search; these results say
+that buys little here. (`RESEARCH_LOG.md`, D10.)
 
 ### 3.3 Thread quantity dominates, and one black thread plateaus
 
@@ -159,7 +170,12 @@ physical simulation at 1, 2 and 4 m. "auto" is `solver.choose_setup`: the
 preset with the lowest *predicted* error, with no physical scoring in the
 loop; "auto120" makes that choice on a 120 px grid. Full tables:
 `results/e07/tables.md`; image grids: `results/e07/<image>.png` and
-`results/figures/contact_*.png`.
+`results/figures/contact_*.png`. (E05 and E07 differ by up to 0.2 in mean
+dL for the same set-up: E05 prepared the working target with
+`testset.frame`, which whitens a one-pixel ring of 440 edge pixels that
+the solver still scores, and the greedy amplifies that small difference.
+E07 uses the API's own loader. Inside the circle the targets agree to
+1e-7.)
 
 | method (mean over 11 images) | dL 1 m | dL 2 m | dL 4 m | MS-SSIM 2 m | dL with at most 1000 / 2000 / 3000 lines | thread m | build h | solve s |
 |---|---|---|---|---|---|---|---|---|
@@ -204,8 +220,9 @@ uniform spacing and removed most of them by jittering the nails (4.1). One
 artefact to know about: with white thread *on top* of a mid-grey board,
 long white streaks cross dark areas (the bust's face, the cameraman's
 coat). dL tolerates them; MS-SSIM and my eye do not. Leaving that one
-preset out of auto costs 0.23 dL (10.85) and gains MS-SSIM (0.755); I kept
-dL as the rule (D5) and record this as a product choice (D12).
+preset out of auto costs 0.23 dL (10.85) and gains MS-SSIM (0.755;
+`results/e07/tables.md`, last table); I kept dL as the rule (D5) and
+record this as a product choice (D12).
 
 ![photos](results/figures/contact_photos.png)
 ![held out](results/figures/contact_held_out.png)
@@ -242,8 +259,9 @@ be chosen, and can a tool recommend them?*
   nails on big boards rather than removing them on small ones.
 - **Uniform nail spacing causes concentric ring moiré**: every chord
   skipping k nails is tangent to the same circle. Jittering nail positions
-  by +-0.25 of the spacing removes ~55 % of it at no cost in likeness (the
-  rings are visible in the black-on-white contact sheets of E07).
+  by +-0.25 of the spacing removes about half of it (ring score -49 % on
+  4 images; +-0.3 gave -55 % on 9 but allows nail gaps of 2.1 mm) at no
+  cost in likeness (the rings are visible in the E07 contact sheets).
 - Together (width rule, 360 jittered nails, black on white): -14 % dL at
   3000 lines.
 
@@ -298,8 +316,10 @@ spacing (minimum gap 2.74 mm), against the app's defaults:
 | **standard**: 3000 lines, 0.30 mm | 2943 | 1462 | 2.9 | 11.48 | **9.71 (-33 %)** | 8.33 | 0.755 | 11/11, 11/11 |
 | held-out portrait | | | | | 13.60 -> 7.74 / **7.57 (-44 %)** | | | |
 
-**For the same build time and less thread than the app, the error of the
-finished piece falls by a third, on every image.** By eye
+**For the same stringing time and less thread than the app, the error of
+the finished piece falls by a third, on every image.** (Build h counts
+stringing at 3.5 s per line; the 120 extra nails add ~0.7 h of drilling at
+an assumed 20 s per nail.) By eye
 (`results/e10/*.jpg`): the held-out portrait reads clearly with the right
 tones and no ring moiré, the horse is a solid silhouette where the app's
 is grey haze; the cameraman shows the white-on-top streaks again (D12).
@@ -318,12 +338,12 @@ the physical likeness, (b) how many other capabilities it enables,
 | rank | capability | measured | verdict |
 |---|---|---|---|
 | 1 | physical image model + L* objective | -3.5 % dL alone; prerequisite for the rest | foundation |
-| 2 | several thread tones on a toned board, solved jointly | -14 % (fixed grey board) to -23 % (per-image set-up), half the lines for the same likeness | core recommendation |
+| 2 | several thread tones on a toned board, solved jointly | against the app (E07): -19 % (fixed grey board), -26 % (per-image set-up); half the lines for the same likeness | core recommendation |
 | 3 | likeness vs build-effort dial | free: every prefix of the solve is a valid piece, and its predicted likeness is known exactly | ship it |
 | 4 | score an image / choose the set-up before a full solve | the solver's own predicted error picks the set-up nearly as well as an oracle | ship it (reuses 1-3) |
 | 5 | thread width, nails, board size, layout | thread width matched to the line budget: the app's likeness with a third of the lines (E09); 360 jittered nails: -0.5 dL and most ring moiré gone (subagent A) | advice + drilling template, made possible by 1 |
-| 6 | speed | 2-8 s per solve at 250 px | adequate |
-| 7 | slower-for-better search | capped at a few tenths of dL by the relaxation bound | deprioritised |
+| 6 | speed | 3.5-11 s per solve at 250 px and 240 nails (shared machine) | adequate |
+| 7 | slower-for-better search | ~1 % of model error, no physical gain (Benchmark 1, E08) | deprioritised |
 | 8 | colour | not measured | next step; the layered model supports it |
 
 ## 6. Recommendations
@@ -342,7 +362,8 @@ same way (`tools/check_baseline.py` style).
   cached residuals; 250 px working grid; no repeated chords; start nails
   chosen by the solver. `alpha` stops being a setting: it follows from
   thread width and board size.
-- **Gain:** -3.3 % dL alone (14.41 -> 13.93), better on 8 of 11. More
+- **Gain:** -3.3 % dL alone (14.41 -> 13.93 in E07; Benchmark 1's run of
+  the same method gave 13.91, -3.5 %), better on 8 of 11. More
   importantly it is what makes paths 2-4 work: the app's own two-tone
   mode is *worse* than its default without it (E06).
 - **Effort:** small, 1-2 days (the change is inside `pickBest` /
@@ -409,8 +430,8 @@ widths and layouts). Gains: E10.
 
 ### Not recommended
 
-- More search effort (global, local, or Birsak-style add/remove): capped at
-  a few tenths of dL by the relaxation bound; measured ~0.
+- More search effort (global, local, or Birsak-style add/remove): ~1 % of
+  model error and no physical gain measured (3.2).
 - A third thread tone: no gain.
 - Tone edits to the input, and framing chosen by dL.
 - Keeping the alpha-blend model with only part of the physics fixed: worse
@@ -429,8 +450,8 @@ widths and layouts). Gains: E10.
 ## 7. Dead ends and negative results
 
 - **Better search** (global greedy + Eulerian routing, swap local search,
-  path-preserving local search): ~0 gain; the relaxation bound explains
-  why (3.2).
+  path-preserving local search): ~1 % of model error, no physical gain
+  (3.2).
 - **Fixing only half of the app's model** (real thread width without
   linear light, or the reverse): much worse than the app (3.1).
 - **Scoring in linear light**: worse than the app; L* is needed.

@@ -52,7 +52,7 @@ class Setup:
     min_gap: int = 8
     working_px: int = 250
     offset: float = DEFAULT_OFFSET
-    jitter: float = 0.0        # nail positions jittered by +-jitter x spacing (0.25 removes ring moire)
+    jitter: float = 0.0        # nail positions jittered by +-jitter x spacing (0.25 halves ring moire)
     seed: int = 0              # for the jitter
     name: str = ''
 
@@ -253,7 +253,7 @@ def main(argv=None):
     ap.add_argument('--diameter', type=float, default=600.0, help='board diameter, mm')
     ap.add_argument('--thread', type=float, default=0.20, help='thread width, mm')
     ap.add_argument('--jitter', type=float, default=0.0,
-                    help='nail jitter, fraction of the spacing (0.25 removes ring moire)')
+                    help='nail jitter, fraction of the spacing (0.25 halves ring moire)')
     ap.add_argument('--out', default='out')
     a = ap.parse_args(argv)
     img = load_image(a.image)

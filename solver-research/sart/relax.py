@@ -3,9 +3,11 @@
 x_e in [0, 1] (fraction of a thread on chord e), optical density
 D = sum_e x_e beta_e with beta = -ln(1 - c), T = exp(-D). Minimises the same
 per-pixel objective as core.Problem plus lam * sum(x) by projected
-accelerated gradient. Its optimum lower-bounds what any integer solution at
-the same line count can reach under the model (up to non-convexity), so it
-measures how much headroom better *search* could have.
+accelerated gradient. Its global optimum would lower-bound any integer
+solution at the same line count, but the objective is non-convex and the
+method finds a local optimum, so the result is an estimate, not a bound
+(E08: the integer global search beats it on two images). On light, smooth
+images its gap is mostly fractional chords that whole threads cannot draw.
 """
 from __future__ import annotations
 

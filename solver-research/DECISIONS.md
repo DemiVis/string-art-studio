@@ -133,11 +133,15 @@ generated or loaded at run time; nothing third-party is committed.
 - **Options:** path greedy (the app's); global lazy greedy then Eulerian
   routing; swap local search; continuous relaxation and rounding; path-
   preserving local search.
-- **Chosen:** path greedy. The relaxation's lower bound puts all search
-  headroom at 4-8 % of model error (a few tenths of dL); global greedy +
-  routing, swap local search and path local search each recovered ~0 of it
-  (Benchmark 1, relaxation bound, path search). Effort goes into the model
-  and the materials instead.
+- **Chosen:** path greedy. The better searches lower the solver's own
+  error by ~1 % on average (global + routing 0.9 %, path local search
+  0.1 %; E08) and the physical likeness not at all (Benchmark 1). A
+  continuous relaxation finds 0.2-7.5 % lower error on 9 of 11 images.
+  It is not a bound (the problem is non-convex, and the integer global
+  search beats it on two images); its large gaps on flat and fog are
+  fractional chords that whole threads cannot draw. An earlier version of
+  this decision called it a lower bound; E08 corrected that. Effort goes
+  into the model and the materials instead.
 - **Also:** working grid 250 px (E03: equal likeness, ~2.5x faster
   than 500 px); no repeated chords per thread.
 
@@ -148,18 +152,18 @@ was weighed on three things, in this order: (a) its **measured** effect on
 the likeness of the physical piece, the top priority; (b) how many *other*
 capabilities it enables (the brief asks for a method that enables many);
 (c) cost and risk to build. Measurements are what moved the ranking: my
-prior was that search quality (b, c in the table) would matter most, and
-the relaxation bound showed it cannot.
+prior was that search quality (rank 7 in the table) would matter most, and
+the search experiments (Benchmark 1, E08) showed it cannot.
 
 | rank | capability | likeness effect (measured) | enables | verdict |
 |---|---|---|---|---|
 | 1 | **physical image model + perceptual objective** | -3.5 % dL alone (Benchmark 1); prerequisite for 2-5 | every "what if" about thread, board, distance; honest previews; set-up choice | foundation |
-| 2 | **more than one thread tone on a toned board, solved jointly** | -14 % dL fixed grey board, -23 % with per-image choice (E05); the app cannot get it (E06) | fewer lines for the same likeness (about half); light-on-dark subjects; set-up advice | core recommendation |
+| 2 | **more than one thread tone on a toned board, solved jointly** | against the app (E07): -19 % dL fixed grey board, -26 % with per-image choice; -33 % with thread width and nails (E10); the app cannot get it (E06) | fewer lines for the same likeness (about half); light-on-dark subjects; set-up advice | core recommendation |
 | 3 | **explicit likeness vs build-effort dial** | none by itself; turns 1-2 into a choice the user can make | "stop at N lines", build-time estimates, a knee suggestion | free with the greedy (any prefix is a valid piece), so ship it |
 | 4 | **score an image / choose the set-up before a full solve** | -23 % vs fixed classic when it picks board and threads (E05); subagent B: a 60-120 px solve predicts the full result's dL to ~1 | input warnings, edit suggestions, auto set-up | high value, low cost (reuses 1-3) |
-| 5 | **fewer nails, smaller boards, thread width** | subagent A: thread width moves likeness per line strongly; nails and layout less | material and board advice | answerable *because* of 1; reported, not a solver change |
-| 6 | speed | none (results are already 2-8 s at 250 px) | interactivity of 3-4 | adequate; coarse grids where many solves are needed |
-| 7 | slower-for-better search, exploring more of the solution space | at most 4-8 % of model error is left for any search (relaxation bound); three searches recovered ~0 | little | deprioritised on evidence |
+| 5 | **thread width, nails, board size, layout** (the brief's "fewer nails or smaller boards") | subagent A: thread width moves likeness per line strongly; nails and layout less | material and board advice | answerable *because* of 1; reported, not a solver change |
+| 6 | speed | none (3.5-11 s per solve at 250 px, 240 nails, shared machine) | interactivity of 3-4 | adequate; coarse grids where many solves are needed |
+| 7 | slower-for-better search, exploring more of the solution space | ~1 % of model error, no physical gain (Benchmark 1, E08) | little | deprioritised on evidence |
 | 8 | colour | not measured (test set is grey; not in the brief's list) | new markets | the layered model supports it (CIELAB, `layers.py`); left as a next step |
 
 So the recommended *method* is ranks 1-4 together: a physical, perceptual
@@ -182,7 +186,7 @@ the effort dial and whose predicted error doubles as the input score.
   Known trade-off: white thread on top of a mid-grey board leaves visible
   white streaks across dark areas, which dL tolerates and MS-SSIM and my
   eye do not. Dropping that preset from auto costs 0.23 dL (10.62 ->
-  10.85) and gains MS-SSIM (0.749 -> 0.755). This is a product choice to
+  10.85) and gains MS-SSIM (0.749 -> 0.755; `results/e07/tables.md`). This is a product choice to
   confirm by eye with real builds; it is one line in `PRESETS`.
 - **Choice grid:** the 250 px grid by default; 120 px gives nearly the same
   choice (10.67 vs 10.62) in about half the time, and subagent B's 60 px

@@ -495,3 +495,29 @@ haze); the cameraman's coat is right but his face and camera lose detail,
 and white-on-top streaks are prominent again (D12's open question).
 The quick build's thread texture is visible close up, as subagent A warned;
 the standard build is the better default.
+
+### E08: search headroom, rerun as one script -- and a correction (`experiments/e08_search_headroom.py`, `results/e08/`)
+
+Model error (single thread, physical model, 250 px) at the greedy's own
+line count, all 11 images:
+
+- global greedy + Eulerian routing: 0.9 % below the path greedy on
+  average (0.2-5.7 %; most on fog); path-preserving local search: 0.1 %
+  (max 0.8 %). Benchmark 1 already showed neither improves the physical
+  likeness.
+- continuous relaxation (projected gradient, 300 iterations): 0.2-7.5 %
+  below on 9 images; 22.5 % on flat and 76.6 % on fog.
+
+**Correction.** Earlier entries (Relaxation bound, Benchmark 1 era) and
+D10 called the relaxation a lower bound giving "at most 4-8 %" headroom.
+It is not a bound: the objective (L* of a product of transmissions) is
+non-convex in the chord weights, and here the integer global search beats
+the relaxation on the horse and the rings. The 4-8 % came from two images
+(bust, cat). On light, smooth images (flat, fog) the relaxation's gap is
+fractional chords drawing greys that whole threads cannot (an integrality
+gap, as subagent B also found), not something a search could reach. The
+conclusion stands on the integer searches themselves: ~1 % of model error,
+no physical gain. D10, D11, the report and the summary are corrected.
+A first E08 run gave the global search 3940 lines where the greedy had
+stopped early (horse 1710), which is why the global result once undercut
+the relaxation by more; the rerun gives every method the same line count.

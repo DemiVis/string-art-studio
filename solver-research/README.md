@@ -35,7 +35,7 @@ The **recommended solver** (reviewed; depends only on the first five):
 
 Research and exploration code (kept for reproducibility, not for reuse):
 `sart/core.py` (single-thread model and search strategies),
-`sart/relax.py` (continuous relaxation, the search lower bound),
+`sart/relax.py` (continuous relaxation of the chord choice),
 `sart/pathsearch.py` (path local search, a negative result),
 `sart/bench.py` + `sart/methods.py` (benchmark runner),
 `sart/suitability.py` (input-suitability study: edits, predictors),
@@ -66,7 +66,10 @@ the solve order and the predicted likeness after every line) and
 likeness, thread length and build time. `--setup` is one of `auto`,
 `classic` (black on white), `two-tone` (black + white on a mid-grey board),
 `two-tone-wk`, `light-two-tone`, `white-two-tone`; `--nails`, `--diameter`
-(mm) and `--thread` (mm) set the board.
+(mm), `--thread` (mm) and `--jitter` (nail jitter as a fraction of the
+spacing; 0.25 halves the ring moiré of uniform nails) set the board.
+The recommended build (E10) is `--nails 360 --jitter 0.25 --thread 0.3
+--lines 3000`; `plan.json` then lists every nail's angle for drilling.
 
 ```python
 from sart import solver
@@ -120,11 +123,12 @@ python experiments/e03_working_resolution.py           # working grid 120-700 px
 python experiments/e05_tones_sweep.py --jobs 2         # board and thread tones (~60 min)
 python experiments/e06_app_two_tone.py                 # the app's own two-tone mode (needs E05)
 python experiments/e07_final.py --jobs 2               # final comparison, 11 + held-out (~30 min)
-python experiments/figures.py                          # report figures from saved results
+python experiments/e08_search_headroom.py              # search headroom: global, path search, relaxation (~40 min)
+python experiments/e09_width_and_tones.py --jobs 2     # thread width x two-tone (~15 min)
+python experiments/e10_recommended.py --jobs 2         # every recommendation together (~20 min)
+python experiments/figures.py                          # report figures and E07 tables from saved results
 ```
 
-The relaxation bound and the path search figures were run from
-`sart/relax.py` and `sart/pathsearch.py` (see `RESEARCH_LOG.md` for the
-calls). The two subagent studies have their own commands:
+The two subagent studies have their own commands:
 `results/eA_physical_tradeoffs/REPORT.md` and
 `results/eB_input_suitability/REPORT.md`.

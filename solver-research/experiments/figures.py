@@ -149,6 +149,17 @@ def final_tables(rows, out):
         d = [R[(i, m)]['dL_2m'] - base[i] for i in imgs]
         L.append(f'| {m} | {np.mean(d):+.2f} ({100 * np.mean(d) / np.mean(list(base.values())):+.1f} %) '
                  f'| {sum(x < 0 for x in d)} | {sum(x > 0 for x in d)} |')
+    # auto (choice by predicted dL) over each subset of the presets: what
+    # leaving a preset out costs (D12)
+    P = M[1:6]
+    L += ['', '## Auto choice over subsets of the presets (by predicted dL)', '',
+          '| presets left out | dL 2 m | MS-SSIM 2 m | held-out dL |', '|---|---|---|---|']
+    for out_ in ([], ['two-tone'], ['two-tone-wk'], ['light-two-tone'], ['white-two-tone'], ['classic']):
+        S = [m for m in P if m not in out_]
+        pick = {i: min(S, key=lambda m: R[(i, m)]['predicted_dL']) for i in imgs + held}
+        hd = '' if not held else f"{np.mean([R[(i, pick[i])]['dL_2m'] for i in held]):.2f}"
+        L.append(f"| {', '.join(out_) or '(none)'} | {np.mean([R[(i, pick[i])]['dL_2m'] for i in imgs]):.2f} | "
+                 f"{np.mean([R[(i, pick[i])]['ms_ssim_2m'] for i in imgs]):.3f} | {hd} |")
     with open(out, 'w') as f:
         f.write('\n'.join(L) + '\n')
 

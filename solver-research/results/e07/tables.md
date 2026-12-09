@@ -39,3 +39,14 @@
 | white-two-tone | -1.91 (-13.3 %) | 10 | 1 |
 | auto | -3.79 (-26.3 %) | 10 | 1 |
 | auto120 | -3.74 (-26.0 %) | 10 | 1 |
+
+## Auto choice over subsets of the presets (by predicted dL)
+
+| presets left out | dL 2 m | MS-SSIM 2 m | held-out dL |
+|---|---|---|---|
+| (none) | 10.62 | 0.749 | 8.64 |
+| two-tone | 10.85 | 0.755 | 8.64 |
+| two-tone-wk | 10.90 | 0.736 | 9.75 |
+| light-two-tone | 10.76 | 0.746 | 8.64 |
+| white-two-tone | 10.93 | 0.748 | 8.64 |
+| classic | 10.62 | 0.749 | 8.64 |
