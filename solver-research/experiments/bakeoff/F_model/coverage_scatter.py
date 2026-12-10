@@ -28,7 +28,7 @@ def main(names):
     rows = []
     for name in names:
         img = testset.load(name)
-        plan = solver.solve(img, setup, 7000)
+        plan = solver.solve(img, setup, 7000, engine='model', stop=False)
         lp = problem(img, setup)
         off2, idx2, cov2 = siddon_cache(lp)
         m = physics.board_mask(lp.size, 0.9).ravel()

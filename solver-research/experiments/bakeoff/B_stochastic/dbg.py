@@ -3,7 +3,7 @@ sys.path.insert(0,'/home/user/string-art-studio/solver-research/experiments/bake
 from common import *
 import sa
 img=testset.load('horse'); setup=SETUPS['classic']
-plan=solver.solve(img,setup,2000)
+plan=solver.solve(img,setup,2000,engine='model',stop=False)
 st=stop_paths(img,setup,plan.paths)[0]; print('start len',len(st)-1)
 A=sa.Annealer(img,setup,len(st)-1,use_real=True,calibrated=True)
 A.set_path(st); A.sync()

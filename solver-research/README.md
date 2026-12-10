@@ -30,8 +30,14 @@ The **recommended solver** (reviewed; depends only on the first five):
 | `sart/metrics.py` | likeness (dL, MS-SSIM, ...) and cost metrics (lines, thread, build hours) |
 | `sart/testset.py` | the shared test set (built or fetched at run time) |
 | `sart/baseline.py` | bit-exact port of the app's worker (`js/stringart.worker.js`), multi-layer too |
-| `sart/layers.py` | the multi-thread physical model and joint greedy; physical evaluation of a result |
-| **`sart/solver.py`** | **the API: `Setup` -> `solve` -> `Plan`, `choose_setup`, `render`, `score`, CLI** |
+| `sart/layers.py` | the multi-thread physical model and the fast ('model') joint greedy; physical evaluation of a result |
+| `sart/occlusion.py` | the real piece, kept up to date chord by chord (opaque thread at <= 0.1 mm) |
+| `sart/perceptual.py` | eye-blurred L* error of a working-grid image, its gradient and curvature |
+| `sart/closedloop.py` | the 'eye' engine: joint greedy on the eye-blurred error of the real piece, real-piece stop |
+| **`sart/solver.py`** | **the API: `Setup` -> `solve` -> `Plan`, `choose_setup`, `render`, `score`, `BUILDS`, CLI** |
+
+`tests/` checks the engines' invariants (`python -m pytest tests/ -q`, ~10 s
+after numba has compiled).
 
 Research and exploration code (kept for reproducibility, not for reuse):
 `sart/core.py` (single-thread model and search strategies),
@@ -57,31 +63,43 @@ the CPU.
 ## Using the solver
 
 ```
-python -m sart.solver photo.jpg --setup auto --lines 4000 --out out/
+python -m sart.solver photo.jpg --out out/
 ```
 
-writes `out/plan.json` (each thread's nail sequence, bottom thread first,
-the solve order and the predicted likeness after every line) and
-`out/preview.png` (the simulated piece as seen at 2 m), and prints the
-likeness, thread length and build time. `--setup` is one of `auto`,
-`classic` (black on white), `two-tone` (black + white on a mid-grey board),
-`two-tone-wk`, `light-two-tone`, `white-two-tone`; `--nails`, `--diameter`
-(mm), `--thread` (mm) and `--jitter` (nail jitter as a fraction of the
-spacing; 0.25 halves the ring moiré of uniform nails) set the board.
-The recommended build (E10) is `--nails 360 --jitter 0.25 --thread 0.3
---lines 3000`; `plan.json` then lists every nail's angle for drilling.
+builds the recommended piece: the `standard` build (360 nails jittered by
++-0.25 of the spacing, 0.30 mm thread, up to 3000 lines on a 600 mm
+board), board and thread tones chosen for the image (`--setup auto`: the
+presets ranked by the fast engine on a 120 px grid), solved by the `eye`
+engine and cut where the simulated real piece looked best. It writes
+`out/plan.json` (each thread's nail sequence, bottom thread first, the
+solve order, every nail's angle for drilling, and the predicted likeness
+at every checkpoint) and `out/preview.png` (the simulated piece as seen
+at 2 m), and prints the likeness, thread length and build time.
+
+- `--build` is `standard`, `quick` (0.45 mm thread, 2000 lines; shorter
+  build, coarser up close) or `app` (the current app's 240 nails, 0.2 mm,
+  4000 lines); `--lines`, `--nails`, `--diameter` (mm), `--thread` (mm) and
+  `--jitter` override it.
+- `--setup` is one of `auto`, `classic` (black on white), `two-tone`
+  (black + white on a mid-grey board), `two-tone-wk`, `light-two-tone`,
+  `white-two-tone`.
+- `--engine model` is the fast greedy (seconds instead of 2-3 minutes;
+  about 0.7 dL worse in the standard build). `--no-stop` keeps the whole
+  solve; `--distance` (mm) sets the viewing distance of the eye model.
 
 ```python
 from sart import solver
 img = solver.load_image('photo.jpg')                 # sRGB in [0, 1]
-plan = solver.solve(img, solver.PRESETS['two-tone'], max_lines=4000)
+plan = solver.solve(img, solver.PRESETS['two-tone'], max_lines=4000)   # eye engine, real-piece stop
 plan.paths                  # per thread (bottom first): nail sequence
-plan.curve()                # predicted L* error after every line: the effort dial
+plan.checkpoints            # (lines, perceived dL of the real piece) every 100 lines
+plan.curve()                # predicted dL at every line count: the effort dial
 plan.at(2500)               # the same piece stopped after 2500 lines (valid, buildable)
 plan.lines_within(0.5)      # fewest lines within 0.5 L* of the full plan
 solver.score(plan, img)     # physical likeness and costs (dL, MS-SSIM, thread m, hours)
 solver.render(plan)         # simulated view, L*/100
-ranked = solver.choose_setup(img)                    # board and threads for this image
+ranked = solver.choose_setup(img)                    # board and threads for this image (fast engine)
+fast = solver.solve(img, solver.PRESETS['two-tone'], engine='model', stop=False)   # the old greedy
 ```
 
 Tones are linear reflectances (`solver.BLACK_THREAD` = 0.0056,
@@ -127,7 +145,12 @@ python experiments/e08_search_headroom.py              # search headroom: global
 python experiments/e09_width_and_tones.py --jobs 2     # thread width x two-tone (~15 min)
 python experiments/e10_recommended.py --jobs 2         # every recommendation together (~20 min)
 python experiments/figures.py                          # report figures and E07 tables from saved results
+python experiments/e11_objective_mismatch.py --jobs 2  # why the greedy runs past the best piece
+python experiments/x_engine_check.py cat,horse,lincoln --jobs 2   # sart's eye engine == the bake-off's (~10 min)
 ```
+
+The solver bake-off (families A-F, wave 2) is in `experiments/bakeoff/`;
+each family's commands are in its `results/bakeoff/<family>/REPORT.md`.
 
 The two subagent studies have their own commands:
 `results/eA_physical_tradeoffs/REPORT.md` and

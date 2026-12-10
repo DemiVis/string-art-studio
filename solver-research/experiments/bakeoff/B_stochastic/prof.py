@@ -4,7 +4,7 @@ sys.path.insert(0,'/home/user/string-art-studio/solver-research/experiments/bake
 from common import *
 import sa
 img=testset.load('astronaut'); setup=SETUPS['classic']
-plan=solver.solve(img,setup,2000)
+plan=solver.solve(img,setup,2000,engine='model',stop=False)
 A=sa.Annealer(img,setup,2000,use_real=True); A.set_path(plan.paths[0])
 t=time.time();A.sync();print('sync',time.time()-t)
 A.run(10,0.0,seed=1)

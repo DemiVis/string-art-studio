@@ -9,7 +9,7 @@ for n in DEV:
     img=testset.load(n)
     G=gl.Glob(img,setup)
     for b in (1000,2000):
-        plan=solver.solve(img,setup,b)
+        plan=solver.solve(img,setup,b,engine='model',stop=False)
         ks,ds=real_curve(img,setup,plan)
         out[f'{n}_{b}']={'greedy':float(ds[-1]),'stop':float(ds.min()),'stop_at':int(ks[ds.argmin()])}
         print(n,b,out[f'{n}_{b}'],flush=True)

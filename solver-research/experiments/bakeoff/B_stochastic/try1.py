@@ -6,7 +6,7 @@ import sa
 from common import *
 name=sys.argv[1]; secs=float(sys.argv[2]); T0=float(sys.argv[3]); T1=float(sys.argv[4]); real=int(sys.argv[5])
 img=testset.load(name); setup=SETUPS['classic']; B=2000
-plan=solver.solve(img,setup,B)
+plan=solver.solve(img,setup,B,engine='model',stop=False)
 lp=problem(img,setup)
 ks,ds=real_curve(img,setup,plan)
 print('greedy real-curve best',ks[np.argmin(ds)],ds.min(),'at2000',ds[-1])

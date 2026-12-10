@@ -254,7 +254,7 @@ def relax_and_fix(G, B, rounds=4, iters=70, mix=(1, 0), hi=0.85, x0=None, verbos
 
 def greedy_x(G, img, B):
     from sart import geometry
-    plan = solver.solve(img, G.setup, B)
+    plan = solver.solve(img, G.setup, B, engine='model', stop=False)
     x0 = np.zeros(G.E)
     p = plan.paths[0]
     for a, b in zip(p[:-1], p[1:]):

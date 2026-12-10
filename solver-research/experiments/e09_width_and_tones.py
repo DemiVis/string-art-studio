@@ -32,7 +32,7 @@ def run_image(name):
         for budget in BUDGETS:
             ranked = solver.choose_setup(img, cands, budget, working_px=120)
             best = next(s for s in cands.values() if s.name == ranked[0][1].setup.name)
-            plan = solver.solve(img, best, budget)
+            plan = solver.solve(img, best, budget, engine='model', stop=False)
             ev = solver.score(plan, img)
             rows.append({'image': name, 'thread_mm': w, 'budget': budget, 'setup': best.name,
                          'lines_per_layer': [len(p) - 1 for p in plan.paths],

@@ -165,7 +165,7 @@ def app_solver(img, setup, lines, name=None):
 
 
 def greedy_solver(img, setup, lines):
-    return solver.solve(img, setup, lines).paths
+    return solver.solve(img, setup, lines, engine='model', stop=False).paths
 
 
 def real_curve(img, setup, plan, every=CHECK_EVERY):
@@ -223,7 +223,7 @@ def stop_paths(img, setup, paths, every=CHECK_EVERY):
 def greedy_stop_solver(img, setup, lines):
     """Greedy, then the prefix where the real piece, seen by the eye model,
     is best (checked every CHECK_EVERY chords)."""
-    plan = solver.solve(img, setup, lines)
+    plan = solver.solve(img, setup, lines, engine='model', stop=False)
     ks, ds = real_curve(img, setup, plan)
     return plan.at(int(ks[int(np.argmin(ds))]))
 

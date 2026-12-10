@@ -12,7 +12,7 @@ if __name__ == '__main__':
     for name in DEV:
         img = testset.load(name)
         t0 = time.time()
-        plan = solver.solve(img, setup, 2000)
+        plan = solver.solve(img, setup, 2000, engine='model', stop=False)
         ts = time.time() - t0
         ks, ds = real_curve(img, setup, plan)
         i = int(np.argmin(ds))

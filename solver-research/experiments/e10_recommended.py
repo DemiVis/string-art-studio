@@ -41,7 +41,7 @@ def run_image(name):
                  for k, s in solver.PRESETS.items()}
         ranked = solver.choose_setup(img, cands, lines, working_px=120)
         setup = next(s for s in cands.values() if s.name == ranked[0][1].setup.name)
-        plan = solver.solve(img, setup, lines)
+        plan = solver.solve(img, setup, lines, engine='model', stop=False)
         phys = setup.physical()
         lin = layers.simulate(plan.paths, setup.nails, [[t] for t in setup.threads],
                               [setup.board], phys, offset=setup.offset, angles=setup.angles())

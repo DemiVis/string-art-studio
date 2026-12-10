@@ -13,7 +13,7 @@ def model_err(img, setup, path):
 if __name__ == '__main__':
     name = sys.argv[1]; lines = int(sys.argv[2])
     img = testset.load(name); setup = SETUPS['classic']
-    for label, fn in [('greedy', lambda i, s, l: solver.solve(i, s, l).paths),
+    for label, fn in [('greedy', lambda i, s, l: solver.solve(i, s, l, engine='model', stop=False).paths),
                       ('la2w8', beam.lookahead_solver(2, 8)),
                       ('beam4', beam.beam_solver(4, 3))]:
         t = time.perf_counter(); p = fn(img, setup, lines); dt = time.perf_counter() - t

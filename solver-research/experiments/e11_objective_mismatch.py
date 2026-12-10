@@ -46,7 +46,7 @@ def run(args):
     name, setup_key = args
     img = testset.load(name)
     setup = solver.PRESETS[setup_key]
-    plan = solver.solve(img, setup, MAX_LINES)
+    plan = solver.solve(img, setup, MAX_LINES, engine='model', stop=False)
     lp = solver._problem(img, setup)
     obj = perceptual.Perceptual(lp)
     phys = setup.physical()

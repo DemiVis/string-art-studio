@@ -77,7 +77,8 @@ def _api60(name, e):
     from dataclasses import replace
     from sart import solver
     t60, t250 = su.render(name, 60, e), su.render(name, 250, e)
-    plan, ms = su.timed(solver.solve, t60, replace(solver.Setup(), working_px=60), 4000)
+    plan, ms = su.timed(solver.solve, t60, replace(solver.Setup(), working_px=60), 4000,
+                        engine='model', stop=False)
     sc, ms2 = su.timed(su.score_plan, plan, t250)
     return {'api60_curve': float(plan.curve()[-1]), 'ms_api60_curve': ms,
             'api60s250': sc, 'ms_api60s250': ms + ms2}

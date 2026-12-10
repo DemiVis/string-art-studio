@@ -14,7 +14,7 @@ import sa  # noqa: E402
 def make(secs, T0, T1, use_real=False, calibrated=True, start='stop', probs=(0.45, 0.10, 0.10, 0.35),
          lam=0.0, final_stop=True, seed=1, blur=True, cap=False, resync_s=6.0):
     def fn(img, setup, lines):
-        plan = solver.solve(img, setup, lines)
+        plan = solver.solve(img, setup, lines, engine='model', stop=False)
         st = stop_paths(img, setup, plan.paths) if start == 'stop' else plan.paths
         p, _ = sa.anneal(img, setup, (len(st[0]) - 1) if cap else lines, secs, st[0], T0, T1, lam=lam, use_real=use_real,
                          calibrated=calibrated, blur=blur, probs=probs, seed=seed, resync_s=resync_s)

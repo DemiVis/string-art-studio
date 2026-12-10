@@ -3,22 +3,32 @@
     from sart import solver
     setup = solver.Setup(board=0.20, threads=(0.0056, 0.80))   # grey board, black + white
     plan = solver.solve(image_srgb, setup, max_lines=4000)
+    plan.lines               # where the real piece looked best (the plan is cut there)
     plan.at(2500)            # the same piece stopped at 2500 lines (any prefix is valid)
     plan.curve()             # predicted likeness at every line count, free
     ranked = solver.choose_setup(image_srgb, solver.PRESETS, max_lines=4000)
 
-What it does (evidence: RESEARCH_LOG.md, E01-E06):
+What it does (evidence: RESEARCH_LOG.md, E01-E11 and the bake-off):
 - physical image formation: real thread width per pass, transmission
   multiplies along overlapping chords (Beer-Lambert), chord-angle corrected
   coverage, linear-light compositing of board and threads;
-- error measured in CIE L* (what the eye sees as lightness steps);
 - every thread tone is its own continuous thread (a layer), stacked bottom
   to top; one greedy lays, at each step, the best next chord of any layer;
+- two engines score the chords:
+  'eye' (default): the drop in eye-blurred L* error of the real piece
+    (opaque thread of the real width at <= 0.1 mm), `closedloop.py`.
+    Best in the bake-off: -0.56 dL on two-tone, -0.68 in the 'standard'
+    build; ~10-20x slower (about 2-3 min for 4000 lines on one core);
+  'model': per-pixel L* error of the layered model (`layers.py`), seconds;
+    used to rank set-ups (`choose_setup`);
+- stop=True cuts the plan where the real piece, seen by the eye model at
+  `distance_mm`, looked best (the greedy otherwise runs past it, E11);
 - 250 px working grid (finer buys nothing at viewing distance, E03).
 
 Grey only: colour threads go through `layers.py` (experimental).
 
-    python -m sart.solver photo.jpg --setup auto --lines 4000 --out out/
+    python -m sart.solver photo.jpg                      # 'standard' build, auto set-up, eye engine
+    python -m sart.solver photo.jpg --build app --setup classic --engine model
 """
 from __future__ import annotations
 
@@ -29,7 +39,7 @@ from dataclasses import asdict, dataclass, replace
 
 import numpy as np
 
-from . import layers, physics
+from . import closedloop, layers, physics
 from .geometry import DEFAULT_OFFSET, nail_angles
 
 # linear reflectances of common materials (L* in brackets)
@@ -72,6 +82,17 @@ class Setup:
                                 distance_mm=distance_mm)
 
 
+# Builds (E10, DECISIONS D12): board geometry, thread width and line budget.
+# 'standard' is the recommended default (-33 % dL against the app with the
+# model engine at about the same build time; -37 % with the eye engine).
+BUILDS = {
+    'standard': dict(nails=360, jitter=0.25, thread_mm=0.30, lines=3000),   # ~2.9 h of stringing
+    'quick': dict(nails=360, jitter=0.25, thread_mm=0.45, lines=2000),      # ~1.8 h, coarser up close
+    'app': dict(nails=240, jitter=0.0, thread_mm=0.20, lines=4000),         # the current app's board
+}
+
+ENGINES = ('eye', 'model')
+
 # The set-ups choose_setup tries by default. E05: picking among these five
 # by predicted error gave mean dL 10.76, vs 10.73 picking the same way among
 # all ten set-ups tried and 13.92 for 'classic' alone.
@@ -91,10 +112,16 @@ class Plan:
     setup: Setup
     paths: list                    # per layer, bottom first: nail sequence (start nail first)
     order: np.ndarray              # layer index of each chord, in solve order
-    gains: np.ndarray              # model-error drop of each chord, in solve order
-    err0: float                    # model error of the bare board
-    weight: float                  # sum of pixel weights (for RMSE)
+    gains: np.ndarray              # each chord's predicted error drop, by the engine's own measure
+    err0: float                    # model engine: model error of the bare board (else nan)
+    weight: float                  # model engine: sum of pixel weights (for RMSE; else nan)
     solve_s: float = 0.0
+    engine: str = 'model'
+    # (n, 2): lines laid, perceived L* RMSE of the real piece at distance_mm,
+    # at checkpoints (eye engine, or stop=True). May run past `lines`: the
+    # solve went on beyond the stop.
+    checkpoints: np.ndarray | None = None
+    distance_mm: float = 2000.0
 
     @property
     def lines(self) -> int:
@@ -106,25 +133,35 @@ class Plan:
         return layers.prefix(self.paths, self.order, int(lines))
 
     def curve(self) -> np.ndarray:
-        """Predicted L* RMSE (working grid, no eye blur) after 0..lines chords
-        (weighted RMSE if the solve had weights)."""
+        """Predicted dL after 0..lines chords. With checkpoints: the perceived
+        L* RMSE of the real piece at distance_mm (an estimate of score()'s
+        dL_rmse), linear between checkpoints. Without: the model engine's
+        own L* RMSE (working grid, no eye blur), exact at every line.
+        Weighted RMSE if the solve had weights."""
+        if self.checkpoints is not None:
+            cp = self.checkpoints
+            return np.interp(np.arange(self.lines + 1), cp[:, 0], cp[:, 1])
         err = self.err0 - np.concatenate([[0.0], np.cumsum(self.gains)])
         return 100.0 * np.sqrt(np.maximum(err, 0.0) / self.weight)
 
     def lines_within(self, tol_dL: float = 0.5) -> int:
-        """Fewest chords whose predicted L* RMSE is within tol_dL of the full plan's."""
+        """Fewest chords whose predicted dL is within tol_dL of the full plan's."""
         c = self.curve()
         return int(np.argmax(c <= c[-1] + tol_dL))
 
     def to_json(self) -> dict:
         a = self.setup.angles()
         a = nail_angles(self.setup.nails, self.setup.offset) if a is None else a
-        return {'setup': asdict(self.setup),
-                'nail_angles_deg': np.degrees(a).round(4).tolist(),   # 0 = right, clockwise (y down)
-                'layers': [{'thread': float(t), 'nails': [int(v) for v in p]}
-                           for t, p in zip(self.setup.threads, self.paths)],
-                'order': self.order.tolist(), 'curve_dL': self.curve().round(3).tolist(),
-                'solve_s': self.solve_s}
+        out = {'setup': asdict(self.setup), 'engine': self.engine,
+               'nail_angles_deg': np.degrees(a).round(4).tolist(),   # 0 = right, clockwise (y down)
+               'layers': [{'thread': float(t), 'nails': [int(v) for v in p]}
+                          for t, p in zip(self.setup.threads, self.paths)],
+               'order': self.order.tolist(), 'curve_dL': self.curve().round(3).tolist(),
+               'solve_s': self.solve_s}
+        if self.checkpoints is not None:
+            out['checkpoints'] = [[int(n), round(float(d), 3)] for n, d in self.checkpoints]
+            out['distance_mm'] = self.distance_mm
+        return out
 
 
 def _problem(image_srgb, setup: Setup) -> layers.LayerProblem:
@@ -136,7 +173,8 @@ def _problem(image_srgb, setup: Setup) -> layers.LayerProblem:
 
 
 def solve(image_srgb, setup: Setup = Setup(), max_lines: int = 4000,
-          weights: np.ndarray | None = None, starts=None) -> Plan:
+          weights: np.ndarray | None = None, starts=None, engine: str = 'eye',
+          stop: bool = True, distance_mm: float = 2000.0, check_every: int = 100) -> Plan:
     """Solve for up to `max_lines` chords in total (fewer if no chord helps).
 
     image_srgb: (H, W) grey or (H, W, 3|4) colour, sRGB values in [0, 1]
@@ -144,31 +182,58 @@ def solve(image_srgb, setup: Setup = Setup(), max_lines: int = 4000,
     weights: optional non-negative (H, W) importance map on the same image
     grid (e.g. higher on a face); cropped and resized like the image.
     starts: optional start nail per thread; default: each thread's best chord.
+    engine: 'eye' (default, best likeness) or 'model' (fast); see the module
+    docstring.
+    stop: cut the plan at the checkpoint (every `check_every` lines) where
+    the real piece, seen at distance_mm, looked best. With the model engine
+    this replays the solve on the real piece (about doubling its time).
     The first call in a process also loads numba's compiled code (~1 s)."""
+    if engine not in ENGINES:
+        raise ValueError(f'engine: one of {ENGINES}')
     t0 = time.perf_counter()
     lp = _problem(image_srgb, setup)
+    w = None
     if weights is not None:
         w = np.asarray(weights, np.float64)
         if w.ndim != 2 or np.any(w < 0):
             raise ValueError('weights: a 2-D array of non-negative values')
-        lp.w = lp.w * np.clip(_square(w, setup.working_px), 0, None).ravel()
-    r = layers.joint_greedy(lp, [max_lines] * lp.K, starts=starts, total=max_lines)
-    return Plan(setup, r.paths, r.order, r.gains, r.err0, float(lp.w.sum()),
-                time.perf_counter() - t0)
+        w = np.clip(_square(w, setup.working_px), 0, None).ravel()
+    if engine == 'eye':
+        r = closedloop.solve(lp, max_lines, distance_mm=distance_mm, check_every=check_every,
+                             weights=w, starts=starts)
+        plan = Plan(setup, r.paths, r.order, r.gains, float('nan'), float('nan'),
+                    engine='eye', checkpoints=r.checkpoints, distance_mm=distance_mm)
+    else:
+        if w is not None:
+            lp.w = lp.w * w
+        r = layers.joint_greedy(lp, [max_lines] * lp.K, starts=starts, total=max_lines)
+        plan = Plan(setup, r.paths, r.order, r.gains, r.err0, float(lp.w.sum()), engine='model')
+        if stop:
+            plan.checkpoints = closedloop.replay(lp, r.paths, r.order, distance_mm, check_every,
+                                                 weights=w)
+            plan.distance_mm = distance_mm
+    if stop:
+        cp = plan.checkpoints
+        best = int(cp[int(np.argmin(cp[:, 1])), 0])
+        plan.paths, plan.order, plan.gains = plan.at(best), plan.order[:best], plan.gains[:best]
+    plan.solve_s = time.perf_counter() - t0
+    return plan
 
 
 def choose_setup(image_srgb, candidates=PRESETS, max_lines: int = 4000,
                  working_px: int | None = None):
-    """Solve each candidate set-up and rank them by predicted L* RMSE at the
-    end of its plan (at most `max_lines`; a plan that stops earlier has
-    reached its best). Returns [(predicted_dL, plan), ...], best first.
-    Likeness only: thread length and build time are in each plan.
-    working_px (e.g. 120) ranks on a coarser grid, ~4x faster; the plans
+    """Solve each candidate set-up with the model engine (no stop) and rank
+    them by its predicted L* RMSE at the end of its plan (at most
+    `max_lines`; a plan that stops earlier has reached its best). Returns
+    [(predicted_dL, plan), ...], best first. Likeness only: thread length
+    and build time are in each plan. working_px (e.g. 120) ranks on a
+    coarser grid, ~4x faster and nearly the same choice (D12); the plans
     returned are then at that grid, so re-solve the winner at full size."""
     cands = candidates.values() if isinstance(candidates, dict) else candidates
     if working_px is not None:
         cands = [replace(s, working_px=working_px) for s in cands]
-    out = [(float(p.curve()[-1]), p) for p in (solve(image_srgb, s, max_lines) for s in cands)]
+    out = [(float(p.curve()[-1]), p)
+           for p in (solve(image_srgb, s, max_lines, engine='model', stop=False) for s in cands)]
     return sorted(out, key=lambda r: r[0])
 
 
@@ -243,39 +308,62 @@ def load_image(path):
 
 
 # ── command line ─────────────────────────────────────────────────────────
+def _positive(kind):
+    def parse(v):
+        x = kind(v)
+        if x <= 0:
+            raise ValueError(v)
+        return x
+    parse.__name__ = f'positive {kind.__name__}'
+    return parse
+
+
 def main(argv=None):
     import argparse
     ap = argparse.ArgumentParser(prog='python -m sart.solver', description=__doc__.split('\n')[0])
     ap.add_argument('image')
-    ap.add_argument('--setup', default='auto', choices=['auto', *PRESETS])
-    ap.add_argument('--lines', type=int, default=4000)
-    ap.add_argument('--nails', type=int, default=240)
-    ap.add_argument('--diameter', type=float, default=600.0, help='board diameter, mm')
-    ap.add_argument('--thread', type=float, default=0.20, help='thread width, mm')
-    ap.add_argument('--jitter', type=float, default=0.0,
+    ap.add_argument('--build', default='standard', choices=list(BUILDS),
+                    help='board geometry, thread width and line budget (default: standard)')
+    ap.add_argument('--setup', default='auto', choices=['auto', *PRESETS],
+                    help='board and thread tones; auto ranks the presets on a 120 px grid')
+    ap.add_argument('--engine', default='eye', choices=list(ENGINES))
+    ap.add_argument('--lines', type=_positive(int), help='line budget (default: the build\'s)')
+    ap.add_argument('--nails', type=_positive(int))
+    ap.add_argument('--diameter', type=_positive(float), default=600.0, help='board diameter, mm')
+    ap.add_argument('--thread', type=_positive(float), help='thread width, mm')
+    ap.add_argument('--jitter', type=float,
                     help='nail jitter, fraction of the spacing (0.25 halves ring moire)')
+    ap.add_argument('--distance', type=float, default=2000.0, help='viewing distance, mm')
+    ap.add_argument('--no-stop', action='store_true',
+                    help='keep the whole solve instead of cutting where the real piece looked best')
     ap.add_argument('--out', default='out')
     a = ap.parse_args(argv)
     img = load_image(a.image)
-    geo = dict(nails=a.nails, diameter_mm=a.diameter, thread_mm=a.thread, jitter=a.jitter)
+    b = BUILDS[a.build]
+    pick = lambda v, k: b[k] if v is None else v
+    lines = pick(a.lines, 'lines')
+    geo = dict(nails=pick(a.nails, 'nails'), diameter_mm=a.diameter,
+               thread_mm=pick(a.thread, 'thread_mm'), jitter=pick(a.jitter, 'jitter'))
     cands = {k: replace(s, **geo) for k, s in PRESETS.items()}
     if a.setup == 'auto':
-        ranked = choose_setup(img, cands, a.lines)
+        ranked = choose_setup(img, cands, lines, working_px=120)
         for d, p in ranked:
-            print(f'{p.setup.name:15s} predicted dL {d:6.2f}  lines {p.lines}  {p.solve_s:5.1f} s')
-        plan = ranked[0][1]
+            print(f'{p.setup.name:15s} predicted dL {d:6.2f} (model, 120 px)  lines {p.lines}')
+        setup = next(s for s in cands.values() if s.name == ranked[0][1].setup.name)
     else:
-        plan = solve(img, cands[a.setup], a.lines)
+        setup = cands[a.setup]
+    plan = solve(img, setup, lines, engine=a.engine, stop=not a.no_stop, distance_mm=a.distance)
     os.makedirs(a.out, exist_ok=True)
     with open(os.path.join(a.out, 'plan.json'), 'w') as f:
         json.dump(plan.to_json(), f)
     from PIL import Image
-    v = render(plan, eval_px=800)
+    v = render(plan, distance_mm=a.distance, eval_px=800)
     Image.fromarray((np.clip(v, 0, 1) * 255).astype(np.uint8)).save(os.path.join(a.out, 'preview.png'))
-    ev = score(plan, img)
-    print(f"{plan.setup.name}: {plan.lines} lines {[len(p) - 1 for p in plan.paths]}, "
-          f"dL {ev['dL_rmse']:.2f}, MS-SSIM {ev['ms_ssim']:.3f}, {ev['thread_m']:.0f} m thread, "
-          f"~{ev['build_h']:.1f} h; within 0.5 L* of that at {plan.lines_within(0.5)} lines")
+    ev = score(plan, img, distance_mm=a.distance)
+    print(f"{plan.setup.name} ({a.engine} engine, {plan.solve_s:.0f} s): {plan.lines} lines "
+          f"{[len(p) - 1 for p in plan.paths]}, dL {ev['dL_rmse']:.2f}, MS-SSIM {ev['ms_ssim']:.3f}, "
+          f"{ev['thread_m']:.0f} m thread, ~{ev['build_h']:.1f} h; within 0.5 L* of that at "
+          f"{plan.lines_within(0.5)} lines")
 
 
 if __name__ == '__main__':

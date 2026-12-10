@@ -608,7 +608,7 @@ def score_plan(plan, target_srgb: np.ndarray, score_px: int = 250) -> float:
     with the target through the eye model -- the 'g60s250' predictor of eB2
     on the solver API. Usage:
 
-        plan = solver.solve(img, replace(setup, working_px=60), 4000)
+        plan = solver.solve(img, replace(setup, working_px=60), 4000, engine='model', stop=False)
         predicted = suitability.score_plan(plan, img)
     """
     st = plan.setup

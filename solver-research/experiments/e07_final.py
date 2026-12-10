@@ -71,7 +71,7 @@ def run_image(name):
     app_setup = solver.Setup(name='app')
     plans = {'app': (app_setup, [r.path], np.zeros(len(r.path) - 1, np.int64), r.solve_s, None)}
     for key, setup in solver.PRESETS.items():
-        p = solver.solve(img, setup, LINES)
+        p = solver.solve(img, setup, LINES, engine='model', stop=False)
         plans[key] = (p.setup, p.paths, p.order, p.solve_s, p)
     # auto = choose_setup over the presets, i.e. the lowest predicted dL
     ranked = sorted((float(v[4].curve()[-1]), k) for k, v in plans.items() if v[4] is not None)

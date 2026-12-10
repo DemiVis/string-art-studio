@@ -6,7 +6,7 @@ N=int(sys.argv[1])
 setup=SETUPS['classic']
 for name in sys.argv[2:]:
   img=testset.load(name); lp=common.problem(img,setup)
-  for l,f in [('greedy',lambda: solver.solve(img,setup,N).paths[0]),
+  for l,f in [('greedy',lambda: solver.solve(img,setup,N,engine='model',stop=False).paths[0]),
             ('la2w8',lambda: beam.lookahead_path(lp,N,2,8)),
             ('b4m3',lambda: beam.beam_path(lp,N,4,3)),
             ('b16m4',lambda: beam.beam_path(lp,N,16,4)),
