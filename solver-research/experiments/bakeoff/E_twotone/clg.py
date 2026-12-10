@@ -143,7 +143,7 @@ class State:
 
 
 def solve(img, setup, lines, mode='perc', h_scale=1.0, sync=100, stop=False, verbose=False,
-          g_every=1):
+          g_every=1, budgets=None, seq=False):
     """Closed-loop joint greedy. mode 'pix' or 'perc'. Returns (paths, order, curve)."""
     lp = problem(img, setup)
     obj = perceptual.Perceptual(lp)
@@ -164,13 +164,20 @@ def solve(img, setup, lines, mode='perc', h_scale=1.0, sync=100, stop=False, ver
         at[k] = ends[e, 0]
     paths = [[int(a)] for a in at]
     order = []
+    done_seq = [False] * K
     curve = [(0, obj.dL(st.Rc))]
     for step in range(1, lines + 1):
         bk, bj, bg = -1, -1, 0.0
         for k in range(K):
+            if budgets is not None and len(paths[k]) - 1 >= budgets[k]:
+                continue
+            if seq and any(not done_seq[kk] and len(paths[kk]) - 1 < budgets[kk] for kk in range(k)):
+                continue
             gn, j = best_move(k, int(at[k]), n, lp.min_gap, used[k], *args())
             if j >= 0 and gn > bg:
                 bg, bk, bj = gn, k, j
+            elif seq:
+                done_seq[k] = True
         if bk < 0:
             break
         st.add(bk, at[bk], bj)

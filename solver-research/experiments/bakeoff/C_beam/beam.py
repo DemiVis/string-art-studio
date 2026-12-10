@@ -184,6 +184,9 @@ def beam_path(lp, lines, B=8, m=4, rank=None, rank_every=0):
     E_ = lp.off.shape[0] - 1
     T0 = lp.new_T()
     start = _start(lp, T0)
+    Bw = B
+    B = 2 * B if rank_every else B          # capacity: checkpoints keep 2B children, then prune to Bw
+    obj = common.perceptual.Perceptual(lp) if rank_every else None
     Ts = np.ones((B, 1, S2)); Rcs = np.empty((B, S2)); rcs = np.empty((B, S2))
     layers._composite_grey(T0, lp.threads, lp.board, lp.f_target, lut, Rcs[0], rcs[0])
     Rcs[:] = Rcs[0]; rcs[:] = rcs[0]
@@ -216,14 +219,13 @@ def beam_path(lp, lines, B=8, m=4, rank=None, rank_every=0):
                 continue
             seen.add(h)
             chosen.append(c)
-            if len(chosen) == B:
+            if len(chosen) == (B if (rank_every and (placed + 1) % rank_every == 0) else Bw):
                 break
         # slot assignment: first child of a parent reuses its slot, others take freed slots
         by_parent = {}
         for c in chosen:
             by_parent.setdefault(c[1], []).append(c)
-        free = [b for b in range(B) if b not in by_parent and b < max(nb_, 1)]
-        free += [b for b in range(nb_, B)]
+        free = [b for b in range(B) if b not in by_parent]
         plan = []   # (slot, parent, j)
         for b, cs in by_parent.items():
             plan.append((b, b, cs[0]))
@@ -247,7 +249,19 @@ def beam_path(lp, lines, B=8, m=4, rank=None, rank_every=0):
             at[s] = j
         nb_ = len(plan)
         placed += 1
-    bi = int(np.argmax(cum[:nb_]))
+        if rank_every and placed % rank_every == 0 and nb_ > Bw:
+            slots = [s for s, _, _ in plan]
+            errs = [obj.dL(Rcs[s]) for s in slots]
+            keep = [slots[i] for i in np.argsort(errs)[:Bw]]
+            for dst, src in enumerate(keep):
+                pass
+            # compact survivors into slots 0..Bw-1 (swap via temporary copies)
+            tmp = [(Ts[s].copy(), Rcs[s].copy(), rcs[s].copy(), used[s].copy(), paths[s].copy(),
+                    at[s], cum[s], hsh[s]) for s in keep]
+            for dst, t in enumerate(tmp):
+                Ts[dst], Rcs[dst], rcs[dst], used[dst], paths[dst], at[dst], cum[dst], hsh[dst] = t
+            nb_ = Bw
+    bi = int(np.argmax(cum[:nb_])) if not rank_every else int(np.argmin([obj.dL(Rcs[b]) for b in range(nb_)]))
     return paths[bi, :placed + 1].astype(np.int64)
 
 
@@ -258,8 +272,8 @@ def lookahead_solver(depth=2, width=8):
     return fn
 
 
-def beam_solver(B=8, m=4):
+def beam_solver(B=8, m=4, rank_every=0):
     def fn(img, setup, lines):
         lp = common.problem(img, setup)
-        return [beam_path(lp, lines, B, m)]
+        return [beam_path(lp, lines, B, m, rank_every=rank_every)]
     return fn

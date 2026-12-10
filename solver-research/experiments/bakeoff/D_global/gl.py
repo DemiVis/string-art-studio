@@ -67,6 +67,8 @@ class Glob:
         self.ends = lp.cache.ends
         # core problem for routing / model objective
         self._pb = None
+        self._Dt = None
+        self.delta = None       # additive correction model R -> real R
         self.lut = layers.lstar_lut()
         self.dlut = np.diff(self.lut) * layers.NLUT
         self.ft = lp.f_target[:, 0].copy()
@@ -92,13 +94,23 @@ class Glob:
     def err_grad(self, D, mix=(1.0, 0.0)):
         """mix = (w_percept, w_model)."""
         R, T = self.reflect(D)
+        if self.delta is not None:
+            R = np.clip(R + self.delta, 0.0, 1.0)
         err = 0.0
         gR = np.zeros(self.npx)
         if mix[0]:
-            e = self.obj.error(R)
+            e, gr = self.obj.value_and_grad(R)
             err += mix[0] * e
-            gR += mix[0] * self.obj.grad(R)
+            gR += mix[0] * gr
         gD = gR * (-(self.board - self.thread)) * T
+        if len(mix) > 2 and mix[2]:
+            if self._Dt is None:
+                Rt = physics.srgb_to_linear(np.asarray(self.lp.target_srgb, np.float64).reshape(-1))
+                Tt = np.clip((Rt - self.thread) / (self.board - self.thread), np.exp(-4.0), 1.0)
+                self._Dt = -np.log(Tt)
+            r = (D - self._Dt) * self.w
+            err += mix[2] * float(r @ r) * 1e-4
+            gD += mix[2] * 2 * r * 1e-4
         if mix[1]:
             lut_err, gDm = _model_grad(D, self.lut, self.dlut, self.ft, self.w, self.board, self.thread)
             err += mix[1] * lut_err
@@ -204,3 +216,59 @@ def real_dL(G: Glob, path):
     rp = occlusion.RealPiece(G.lp)
     rp.add_path(0, np.asarray(path))
     return G.obj.dL(rp.reflectance())
+
+
+def round_topk(G, x, B):
+    xi = np.zeros(G.E)
+    xi[np.argsort(-x)[:B]] = 1
+    return xi
+
+
+def relax_and_fix(G, B, rounds=4, iters=70, mix=(1, 0), hi=0.85, x0=None, verbose=False):
+    """Iterative rounding: relax, freeze the confident chords (x >= hi -> 1,
+    x <= lo -> 0), relax the rest with the reduced budget."""
+    x = relax_x(G, B, iters=iters + 30, mix=mix, x0=x0)
+    fixed1 = np.zeros(G.E)
+    free = np.ones(G.E)
+    for r in range(rounds):
+        up = (x >= hi) & (free > 0)
+        dn = (x <= 0.03) & (free > 0)
+        # freeze a growing share of the fractional mass
+        fixed1[up] = 1
+        free[up] = 0
+        free[dn] = 0
+        x = np.where(free > 0, x, fixed1)
+        if verbose:
+            print(f'   round {r}: fixed1 {int(fixed1.sum())} free {int(free.sum())}', flush=True)
+        if free.sum() == 0 or fixed1.sum() >= B:
+            break
+        x = relax_x(G, B, iters=iters, mix=mix, x0=x * 1.0, free=free)
+        hi = max(hi - 0.15, 0.4)
+    xi = fixed1.copy()
+    rest = B - int(xi.sum())
+    if rest > 0:
+        cand = np.where(xi > 0, -1.0, x)
+        xi[np.argsort(-cand)[:rest]] = 1
+    return xi
+
+
+def greedy_x(G, img, B):
+    from sart import geometry
+    plan = solver.solve(img, G.setup, B)
+    x0 = np.zeros(G.E)
+    p = plan.paths[0]
+    for a, b in zip(p[:-1], p[1:]):
+        x0[geometry.edge_id(int(a), int(b), G.n)] = 1
+    return x0
+
+
+def real_R(G, path):
+    rp = occlusion.RealPiece(G.lp)
+    rp.add_path(0, np.asarray(path))
+    return rp.reflectance()
+
+
+def set_delta(G, xi, path):
+    """Model-to-real correction at an integer solution."""
+    R, _ = G.reflect(G.density(xi))
+    G.delta = real_R(G, path) - R

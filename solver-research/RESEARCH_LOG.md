@@ -570,3 +570,23 @@ same eye model, and the physical score.
 - Reviewed by a subagent: no maths errors; fixes applied (stopping rule
   for bare paths, held-out reporting, opacity default, docstrings, E11
   claim narrowed to the 9 informative images).
+
+### Family F (main session): solvers that correct their own model (`experiments/bakeoff/F_model/`)
+
+Black on white, DEV images (astronaut, cat, horse, coins), 2000 and 4000
+lines, physical dL at 2 m, against the greedy and `greedy_stop`:
+
+| method | 2000 | 4000 |
+|---|---|---|
+| greedy | 24.98 | 14.06 |
+| greedy_stop (real-piece stop) | 24.83 | 13.91 |
+| closed loop: state re-anchored to the real render every 100 chords, + stop | 24.81 | 13.90 |
+| closed loop with exact (Siddon) coverage, + stop | 24.83 | 13.93 |
+| exact coverage, no re-anchoring, + stop | 24.86 | 13.97 |
+
+Every variant is within +-0.05 of `greedy_stop` on every image (the
+solve's own noise is ~0.02). Correcting the model's state and its
+coverage does not change *which* chords the greedy picks in any way that
+matters; the model's errors only decide *when* it should stop, and the
+stopping rule already fixes that. Negative result for this family;
+`greedy_stop` stays the reference.
