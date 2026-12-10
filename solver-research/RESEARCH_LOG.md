@@ -633,3 +633,23 @@ two-tone): thicker thread and more overlap are exactly where the solver's
 per-pixel model is weakest and where judging chords on the real piece
 pays. So the solver *is* a lever once its objective is right; search
 strategy is not.
+
+### Bake-off, first wave, last results
+
+- D (global formulations: relax-and-round, relax-and-fix, defect-corrected
+  relaxation, OMP, tomographic least squares, a linearised integer program
+  with HiGHS): the best (`D_corr`) ties `greedy_stop` (+0.04 / -0.02 /
+  -0.06 dL at 1000 / 2000 / 4000, better on 4 / 6 / 6 of 11) at ~10x the
+  time; the others are worse. The integer program was tractable at 40x40
+  but its linearised model is physically poor (as Birsak et al. found for
+  least squares).
+- Family E's solver (eye-blurred gain on the real-piece state + stop) on
+  black on white, all images: 29.84 / 21.17 / **13.47**, i.e. -0.06 /
+  -0.12 / -0.17 against `greedy_stop`, better on 11 / 10 / 10 of 11;
+  held-out 12.14 vs 12.46. It beats family A's single-thread specialist
+  (13.54) too, so one solver wins on every set-up.
+
+Verdict of the first wave: the only solver lever is the objective (judge
+chords by what the eye sees on the real piece, stop where the real piece
+is best). Search strategy (beam, lookahead, annealing, global
+formulations, model correction) gives nothing, or makes things worse.
