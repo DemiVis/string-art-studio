@@ -693,3 +693,37 @@ search family the first wave did not build (ruin-and-recreate).
   interior nail.
 - Verdict: an option for two-tone at higher build effort, not the
   default.
+
+### W2: mixed thread widths (`results/bakeoff/W2_widths/REPORT.md`)
+
+- Black on white: a thick and a thin black thread never beat the better
+  single width: 0.3 vs 0.3 + 0.15 at 4000 lines, 12.42 vs 12.43; 0.6 vs
+  0.6 + 0.2 at 2000, 12.99 vs 12.98. The joint greedy barely uses the
+  thin thread, and forced splits are much worse.
+- Two-tone: 0.45 mm black with 0.3 mm white gives 10.23 at 4000 lines,
+  against 10.41 for 0.3 / 0.3 and 11.18 for 0.2 / 0.2. Most of the gain
+  is thickness.
+- By eye: 0.2 mm is smoothest, 0.3 mm crisper, 0.45 mm shows strokes.
+- Verdict: one width per thread, chosen for the budget, is enough.
+
+### X_order: forbid white thread on top? (`experiments/x_order.py`, `results/x_order/`)
+
+White-on-top orders leave long white streaks across dark areas (see the
+bust and cameraman pieces in `results/report/fig_hero.jpg`). Restricting
+the automatic set-up to white-under-black orders, in the standard build
+with the eye engine, costs a lot on every image it changes, on dL and on
+MS-SSIM alike. For example:
+
+| image | dL change |
+|---|---|
+| astronaut | +1.2 |
+| bust | +1.5 |
+| cameraman | +1.9 |
+| eagle | +2.5 |
+| horse (falls back to black on white) | +6.1 |
+
+So the streaks need a different fix, such as an objective that sees them
+or interior nails (W1 removed most of them), not a ban on the order.
+Means over the 11 images: dL 9.02 -> 10.73, dL at 1 m 11.15 -> 12.90,
+MS-SSIM 0.749 -> 0.713 (`results/x_order/rows.json`); only flat improves
+(3.48 -> 3.34).

@@ -351,7 +351,32 @@ are at least 40 mm long.
 
 ## 2.6 Mixed thread widths (W2)
 
-*(to be filled when the study reports)*
+**Approach.** Two ideas, both solved jointly by the eye engine with one
+real-piece width per thread:
+- a thick and a thin thread of the same tone, so the thick one gives tone
+  and the thin one detail;
+- in two-tone, different widths for the black and the white thread.
+
+**Result: no gain on black on white; a small one in two-tone.**
+- **Same-tone pair:** never beats the best single width. At 4000 lines,
+  0.3 mm gives 12.42 and 0.3 + 0.15 gives 12.43. At 2000, 0.6 mm gives
+  12.99 and 0.6 + 0.2 gives 12.98. The solver lays thick chords first and
+  barely uses the thin thread. Forcing a half-and-half split is much
+  worse.
+- **Two-tone, 4000 lines:** 0.45 mm black with 0.3 mm white gives 10.23,
+  against 10.41 for 0.3 / 0.3 and 11.18 for 0.2 / 0.2. Almost all of the
+  gain is overall thickness, not the mix.
+
+By eye, at 1 m:
+- 0.2 mm is smoothest but greyer in the shadows;
+- 0.3 mm is crisper;
+- 0.45 mm shows single strokes.
+
+The same study shows how much the line budget and width matter even
+for black on white: 0.3 mm with the eye engine reaches 12.42 at 4000
+lines on the app's 240 nails, against 13.47 at 0.2 mm.
+
+![Thread widths at 1 m](results/report/fig_widths.jpg)
 
 ## 2.7 Colour thread (W3)
 
@@ -421,6 +446,7 @@ is the predictor.
 | standard build: 0.3 mm thread, 3000 lines, 360 jittered nails | -33 % (greedy), -37 % (eye engine) | same stringing time as the app, ~0.7 h more drilling | thicker thread is slightly textured at 1 m |
 | quick build: 0.45 mm, 2000 lines | -31 % | 1.8 h stringing instead of 3.0 h | visibly textured close up |
 | interior nails (two-tone only) | a further -0.67 | +45 % holes, drilled to < 1 mm; ~9 wraps per inner nail | scalloped teeth at 1 m |
+| thicker black than white in two-tone (0.45 / 0.3 mm) | a further -0.2 | two spools of different widths | small, within noise on the held-out portrait |
 | colour thread | dE -36 % against the app's colour mode | 4-5 spools; ~3× solve time | worse lightness than grey two-tone |
 | more search (beam, annealing, global) | 0 or worse | 10-50× solve time | optimises model errors |
 

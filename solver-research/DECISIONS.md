@@ -133,7 +133,7 @@ generated or loaded at run time; nothing third-party is committed.
 - **Options:** path greedy (the app's); global lazy greedy then Eulerian
   routing; swap local search; continuous relaxation and rounding; path-
   preserving local search.
-- **Chosen:** path greedy. The better searches lower the solver's own
+- **Chosen:** path greedy (confirmed by the bake-off, D13). The better searches lower the solver's own
   error by ~1 % on average (global + routing 0.9 %, path local search
   0.1 %; E08) and the physical likeness not at all (Benchmark 1). A
   continuous relaxation finds 0.2-7.5 % lower error on 9 of 11 images.
@@ -202,3 +202,38 @@ the effort dial and whose predicted error doubles as the input score.
   width follows subagent A's rule (width = the image's ink / lines);
   E10 used one width per budget for all images, so a per-image width
   could do slightly better.
+
+## D13. The solver engine after the bake-off
+
+- **Question:** the user asked whether other algorithms had really been
+  tried. Six families were built on one shared harness (same images,
+  budgets 1000 / 2000 / 4000, physical score). In parallel, studies of
+  ruin-and-recreate, interior nails, mixed thread widths and colour ran.
+  See `APPROACHES.md`.
+- **Options:**
+  - (a) keep the model greedy;
+  - (b) the model greedy with the real-piece stop;
+  - (c) a stronger search on the model: beam, lookahead, annealing,
+    global relaxations, integer programming, ruin-and-recreate;
+  - (d) the same greedy with a different objective: the eye-blurred error
+    of the real piece (the eye engine).
+- **Evidence:**
+  - (c) ties (b) at best and annealing is worse (14.66 vs 13.63): the
+    winner's curse on model errors.
+  - (d) beats (b) on every set-up: -0.17 dL black on white (10/11),
+    -0.56 two-tone (11/11), -0.68 in the standard build (9/11).
+- **Chosen:** (d), as `sart/closedloop.py`, the default of
+  `solver.solve` (`engine='eye'`, `stop=True`). The model greedy stays as
+  `engine='model'`, which ranks set-ups in `choose_setup` (fast; its
+  ranking was validated in E05 and E07).
+- **Cost accepted:** ~10-20x the solve time (2-3 min for 4000 lines on one
+  core) and one float32 buffer per thread at 0.1 mm (144 MB on a 600 mm
+  board). A browser port will need cheaper settings, measured in
+  `x_engine_knobs.py`.
+- **Not chosen:** search beyond the greedy. Effort goes into objectives
+  (streaks, edges), set-up choice and materials instead.
+- **Equivalence:** the clean version reproduces the bake-off's paths
+  exactly on 5 of 6 full-size runs; the sixth differs by 0.003 dL. Its
+  read-back is exact, where the bake-off's was approximate between full
+  resyncs.
+

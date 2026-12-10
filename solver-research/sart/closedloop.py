@@ -95,10 +95,11 @@ class Seen:
     """The real piece on the working grid as a solve builds it, and how the
     eye sees it. `add` lays a chord and refreshes the pixels it touched."""
 
-    def __init__(self, lp: LayerProblem, distance_mm: float = 2000.0, weights=None):
+    def __init__(self, lp: LayerProblem, distance_mm: float = 2000.0, weights=None,
+                 hires_mm: float = 0.1):
         self.lp = lp
         self.eye = Perceptual(lp, distance_mm=distance_mm, weights=weights)
-        self.rp = RealPiece(lp)
+        self.rp = RealPiece(lp, max_px_mm=hires_mm)
         self.Tw = lp.new_T()
         self.R = np.full(lp.size * lp.size, float(lp.board[0]))
 
@@ -123,7 +124,7 @@ class EyeSolve(NamedTuple):
 
 def solve(lp: LayerProblem, max_lines: int, distance_mm: float = 2000.0,
           check_every: int = 100, grad_every: int = 4, weights=None,
-          starts=None) -> EyeSolve:
+          starts=None, hires_mm: float = 0.1) -> EyeSolve:
     """Lay up to `max_lines` chords in total, fewer if no chord of any
     thread is predicted to help. Checkpoints at 0, every `check_every`
     chords and the end. weights: optional importance per working pixel
@@ -131,13 +132,14 @@ def solve(lp: LayerProblem, max_lines: int, distance_mm: float = 2000.0,
     counts through the blur where it touches weighted ones (the model
     engine skips zero-weight pixels). starts: optional start nail per
     thread; default the first nail of each thread's best chord on the bare
-    board."""
+    board. hires_mm: pixel size of the real piece (at most half the thread
+    width is used); memory goes as 1 / hires_mm^2."""
     if lp.C != 1:
         raise ValueError('the eye engine handles grey problems only')
     if check_every < 1 or grad_every < 1:
         raise ValueError('check_every and grad_every must be >= 1')
     K, n = lp.K, lp.nails
-    seen = Seen(lp, distance_mm, weights)
+    seen = Seen(lp, distance_mm, weights, hires_mm)
     eye = seen.eye
     h = eye.line_overlap()
     inside = (lp.w > 0).astype(np.uint8)
@@ -184,12 +186,12 @@ def solve(lp: LayerProblem, max_lines: int, distance_mm: float = 2000.0,
 
 
 def replay(lp: LayerProblem, paths, order, distance_mm: float = 2000.0,
-           check_every: int = 100, weights=None) -> np.ndarray:
+           check_every: int = 100, weights=None, hires_mm: float = 0.1) -> np.ndarray:
     """Perceived dL of the real piece at 0, every `check_every` chords and
     the end of any solve order (e.g. the model engine's), as `solve`
     records it: (n, 2) of (lines laid, dL). Its minimum is the real-piece
     stop for that solve."""
-    seen = Seen(lp, distance_mm, weights)
+    seen = Seen(lp, distance_mm, weights, hires_mm)
     at = [int(p[0]) for p in paths]
     nxt = [1] * len(paths)
     out = [(0, seen.dL())]

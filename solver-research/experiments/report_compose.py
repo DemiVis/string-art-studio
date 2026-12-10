@@ -118,6 +118,14 @@ def main():
         rows.append([tile(sheet_crop(sh, c, r, 380), 250, [a if c else n, b or ('4000 lines' if c else '')])
                      for c, a, b in cols])
     save(grid(rows), 'fig_colour.jpg')
+    # mixed widths (W2 sheet: 1 m centre crops, rows astronaut and cat, 7 cells of 420 px)
+    sh = os.path.join(RES, 'bakeoff', 'W2_widths', 'sheet_4000_1m.jpg')
+    if os.path.exists(sh):
+        cols = [(0, 'photo'), (1, '0.2 mm'), (2, '0.3 mm'), (3, '0.45 mm'), (4, '0.3 + 0.15 mm'),
+                (5, 'two-tone 0.2 / 0.2'), (6, 'two-tone 0.45 / 0.3')]
+        rows = [[tile(sheet_crop(sh, c, r, 420), 210, [a, f'{n}, 1 m' if c else 'centre, 1 m'])
+                 for c, a in cols] for r, n in enumerate(['astronaut', 'cat'])]
+        save(grid(rows), 'fig_widths.jpg')
 
 
 if __name__ == '__main__':
