@@ -80,14 +80,16 @@ but looks textured up close.
    its per-pixel coverage is off by sd 0.03-0.04 against real thread.
 2. **Scoring the real piece through the eye wins everywhere:**
    - -0.17 dL on black on white (better on 10/11 images);
-   - -0.56 on two-tone (11/11);
+   - -0.55 on two-tone (11/11);
    - -0.68 in the standard build (9/11).
 
    The gain grows with thread width, which is where the per-pixel model is
    weakest. The cost is time: about 35 s for 3000 lines instead of ~17 s
    for the greedy with its stop (one core), after making the gradient refresh cheap.
-3. **Stop where the real piece is best.** On 9 of 11 images the greedy
-   runs past the best physical piece; the stop is free.
+3. **Stop where the real piece is best.** Left to run to its own stop,
+   the greedy goes past the best physical piece on 9 of 11 images (E11).
+   Cutting the plan at the real piece's best checkpoint costs only a
+   replay.
 4. **Materials set the ceiling:**
    - black and white thread on a toned board: -19 %, or -26 % with the
      set-up chosen per image;
@@ -119,9 +121,10 @@ but looks textured up close.
    lines on one core; lighter settings for a browser are measured in
    `results/engine/knobs.md`.
 7. Slower solving for higher quality: there is a dial, but it is small.
-   Refreshing the eye gradient after every chord gives about -0.15 dL at
-   2.3× the time; local search on the real piece a further -0.05 to -0.07
-   for 100 s more. Search on the model gives nothing.
+   Refreshing the eye gradient after every chord instead of every fourth
+   gives about -0.15 dL. With float32 FFTs that costs 1.2× the time, so it
+   is now the default. Local search on the real piece gives a further -0.05
+   to -0.07 for 100 s more. Search on the model gives nothing.
 8. Colour: works (-36 % colour error against the app), a separate product
    option.
 

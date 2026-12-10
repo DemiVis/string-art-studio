@@ -23,7 +23,7 @@ changes what it scores. Each candidate chord is judged by how much it
 lowers the *eye-blurred* lightness error of the *real* piece. The real
 piece means opaque thread of the true width, rendered at 0.1 mm. The
 solve then stops where the real piece looked best. This "eye engine" wins
-on black on white (-0.17 dL, 10/11 images), on two-tone (-0.56, 11/11),
+on black on white (-0.17 dL, 10/11 images), on two-tone (-0.55, 11/11),
 and most in the recommended build (-0.68, 9/11).
 
 **The materials still give the biggest gains**:
@@ -147,18 +147,20 @@ that the model, not the search, is the limit.
 
 **Approach.** The greedy keeps laying chords as long as its *model* says
 they help. We rendered the real piece every 100 chords and looked at it
-through the eye model. On 9 of 11 images the real piece got *worse* while
-the model said it was improving: by 0.51 dL on average at the point the
-greedy stopped (1.93 on rings). The model's coverage errors pile up in
+through the eye model. Left to run until no chord helps its model (E11,
+`results/e11/`), the greedy went past the best real piece on 9 of 11
+images: by 0.51 dL on average at its own stop (1.93 on rings). The model
+said the piece was still improving. The model's coverage errors pile up in
 dark areas, and the greedy chases them.
 
 The fix is free. Keep the solve order, and cut the plan where the real
 piece, seen by the eye model, is best. The checkpoint with the lowest
 eye-model error is the physically best one on every image.
 
-**Numbers:** 13.93 → 13.63 at 4000 lines black on white. It makes no
-difference on two-tone, where the real piece is still improving at 4000.
-The stop costs a replay of the solve (~10 s).
+**Numbers:** 13.93 → 13.63 at 4000 lines black on white; 5 of 11 images
+are cut early at this budget. It makes no difference on two-tone, where
+the real piece is still improving at 4000. The stop costs a replay of the
+solve on the real piece, which about doubles the greedy's time.
 
 ## 1.5 Family A: perceptual greedy, as in halftoning
 
@@ -168,7 +170,7 @@ gain from the exact gradient of the blurred error (two FFTs), refreshed
 every few chords, plus a curvature term. The state was still the model.
 
 **Result: barely better.** 13.54 at 4000 lines, against 13.63 for greedy +
-stop (better on 9-11 of 11 images). It is 20-50× slower and has lower
+stop (better on 9 of 11 images at 4000 lines; 11 of 11 at 1000). It is 20-50× slower and has lower
 MS-SSIM. The objective was right, but on the model's state it gained
 little.
 
@@ -181,7 +183,7 @@ the real render. It ran about 8000 proposals per second and started from
 the greedy.
 
 **Result: worse, and more search made it worse.** 14.66 at 4000 lines,
-against 13.63, worst on horse and coins. The annealer lowers the error it
+against 13.63, worst on coins (+3.1), astronaut (+2.0) and horse (+1.9). The annealer lowers the error it
 optimises while the physical piece drifts. This is the clearest case of
 the winner's curse: optimise a model with errors hard enough, and you are
 optimising the errors.
@@ -212,7 +214,7 @@ back-propagated, then:
 
 **Result: a tie at best.** The best variant, the defect-corrected
 relaxation, gives 13.57 at 4000 lines (better on 6 of 11 images), at
-about 10× the time. Plain relax-and-round and tomography are worse. The
+about 50 s per solve against 2 s for the greedy. Plain relax-and-round and tomography are worse. The
 integer program was tractable at a coarse size, but its linearised model
 is physically poor: 21.95 against 21.30 at 2000 lines.
 
@@ -258,7 +260,9 @@ for 3000-4000 lines on one core, against seconds for the greedy. A cheaper
 gradient refresh has since brought that to about 35 s for 3000 lines, with
 better pieces (Part 3). Memory is one float32 buffer
 per thread at 0.1 mm (144 MB on a 600 mm board). It does not fix the white
-streaks of white-on-top two-tone. MS-SSIM is flat.
+streaks of white-on-top two-tone. MS-SSIM was flat with the bake-off's
+settings and is higher with the current defaults (0.749 → 0.762 in the
+standard build).
 
 ![Two-tone: greedy against the eye engine](results/report/fig_twotone.jpg)
 
@@ -376,9 +380,11 @@ are at least 40 mm long.
   11.18 → **10.51**, better on 9/11 images.
 - The held-out portrait goes from 11.44 to **8.30**, the largest single
   improvement on it in the whole study.
-- Black on white: interior nails block about 100 rim chords each, so
-  photographs get worse (cat +0.8, coins +1.3, lincoln +1.0). Only the
-  silhouette, logo and flat images gain.
+- Black on white: interior nails block about 100 rim chords each. Against
+  the same greedy on the rim alone, some photographs get worse (cat +0.8,
+  coins +1.3, lincoln +1.0). The silhouette, logo and flat images gain
+  the most (-1.3 to -7.0); astronaut, cameraman and bust gain a little
+  (-0.25 to -0.8).
 - A new artefact: zig-zags between neighbouring ring nails read as
   scalloped teeth at 1 m.
 
@@ -495,13 +501,17 @@ What the table shows:
   costs only 1.2× the time and gives the same pieces as float64, so it is
   now the default.
 - **Full set, through the public API:** 9.02 → 8.92, MS-SSIM 0.749 →
-  0.762. It is better on 7/11 images; bust and eagle get slightly worse.
+  0.762. It is better on 7/11 images, worse on 3 (bust +0.15, eagle
+  +0.21, logo +0.02) and tied on 1 (rings).
 - **Memory can be cut without losing likeness.** A 0.15 mm real piece
   (for 0.3 mm thread) and a 200 px grid both keep it. Most of the peak
   memory is the chord cache (360 nails × 250 px), not the real piece.
 - **A lighter variant for a browser:** the eye objective on the model's
   own coverage, with the real piece rendered only at checkpoints for the
-  stop, keeps about 80 % of the eye engine's gain over the greedy.
+  stop. It keeps about 84 % of the bake-off engine's gain over the greedy
+  (63 % of the current default's).
+- **Caveat:** the study's 5 images include the held-out portrait. The
+  headline held-out number comes from the separate API run.
 - **For more quality with more time:** nail-by-nail search on the real
   piece (W4) adds about 0.05-0.07 for 100 s more.
 
@@ -509,7 +519,7 @@ What the table shows:
 
 | choice | likeness (dL, 11 images) | cost | risk |
 |---|---|---|---|
-| eye engine instead of the greedy | -0.2 (black on white) to -0.8 (standard build) | ~35 s for 3000 lines instead of ~15 s; 144 MB per thread | low: same search, validated on 12 images |
+| eye engine instead of the greedy | -0.2 (black on white) to -0.8 (standard build) | ~35 s for 3000 lines instead of ~17 s; 144 MB per thread | low: same search, validated on 12 images |
 | toned board + white thread (two-tone) | -19 % to -26 % | a painted board and a second spool | white streaks over dark areas; model not yet checked against a photographed build |
 | standard build: 0.3 mm thread, 3000 lines, 360 jittered nails | -33 % (greedy), -38 % (eye engine) | same stringing time as the app, ~0.7 h more drilling | thicker thread is slightly textured at 1 m |
 | quick build: 0.45 mm, 2000 lines | -31 % | 1.8 h stringing instead of 3.0 h | visibly textured close up |
@@ -547,8 +557,10 @@ What the table shows:
   images, and 7.12 on the held-out portrait.
 - `BUILDS` holds the standard, quick and app boards, and the CLI builds
   the recommended piece by default.
-- On two-tone it reproduces the bake-off's paths exactly (5 of 6 check
-  runs identical; the sixth differs by 0.003 dL, `results/engine/`).
+- Run with the bake-off's settings, it reproduces the bake-off's paths
+  exactly on 5 of 6 full-size check runs: all 3 two-tone and 2 of 3 black
+  on white. The sixth (black-on-white cat) differs by 0.003 dL
+  (`results/engine/check_4000.json`).
 - `tests/` checks:
   - the incremental real-piece state against a full render;
   - the gradient against finite differences;

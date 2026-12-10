@@ -17,7 +17,7 @@ What it does (evidence: RESEARCH_LOG.md, E01-E11 and the bake-off):
 - two engines score the chords:
   'eye' (default): the drop in eye-blurred L* error of the real piece
     (opaque thread of the real width at <= 0.1 mm), `closedloop.py`.
-    Best in the bake-off: -0.56 dL on two-tone, -0.68 in the 'standard'
+    Best in the bake-off: -0.55 dL on two-tone, -0.68 in the 'standard'
     build (-0.78 with its current defaults); about 2-3x the model
     engine's time (~35 s for 3000 lines on one core);
   'model': per-pixel L* error of the layered model (`layers.py`), seconds;

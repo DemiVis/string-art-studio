@@ -4,6 +4,17 @@ Short version: `SUMMARY.md`. Running notes, dead ends included:
 `RESEARCH_LOG.md`. Every judgement call: `DECISIONS.md`. Commands to
 rerun everything: the last section.
 
+> **This report covers the first phase**: the physical model, the
+> materials, and the first search experiments. A second phase built and
+> compared six solver families and four material studies on one harness.
+> It is reported in `APPROACHES.md`, one approach at a time with pictures.
+>
+> The second phase changes one conclusion here. "Search hardly matters"
+> still holds for search on the solver's *model*. But a different
+> objective does help: the eye-blurred error of the real piece (the "eye
+> engine", now the default solver). With it, the standard build gets dL
+> 8.92 against the app's 14.41 (-38 %, against -33 % here).
+
 ## 1. The question, and how I worked
 
 The brief asked for the best way to solve string art, with the likeness of

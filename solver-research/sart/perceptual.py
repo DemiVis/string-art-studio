@@ -80,6 +80,7 @@ class Perceptual:
         self.pitch = lp.pitch
         self.board = float(lp.board[0])
         self.mtf = physics.hvs_mtf(self.N, lp.pitch, distance_mm)
+        self._mtf32 = self.mtf.astype(np.float32)
         mask = physics.board_mask(S, mask_frac)
         self.mask = mask.ravel()
         self.w = self.mask.astype(np.float64)
@@ -104,11 +105,7 @@ class Perceptual:
         """`_blur` in float32 with scipy's FFT: ~3x faster, relative error
         ~1e-7 (for the solver's gradient, refreshed every chord)."""
         S, N, o = self.S, self.N, self.o
-        if not hasattr(self, '_buf32'):
-            self._buf32 = np.empty((N, N), np.float32)
-            self._mtf32 = self.mtf.astype(np.float32)
-        buf = self._buf32
-        buf.fill(pad)
+        buf = np.full((N, N), pad, np.float32)
         buf[o:o + S, o:o + S] = np.asarray(x).reshape(S, S)
         out = sfft.irfft2(sfft.rfft2(buf) * self._mtf32, s=(N, N))[o:o + S, o:o + S]
         return out.ravel().astype(np.float64)
@@ -152,11 +149,15 @@ class Perceptual:
         return self.terms(R)[1]
 
     def terms(self, R, fast: bool = False):
-        """(error, gradient, curvature weights) at R. fast: float32 FFTs and
-        one fused pass (`_blur32`, `_grad_inputs`); same values to ~1e-6. A change dR changes
-        the error by about sum(g * dR) + h * sum(s * dR^2), where
-        s = w * L*'(B)^2 and h the blur's self-overlap (`line_overlap`):
-        the first-order term plus the diagonal of the second-order one."""
+        """(error, gradient, curvature weights) at R.
+
+        A change dR changes the error by about sum(g * dR) +
+        h * sum(s * dR^2), where s = w * L*'(B)^2 and h is the blur's
+        self-overlap (`line_overlap`): the first-order term plus the
+        diagonal of the second-order one. fast: float32 FFTs and one fused
+        pass (`_blur32`, `_grad_inputs`), ~3x faster; values agree to
+        ~1e-6 relative, except that a pixel within float32 rounding of
+        L*'s linear/cube-root threshold may take the other branch."""
         if fast:
             B = self._blur32(R, self.board)
             a, s = np.empty_like(B), np.empty_like(B)

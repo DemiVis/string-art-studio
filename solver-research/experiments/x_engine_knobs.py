@@ -18,7 +18,11 @@ real-piece stop. One setting changed at a time:
     python experiments/x_engine_knobs.py [image,...] [--variants a,b] [--jobs 2]
 
 Writes results/engine/knobs.json (dL, MS-SSIM, solve time, peak memory)
-and knobs.md (means). Peak memory is the process's, chord cache included.
+and knobs.md (means). Peak memory is ru_maxrss of a fresh process per run
+(max_tasks_per_child=1), chord cache included. The default image list
+includes the held-out portrait (lincoln), so the choice of default made
+from this study saw it; the headline held-out number comes from
+x_api_final.py.
 """
 import argparse
 import json
@@ -123,7 +127,7 @@ def table(rows):
         if not rr:
             continue
         m = lambda k: np.mean([r[k] for r in rr])
-        better = sum(r['dL_2m'] < ref[r['image']]['dL_2m'] - 1e-9 for r in rr) if ref else 0
+        better = sum(r['dL_2m'] < ref[r['image']]['dL_2m'] - 1e-9 for r in rr if r['image'] in ref)
         out.append(f"| {v} | {m('dL_2m'):.2f} | {m('dL_1m'):.2f} | {m('ms_ssim_2m'):.3f} | {m('solve_s'):.0f} | "
                    f"{m('peak_mb'):.0f} | {better}/{len(rr)} |")
     return '\n'.join(out) + '\n'

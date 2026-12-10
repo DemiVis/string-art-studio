@@ -221,14 +221,15 @@ the effort dial and whose predicted error doubles as the input score.
   - (c) ties (b) at best and annealing is worse (14.66 vs 13.63): the
     winner's curse on model errors.
   - (d) beats (b) on every set-up: -0.17 dL black on white (10/11),
-    -0.56 two-tone (11/11), -0.68 in the standard build (9/11).
+    -0.55 two-tone (11/11), -0.68 in the standard build (9/11).
 - **Chosen:** (d), as `sart/closedloop.py`, the default of
   `solver.solve` (`engine='eye'`, `stop=True`). The model greedy stays as
   `engine='model'`, which ranks set-ups in `choose_setup` (fast; its
   ranking was validated in E05 and E07).
-- **Cost accepted:** ~10-20x the solve time (2-3 min for 4000 lines on one
-  core) and one float32 buffer per thread at 0.1 mm (144 MB on a 600 mm
-  board). A browser port will need cheaper settings, measured in
+- **Cost accepted:** with the bake-off's settings, ~10-20x the solve
+  time (2-3 min for 4000 lines on one core). With the defaults below it is
+  ~2-3x (about 35 s for 3000 lines). Memory is one float32 buffer per
+  thread at 0.1 mm (144 MB on a 600 mm board). A browser port will need cheaper settings, measured in
   `x_engine_knobs.py`.
 - **Not chosen:** search beyond the greedy. Effort goes into objectives
   (streaks, edges), set-up choice and materials instead.

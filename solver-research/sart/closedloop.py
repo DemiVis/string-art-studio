@@ -23,7 +23,7 @@ This engine changes the objective, not the search:
 The search is the same joint greedy as the model engine (every thread its
 own continuous path; each step lays the single best next chord of any
 thread; free start nails). Bake-off (`results/bakeoff/`, 11 images + a
-held-out portrait, physical dL at 2 m): -0.56 dL on two-tone at 4000
+held-out portrait, physical dL at 2 m): -0.55 dL on two-tone at 4000
 lines (better on 11/11), -0.17 on black on white, -0.68 in the
 recommended 0.3 mm / 360-nail build (9/11); beam search, lookahead,
 annealing, ruin-and-recreate and global relaxations around the model
@@ -139,13 +139,15 @@ def solve(lp: LayerProblem, max_lines: int, distance_mm: float = 2000.0,
     thread; default the first nail of each thread's best chord on the bare
     board. hires_mm: pixel size of the real piece (at most half the thread
     width is used); memory goes as 1 / hires_mm^2. fast_grad: refresh the
-    gradient with float32 FFTs (`Perceptual.terms(fast=True)`, ~4x faster,
-    the same pieces in every test). The bake-off's settings were
-    grad_every=4, fast_grad=False."""
+    gradient with float32 FFTs (`Perceptual.terms(fast=True)`, ~3x faster
+    per refresh; the same dL to 0.01 on every study image). The bake-off's
+    settings were grad_every=4, fast_grad=False."""
     if lp.C != 1:
         raise ValueError('the eye engine handles grey problems only')
     if check_every < 1 or grad_every < 1:
         raise ValueError('check_every and grad_every must be >= 1')
+    if hires_mm <= 0:
+        raise ValueError('hires_mm must be > 0')
     K, n = lp.K, lp.nails
     seen = Seen(lp, distance_mm, weights, hires_mm)
     eye = seen.eye

@@ -98,6 +98,34 @@ def test_perceptual_terms_gradient_with_weights():
     assert np.all(s >= 0)
 
 
+def test_perceptual_fast_terms_match_exact():
+    _, lp = _problem()
+    S = lp.size
+    eye = perceptual.Perceptual(lp, weights=1.0 + np.random.default_rng(5).random(S * S))
+    R = 0.05 + 0.6 * np.random.default_rng(6).random(S * S)
+    R[:50] = 0.0                                   # the bare edge cases
+    R[50:100] = -1e-4
+    R[100:150] = 216 / 24389
+    v0, g0, s0 = eye.terms(R)
+    v1, g1, s1 = eye.terms(R, fast=True)
+    assert v1 == pytest.approx(v0, rel=1e-5)
+    assert np.abs(g1 - g0).max() <= 1e-4 * np.abs(g0).max()
+    far = np.abs(eye._blur(R, eye.board) - 216 / 24389) > 1e-5   # away from L*'s branch point
+    np.testing.assert_allclose(s1[far], s0[far], rtol=1e-4)
+    g_before = g1.copy()
+    eye.terms(0.5 * R, fast=True)                  # a later call must not change earlier results
+    np.testing.assert_array_equal(g1, g_before)
+
+
+def test_eye_engine_defaults():
+    import inspect
+    d = {k: p.default for k, p in inspect.signature(closedloop.solve).parameters.items()}
+    assert d['grad_every'] == 1 and d['fast_grad'] is True and d['hires_mm'] == 0.1
+    _, lp = _problem()
+    with pytest.raises(ValueError):
+        closedloop.solve(lp, 10, hires_mm=0)
+
+
 def test_eye_solve_checkpoints_and_replay():
     _, lp = _problem()
     r = closedloop.solve(lp, 300, check_every=50)
