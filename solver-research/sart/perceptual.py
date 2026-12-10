@@ -14,8 +14,8 @@ solver can measure, and optimise, the perceived error cheaply:
 
 For a chord that changes reflectance by dR on its pixels, sum(g * dR) is
 the first-order change in the error (negative = better). The blur is a
-convolution, so the gradient is one blur of the weighted residual; both
-cost one FFT pair on a 2S x 2S grid (a few ms at S = 250).
+convolution, so the gradient is one more blur of the weighted residual:
+`value_and_grad` costs two FFT pairs on a 2S x 2S grid (~15 ms at S = 250).
 
 Grey (one channel) only.
 """
@@ -86,6 +86,12 @@ class Perceptual:
     def dL(self, R) -> float:
         """Estimated perceived L* RMSE (0-100 scale), comparable to dL_rmse."""
         return 100.0 * math.sqrt(self.error(R) / self.n_mask)
+
+    def value_and_grad(self, R):
+        """(error(R), grad(R)) with one forward blur."""
+        B = self._blur(R, self.board)
+        e = (physics.linear_to_lstar(B) - self.t_view) * self.mask
+        return float(np.dot(e, e)), 2.0 * self._blur(e * _lstar_deriv(B), 0.0)
 
     def grad(self, R):
         """Gradient of error() with respect to R, (S*S,). The blur is

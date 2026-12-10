@@ -12,10 +12,14 @@ physical score does, and reads the result back on the working grid:
     rp.add(k, a, b)                    # thread k, chord from nail a to nail b
     R = rp.reflectance()               # (S*S,) linear, box-averaged to the working grid
 
-Seen through `perceptual.Perceptual`, the error of this R has its minimum
-at the physically best line count on all 11 test images (E11).
+It equals `layers.simulate` box-averaged to the working grid. E11 found
+that this quantity, seen through `perceptual.Perceptual`, has its minimum
+at the physically best checkpoint on all 9 images where the greedy runs
+past its best (and trivially on the other 2).
 Memory: one float32 (S*m)^2 buffer per thread, m = ceil(pitch / 0.1 mm):
-144 MB per thread at 600 mm / 250 px.
+144 MB per thread at 600 mm / 250 px. `add` is cheap (~0.1 ms per chord);
+`reflectance` / `transmission` read the whole buffer (~0.1-0.3 s), so call
+them every few hundred chords, not per candidate.
 """
 from __future__ import annotations
 
@@ -28,7 +32,7 @@ from .geometry import DEFAULT_OFFSET, nail_xy01
 
 
 class RealPiece:
-    def __init__(self, lp, opacity: float = 1.0, max_px_mm: float = 0.1):
+    def __init__(self, lp, opacity: float | None = None, max_px_mm: float = 0.1):
         if lp.C != 1:
             raise ValueError('RealPiece handles grey problems only')
         self.S = lp.size
@@ -37,7 +41,7 @@ class RealPiece:
         self.n = self.S * self.m
         self.hmm = phys.diameter_mm / self.n
         self.half = 0.5 * phys.thread_mm / self.hmm
-        self.opacity = opacity
+        self.opacity = phys.opacity if opacity is None else opacity
         self.threads = lp.threads[:, 0].astype(np.float64)
         self.board = float(lp.board[0])
         self.T = np.ones((lp.K, self.n, self.n), np.float32)
@@ -65,11 +69,8 @@ class RealPiece:
         for k in range(self.T.shape[0]):
             acc *= self.T[k]
             acc += np.float32(self.threads[k]) * (1.0 - self.T[k])
-        S, m = self.S, self.m
-        return acc.reshape(S, m, S, m).mean(axis=(1, 3), dtype=np.float64).ravel()
+        return physics._box_down(acc, self.m).ravel()
 
     def transmission(self):
         """Per-thread transmission box-averaged to the working grid: (K, S*S)."""
-        S, m = self.S, self.m
-        return np.stack([t.reshape(S, m, S, m).mean(axis=(1, 3), dtype=np.float64).ravel()
-                         for t in self.T])
+        return np.stack([physics._box_down(t, self.m).ravel() for t in self.T])

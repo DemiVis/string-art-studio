@@ -521,3 +521,52 @@ no physical gain. D10, D11, the report and the summary are corrected.
 A first E08 run gave the global search 3940 lines where the greedy had
 stopped early (horse 1710), which is why the global result once undercut
 the relaxation by more; the rerun gives every method the same line count.
+
+## 2026-12-10: solver algorithms, properly
+
+The user challenged the "search hardly matters" conclusion, rightly: every
+solver tried so far was a variant of one idea (lay chords one at a time,
+best first, then refine locally), all optimising the same per-pixel model
+objective. Plan agreed: fix the objective first, then a bake-off of
+genuinely different algorithm families run in parallel on one harness.
+
+### E11: why the greedy runs past the best piece (`experiments/e11_objective_mismatch.py`, `results/e11/`)
+
+Black on white, 0.2 mm, no line cap; along each greedy solve, every 250
+lines: the solver's own objective (per-pixel L*, no eye blur), the same
+model seen through the eye model (`sart/perceptual.py`), the real
+occlusion render box-averaged to the working grid and seen through the
+same eye model, and the physical score.
+
+- The greedy's stop is past the physical best on 9 of 11 images (flat and
+  fog never overshoot): by 0.51 dL on average (median 0.47; rings 1.93),
+  resolved only to 250-line checkpoints, so at least this much.
+- Mean physical dL at each estimate's minimum: solver objective 13.16
+  (= the stop), eye-blurred model 12.80, real render 12.66 (= the best;
+  the same checkpoint on all 9 informative images).
+- So the eye blur explains a part, and the overlap model most of it. The
+  real-render estimate is the physical simulation box-averaged, so its
+  agreement under the same eye model is expected; the point is that it is
+  cheap enough to run inside a solver (`sart/occlusion.RealPiece`, ~0.1
+  ms per chord, 0.1-0.3 s per read-back).
+- Why the model misleads (`experiments/bakeoff/F_model/coverage_scatter.py`,
+  `results/bakeoff/F_coverage/`): little average bias, but per-pixel
+  coverage scatters by ~0.03-0.04 against the real render; in dark areas
+  that is several L*. Exact in-pixel thread length (Siddon ray tracing)
+  instead of Wu anti-aliased lines cuts the scatter by about a quarter;
+  the rest is how threads overlap inside a 2.4 mm pixel.
+
+### Groundwork for the bake-off (`sart/perceptual.py`, `sart/occlusion.py`, `experiments/bakeoff/common.py`)
+
+- `Perceptual`: eye-blurred error of a working-grid image and its exact
+  gradient (checked against finite differences).
+- `RealPiece`: incremental real render, read back on the working grid;
+  equal to `layers.simulate` box-averaged (review: to 2e-16).
+- Harness: solver contract, buildability check, one physical scorer, and
+  baselines on all 12 images at 1000/2000/4000 lines: the app, the current
+  greedy, and `greedy_stop` (the greedy stopped where the real piece is
+  best). `stop_paths` applies the same stopping rule to any solver's
+  output, so every family competes with the stop included.
+- Reviewed by a subagent: no maths errors; fixes applied (stopping rule
+  for bare paths, held-out reporting, opacity default, docstrings, E11
+  claim narrowed to the 9 informative images).

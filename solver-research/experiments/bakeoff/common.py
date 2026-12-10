@@ -154,8 +154,12 @@ def percept_curve(img, setup, plan, every=CHECK_EVERY):
 
 # ── baselines ────────────────────────────────────────────────────────────
 def app_solver(img, setup, lines, name=None):
-    """The app's worker at its own settings (500 px, alpha 0.10), single
-    black thread on white only; `name` is used to build its 8-bit target."""
+    """The app's worker at its own settings (500 px, alpha 0.10, 240 nails,
+    min gap 8), single black thread on white only. Baseline only: unlike the
+    contract it needs the image `name` (to build the app's 8-bit target),
+    which `_run_one` passes."""
+    if name is None:
+        raise ValueError('app_solver needs the image name')
     t500 = (np.round(testset.frame(name, 500) * 255) / 255).astype(np.float32)
     return [baseline.solve(t500, baseline.BaselineConfig(lines=lines)).path]
 
@@ -183,6 +187,37 @@ def real_curve(img, setup, plan, every=CHECK_EVERY):
             ks.append(m)
             ds.append(obj.dL(rp.reflectance()))
     return np.array(ks), np.array(ds)
+
+
+def real_curve_paths(img, setup, paths, every=CHECK_EVERY):
+    """real_curve for bare paths (any solver's output): prefixes grow all
+    threads in proportion to their length (exact for one thread). Returns
+    (total lines, dL estimate, per-thread counts) arrays."""
+    lp = problem(img, setup)
+    obj = perceptual.Perceptual(lp)
+    rp = occlusion.RealPiece(lp)
+    lens = np.array([len(p) - 1 for p in paths])
+    total = int(lens.sum())
+    ks, ds, cs = [0], [obj.dL(rp.reflectance())], [np.zeros(len(paths), np.int64)]
+    done = np.zeros(len(paths), np.int64)
+    for m in list(range(every, total, every)) + [total]:
+        want = np.minimum(np.round(lens * m / max(total, 1)).astype(np.int64), lens)
+        for k, p in enumerate(paths):
+            if want[k] > done[k]:
+                rp.add_path(k, p[done[k]:want[k] + 1])
+                done[k] = want[k]
+        ks.append(int(done.sum()))
+        ds.append(obj.dL(rp.reflectance()))
+        cs.append(done.copy())
+    return np.array(ks), np.array(ds), np.array(cs)
+
+
+def stop_paths(img, setup, paths, every=CHECK_EVERY):
+    """The shared stopping rule for any solver: the prefix of `paths` where
+    the real piece, seen by the eye model, is best."""
+    ks, ds, cs = real_curve_paths(img, setup, paths, every)
+    c = cs[int(np.argmin(ds))]
+    return [np.asarray(p)[:c[k] + 1] for k, p in enumerate(paths)]
 
 
 def greedy_stop_solver(img, setup, lines):
@@ -250,8 +285,11 @@ def compare(rows, ref=('app', 'greedy', 'greedy_stop')):
            '| method | budget | dL 2 m | dL 1 m | MS-SSIM | chords | solve s | better than greedy (dL) |',
            '|---|---|---|---|---|---|---|---|']
     methods = list(dict.fromkeys([r['method'] for r in rows]))
+    held = sorted({r['image'] for r in rows if r['held_out']})
     for b in sorted({r['budget'] for r in rows}):
         G = {r['image']: r for r in base if r['method'] == 'greedy' and r['budget'] == b}
+        if not G:
+            out.append(f'| (no greedy baseline yet for budget {b}: wins not counted) |||||||')
         for m in [x for x in ref if any(r['method'] == x and r['budget'] == b for r in base)] + methods:
             src = base if m in ref else rows
             R = {r['image']: r for r in src if r['method'] == m and r['budget'] == b}
@@ -259,7 +297,8 @@ def compare(rows, ref=('app', 'greedy', 'greedy_stop')):
             if not ii:
                 continue
             wins = sum(R[i]['dL_2m'] < G[i]['dL_2m'] for i in ii if i in G)
-            out.append(f"| {m} | {b} | {np.mean([R[i]['dL_2m'] for i in ii]):.2f} | "
+            ho = ', '.join(f"{h} {R[h]['dL_2m']:.2f}" for h in held if h in R)
+            out.append(f"| {m}{' (held out: ' + ho + ')' if ho else ''} | {b} | {np.mean([R[i]['dL_2m'] for i in ii]):.2f} | "
                        f"{np.mean([R[i]['dL_1m'] for i in ii]):.2f} | "
                        f"{np.mean([R[i]['ms_ssim_2m'] for i in ii]):.3f} | "
                        f"{np.mean([R[i]['chords'] for i in ii]):.0f} | "
@@ -268,7 +307,10 @@ def compare(rows, ref=('app', 'greedy', 'greedy_stop')):
 
 
 def build_baselines(jobs=2, setups=('classic', 'two-tone')):
-    rows = []
+    """(Re)build baselines for `setups`, keeping other setups' rows."""
+    path = os.path.join(OUT, 'baselines.json')
+    rows = [r for r in (json.load(open(path)) if os.path.exists(path) else [])
+            if r['setup'] not in setups]
     for setup_key in setups:
         meths = [(greedy_solver, 'greedy'), (greedy_stop_solver, 'greedy_stop')]
         if setup_key == 'classic':
