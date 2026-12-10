@@ -20,6 +20,9 @@ LAYOUTS = {
     'rim240+grid40': dict(rim=240, grid=(40.0, 0.9)),
     'rim240+grid30': dict(rim=240, grid=(30.0, 0.9)),
     'rim240+grid25-ml20': dict(rim=240, grid=(25.0, 0.9), min_len=20.0),
+    'rim240+dark60': dict(rim=240, dark=(60, 30.0)),
+    'rim240+dark120': dict(rim=240, dark=(120, 25.0), min_len=30.0),
+    'rim180+dark60': dict(rim=180, dark=(60, 30.0)),
     'rim240+in240': dict(rim=240, rings=((120, 0.8), (72, 0.55), (48, 0.3))),
 }
 TAG = os.environ.get('W1_TAG', '')
@@ -32,6 +35,9 @@ def run(layout, name, tag='classic', heads=HEADS):
     setup = SETUPS['classic']
     img = testset.load(name)
     spec = dict(LAYOUTS[layout])
+    if 'dark' in spec:
+        cnt, sep = spec.pop('dark')
+        spec['extra'] = dark_nails(img, cnt, sep)
     lay = Layout(layout, **spec)
     lp = make_problem(img, setup, lay)
     rows = []

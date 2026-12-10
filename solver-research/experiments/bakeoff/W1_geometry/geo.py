@@ -16,7 +16,7 @@ from sart.geometry import edge_id, ChordCache, angle_factor, scaled_cov, edge_ta
 D_MM = 600.0
 R_MM = 300.0
 HEAD_R = float(os.environ.get("W1_HEAD", 0.75))   # interior nail head radius, mm (default 1.5 mm heads)
-CLEAR = 1.2            # a chord may not pass closer than this to another nail centre, mm
+CLEAR = float(os.environ.get("W1_CLEAR", 1.2))   # a chord may not pass closer than this to another nail centre, mm (0 = ignore)
 
 
 # ── layouts ──────────────────────────────────────────────────────────────
