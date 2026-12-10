@@ -15,7 +15,7 @@ from sart.geometry import edge_id, ChordCache, angle_factor, scaled_cov, edge_ta
 
 D_MM = 600.0
 R_MM = 300.0
-HEAD_R = 0.75          # interior nail head radius, mm (1.5 mm heads)
+HEAD_R = float(os.environ.get("W1_HEAD", 0.75))   # interior nail head radius, mm (default 1.5 mm heads)
 CLEAR = 1.2            # a chord may not pass closer than this to another nail centre, mm
 
 
@@ -76,9 +76,11 @@ def _allowed(ends, xy, n_rim, rim_gap, min_len, clear):
 
 class Layout:
     def __init__(self, name, rim=240, rings=(), grid=None, min_len=40.0, rim_gap=8, size=250,
-                 thread_mm=0.2, clear=CLEAR):
+                 thread_mm=0.2, clear=CLEAR, extra=None):
         self.name = name
         self.xy, self.n_rim = make_layout(rim, rings, grid)
+        if extra is not None and len(extra):
+            self.xy = np.concatenate([self.xy, np.asarray(extra, np.float64)])
         self.n = len(self.xy)
         self.size = size
         self.pitch = D_MM / size
@@ -322,3 +324,29 @@ def score(paths, lay: Layout, setup, name, heads=True, return_lin=False):
     if return_lin:
         out['_lin'] = lin
     return out
+
+
+def dark_nails(img, count, min_sep=30.0, rmax=0.92, sigma_mm=12.0, size=250, mode='dark'):
+    """Image-adaptive interior nail positions (mm): greedily the darkest (smoothed) spots of the
+    target, at least min_sep apart, inside rmax of the radius. mode 'dark' / 'mid' (edges: gradient)."""
+    from scipy import ndimage
+    g = solver._square_grey(img, size)
+    lin = physics.srgb_to_linear(g)
+    pitch = D_MM / size
+    if mode == 'dark':
+        score = 1.0 - ndimage.gaussian_filter(physics.linear_to_lstar(lin), sigma_mm / pitch)
+    else:
+        L = ndimage.gaussian_filter(physics.linear_to_lstar(lin), 2.0)
+        score = ndimage.gaussian_filter(np.hypot(ndimage.sobel(L, 0), ndimage.sobel(L, 1)), sigma_mm / pitch)
+    yy, xx = np.mgrid[0:size, 0:size]
+    X, Y = (xx + 0.5) * pitch, (yy + 0.5) * pitch
+    score = np.where(np.hypot(X - R_MM, Y - R_MM) <= rmax * R_MM, score, -1e9)
+    out = []
+    for _ in range(count):
+        i = int(np.argmax(score))
+        if score.ravel()[i] < -1e8:
+            break
+        y, x = divmod(i, size)
+        out.append((X[y, x], Y[y, x]))
+        score = np.where(np.hypot(X - X[y, x], Y - Y[y, x]) < min_sep, -1e9, score)
+    return np.array(out)

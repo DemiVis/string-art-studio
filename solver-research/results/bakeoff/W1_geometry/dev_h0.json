@@ -1,0 +1,42 @@
+[
+ {
+  "layout": "rim180+in60_h0",
+  "image": "astronaut",
+  "budget": 2000,
+  "solve_s": 9.136776051999732,
+  "dL_1m": 24.339480115577533,
+  "dL_2m": 22.369074940431116,
+  "ms_ssim_2m": 0.5334897126909708,
+  "dL_4m": 19.9489363738137,
+  "lines": 2000,
+  "thread_m": 1038.3534492737522,
+  "nails": 240,
+  "n_inner": 60,
+  "max_wraps": 22,
+  "mean_wraps_rim": 10.838888888888889,
+  "mean_wraps_inner": 0.8333333333333334,
+  "max_wraps_inner": 7,
+  "inner_used": 25,
+  "held_out": false
+ },
+ {
+  "layout": "rim180+in60_h0",
+  "image": "astronaut",
+  "budget": 4000,
+  "solve_s": 9.136776051999732,
+  "dL_1m": 14.687961437113096,
+  "dL_2m": 12.581683018721945,
+  "ms_ssim_2m": 0.5992493958649537,
+  "dL_4m": 10.327247905001443,
+  "lines": 4000,
+  "thread_m": 1808.0991201823592,
+  "nails": 240,
+  "n_inner": 60,
+  "max_wraps": 32,
+  "mean_wraps_rim": 19.616666666666667,
+  "mean_wraps_inner": 7.833333333333333,
+  "max_wraps_inner": 21,
+  "inner_used": 60,
+  "held_out": false
+ }
+]

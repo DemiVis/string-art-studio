@@ -7,6 +7,13 @@ from wscore import *
 from wclg import make_fn
 
 OUTD = os.path.join(OUT, 'W2_widths')
+from dataclasses import replace as _rep
+_B, _W = solver.BLACK_THREAD, solver.WHITE_THREAD
+# extra set-ups: three threads (black thick, black thin, white) etc. for the width experiments
+SETUPS['tt-bbw'] = _rep(SETUPS['two-tone'], threads=(_B, _B, _W), name='tt-bbw')      # 2 blacks under white
+SETUPS['tt-bwb'] = _rep(SETUPS['two-tone'], threads=(_B, _W, _B), name='tt-bwb')
+SETUPS['tt-wbb'] = _rep(SETUPS['two-tone'], threads=(_W, _B, _B), name='tt-wbb')
+SETUPS['tt-bww'] = _rep(SETUPS['two-tone'], threads=(_B, _W, _W), name='tt-bww')
 
 
 def run(cfg, setup_key, budget, name, mode='perc', stop=True, tag=None):

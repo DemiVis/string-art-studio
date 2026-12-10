@@ -10,4 +10,4 @@ S=150
 phys = physics.Physical()
 t=colour_set.frame('astronaut', S)
 lp = layers.LayerProblem(t, th, np.ones(3), size=S, phys=phys)
-t0=time.time(); r=layers.joint_greedy(lp,[300]*4,total=300); print(time.time()-t0, [len(p)-1 for p in r.paths])
+t0=time.time(); r=layers.joint_greedy(lp,[1000]*4,total=1000); print(time.time()-t0, [len(p)-1 for p in r.paths])

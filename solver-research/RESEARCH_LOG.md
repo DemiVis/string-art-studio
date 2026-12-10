@@ -590,3 +590,46 @@ coverage does not change *which* chords the greedy picks in any way that
 matters; the model's errors only decide *when* it should stop, and the
 stopping rule already fixes that. Negative result for this family;
 `greedy_stop` stays the reference.
+
+### Bake-off, first wave: what the families found (`results/bakeoff/*/REPORT.md`)
+
+All on the shared harness; physical dL at 2 m, mean of 11 images; the
+held-out portrait reported separately. Black on white, 0.2 mm, 240 nails:
+
+| method | 1000 | 2000 | 4000 | verdict |
+|---|---|---|---|---|
+| app | 30.09 | 21.62 | 14.41 | |
+| greedy | 29.90 | 21.35 | 13.93 | |
+| greedy + real-piece stop | 29.90 | 21.29 | 13.63 | the stop alone: -0.30 at 4000 |
+| A: perceptual greedy (eye-blurred gain) | 29.84 | 21.19 | 13.54 | small, consistent win; 20-50x slower |
+| B: annealing (descent on the eye-blurred objective) | 30.06 | 21.68 | 14.66 | worse: exploits model errors |
+| C: beam search / lookahead | 29.90 | 21.29 | 13.63 | tie |
+| F: model correction (DEV only) | - | ~tie | ~tie | tie |
+
+Two-tone (black + white on mid grey), same harness:
+
+| method | 1000 | 2000 | 4000 |
+|---|---|---|---|
+| greedy | 19.14 | 14.97 | 11.74 |
+| greedy + stop | 19.14 | 14.97 | 11.73 |
+| E: eye-blurred gain on the real-piece state + stop | **18.95** | **14.60** | **11.18** (11/11 images) |
+
+### X_final: the best solver inside the recommended build (`experiments/bakeoff/X_final.py`)
+
+E10's "standard" build (3000 lines of 0.3 mm thread, 360 nails jittered
++-0.25, set-up chosen per image at 120 px), greedy + real-piece stop vs
+family E's solver:
+
+| | dL 2 m | dL 1 m | dL 4 m | MS-SSIM | thread m | solve s | held-out |
+|---|---|---|---|---|---|---|---|
+| app (240 nails, 0.2 mm, up to 4000 lines) | 14.41 | 16.50 | 12.24 | 0.664 | 1551 | 2 | 13.60 |
+| greedy + stop | 9.70 | 11.49 | 8.30 | 0.754 | 1447 | 56 | 7.57 |
+| **E solver** | **9.02** | 11.15 | 7.20 | 0.749 | 1499 | 112 | **7.20** |
+
+-37 % against the app, better on 11/11; -0.68 dL against the greedy with
+the stop (better on 9/11; cat +0.20 and logo +0.37 worse). The solver gain
+is far larger here than at 0.2 mm thread (-0.09 black on white, -0.56
+two-tone): thicker thread and more overlap are exactly where the solver's
+per-pixel model is weakest and where judging chords on the real piece
+pays. So the solver *is* a lever once its objective is right; search
+strategy is not.
