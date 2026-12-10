@@ -18,14 +18,20 @@ SETUPS['tt-bww'] = _rep(SETUPS['two-tone'], threads=(_B, _W, _W), name='tt-bww')
 
 
 def run(cfg, setup_key, budget, name, mode='perc', stop=True, tag=None):
-    widths = tuple(float(x) for x in cfg.split('_'))
+    # cfg 'w1_w2:sF' = sequential: layer 0 gets round(F*budget) chords first, then layer 1 the rest
+    cfg_w, _, opt = cfg.partition(':')
+    widths = tuple(float(x) for x in cfg_w.split('_'))
+    kw = {}
+    if opt.startswith('s'):
+        n1 = int(round(float(opt[1:]) * budget))
+        kw = dict(seq=True, budgets=[n1, budget - n1])
     setup = SETUPS[setup_key]
     tag = tag or cfg
     f = os.path.join(OUTD, f'{setup_key}_{tag}_{budget}_{name}.json')
     if os.path.exists(f):
         return json.load(open(f))
     img = testset.load(name)
-    fn = make_fn(widths=widths, mode=mode, g_every=4, stop=stop)
+    fn = make_fn(widths=widths, mode=mode, g_every=4, stop=stop, **kw)
     t0 = time.perf_counter()
     paths = [np.asarray(p, np.int64) for p in fn(img, setup, budget)]
     s = time.perf_counter() - t0

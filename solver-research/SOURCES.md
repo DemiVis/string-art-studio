@@ -32,3 +32,13 @@ pinned SHA-256 (the Commons SHA-1 matches too); cropped to the head.
 Wikimedia Commons was blocked for most of the session; once it opened, its
 API rate-limited this environment's shared address (HTTP 429), so only this
 one portrait was fetched.
+
+## Colour study only (`experiments/bakeoff/W3_colour/`)
+
+| Name | Source | Licence |
+|---|---|---|
+| astronaut (colour) | scikit-image `data.astronaut()` (Eileen Collins, NASA), same crop as the grey version | Public domain |
+| cat (colour) | scikit-image `data.chelsea()` (Stefan van der Walt), same crop | CC0 |
+| coffee | scikit-image `data.coffee()` (Rachel Michetti, Pikolo Espresso Bar), crop 0,100,400 | CC0 |
+| chart | procedural hue wheel, swatches, skin and grey ramps | this repo (MIT) |
+

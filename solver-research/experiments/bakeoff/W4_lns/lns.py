@@ -14,6 +14,8 @@ chords picked jointly so the path reconnects), accept iff the real piece's eye-b
 """
 from __future__ import annotations
 import os, sys, math, time
+for _v in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS', 'NUMBA_NUM_THREADS'):
+    os.environ.setdefault(_v, '1')    # BLAS threads make np.dot 10x slower on this loaded machine
 import numpy as np
 import numba as nb
 
