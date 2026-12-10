@@ -1,0 +1,36 @@
+"""usage: NUMBA_NUM_THREADS=1 python run.py CONFIG SETUP BUDGET img1,img2,...
+CONFIG: widths in mm joined by '_', bottom thread first, e.g. 0.2  |  0.45_0.15  |  0.2_0.3 (two-tone: black, white)"""
+import os, sys, json, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import numpy as np
+from wscore import *
+from wclg import make_fn
+
+OUTD = os.path.join(OUT, 'W2_widths')
+
+
+def run(cfg, setup_key, budget, name, mode='perc', stop=True, tag=None):
+    widths = tuple(float(x) for x in cfg.split('_'))
+    setup = SETUPS[setup_key]
+    tag = tag or cfg
+    f = os.path.join(OUTD, f'{setup_key}_{tag}_{budget}_{name}.json')
+    if os.path.exists(f):
+        return json.load(open(f))
+    img = testset.load(name)
+    fn = make_fn(widths=widths, mode=mode, g_every=4, stop=stop)
+    t0 = time.perf_counter()
+    paths = [np.asarray(p, np.int64) for p in fn(img, setup, budget)]
+    s = time.perf_counter() - t0
+    sc, _ = score_w(paths, setup, widths, name)
+    row = dict(cfg=tag, widths=widths, setup=setup_key, budget=budget, image=name, solve_s=s, **sc)
+    np.savez_compressed(f.replace('.json', '.npz'), *[np.asarray(p, np.int16) for p in paths])
+    json.dump(row, open(f, 'w'))
+    print(f"{setup_key} {tag:14s} {budget:5d} {name:10s} dL2m {row['dL_2m']:6.2f} dL1m {row['dL_1m']:6.2f} ms {row['ms_ssim_2m']:.3f} "
+          f"lines {row['lines_layers']} {row['thread_m']:.0f}m {s:.0f}s", flush=True)
+    return row
+
+if __name__ == '__main__':
+    cfg, sk, b, imgs = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4].split(',')
+    os.makedirs(OUTD, exist_ok=True)
+    for n in imgs:
+        run(cfg, sk, b, n)
