@@ -1,0 +1,42 @@
+[
+ {
+  "method": "E_perc4",
+  "image": "bust",
+  "held_out": false,
+  "setup": "two-tone",
+  "budget": 2000,
+  "chords": 2000,
+  "solve_s": 40.609392684999875,
+  "lines_per_layer": [
+   1158,
+   842
+  ],
+  "dL_1m": 14.040497030179129,
+  "dL_2m": 12.744667414589678,
+  "ms_ssim_2m": 0.7011276639707317,
+  "dL_4m": 11.265679081957254,
+  "lines": 2000,
+  "thread_m": 926.4607061320506,
+  "max_wraps": 24
+ },
+ {
+  "method": "E_perc4",
+  "image": "cameraman",
+  "held_out": false,
+  "setup": "two-tone",
+  "budget": 2000,
+  "chords": 2000,
+  "solve_s": 41.221836001000156,
+  "lines_per_layer": [
+   1338,
+   662
+  ],
+  "dL_1m": 15.034368739943675,
+  "dL_2m": 13.579506766814402,
+  "ms_ssim_2m": 0.6275411334194094,
+  "dL_4m": 11.9042312080965,
+  "lines": 2000,
+  "thread_m": 994.6028888908743,
+  "max_wraps": 28
+ }
+]

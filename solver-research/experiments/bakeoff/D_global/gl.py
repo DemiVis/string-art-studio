@@ -272,3 +272,26 @@ def set_delta(G, xi, path):
     """Model-to-real correction at an integer solution."""
     R, _ = G.reflect(G.density(xi))
     G.delta = real_R(G, path) - R
+
+
+def omp(G, B, batch=100, inner=25, mix=(1, 0), verbose=False):
+    """Orthogonal matching pursuit with box constraints: add the `batch`
+    chords whose gradient (correlation of the residual with the chord) is most
+    negative, re-fit all active weights in [0, 1] jointly, repeat until the
+    total weight is B; a final top-k rounds the fractional part."""
+    x = np.zeros(G.E)
+    while x.sum() < B - 1e-6:
+        m = int(min(batch, np.ceil(B - x.sum())))
+        D = G.density(x)
+        _, gD = G.err_grad(D, mix)
+        g = backward(gD, G.off, G.idx, G.beta)
+        cand = np.where((x < 1e-9) & G.allowed, g, np.inf)
+        new = np.argsort(cand)[:m]
+        x[new] = 0.5
+        free = ((x > 0) & (x < 1)).astype(np.float64)
+        free[new] = 1
+        tot = min(B, x.sum())
+        x = relax_x(G, tot, iters=inner, mix=mix, x0=x, free=free)
+        if verbose:
+            print(f'   omp sum {x.sum():.0f} frac {((x > .02) & (x < .98)).sum()}', flush=True)
+    return x

@@ -198,12 +198,13 @@ def beam_path(lp, lines, B=8, m=4, rank=None, rank_every=0):
     hsh = np.zeros(B, np.uint64)
     zob = np.random.default_rng(1).integers(1, 2 ** 63, size=E_, dtype=np.uint64)
     nb_ = 1
+    active = [0]
     G = np.empty(n); Ec = np.empty(n, np.int64); Jc = np.empty(n, np.int64)
     og = np.empty(m); oj = np.empty(m, np.int64)
     placed = 0
     while placed < lines:
         cand = []   # (cum, parent, j, g)
-        for b in range(nb_):
+        for b in active:
             k = _topm(at[b], n, lp.min_gap, used[b], lp.off, lp.idx, lp.cov, Ts[b], Rcs[b], rcs[b],
                       lp.threads, lp.board, lp.f_target, lp.w, lut, m, G, Ec, Jc, og, oj)
             for i in range(k):
@@ -248,6 +249,7 @@ def beam_path(lp, lines, B=8, m=4, rank=None, rank_every=0):
             hsh[s] = pre_h[b] ^ zob[edge_id(pre_at[b], j, n)]
             at[s] = j
         nb_ = len(plan)
+        active = [p_[0] for p_ in plan]
         placed += 1
         if rank_every and placed % rank_every == 0 and nb_ > Bw:
             slots = [s for s, _, _ in plan]
@@ -261,7 +263,8 @@ def beam_path(lp, lines, B=8, m=4, rank=None, rank_every=0):
             for dst, t in enumerate(tmp):
                 Ts[dst], Rcs[dst], rcs[dst], used[dst], paths[dst], at[dst], cum[dst], hsh[dst] = t
             nb_ = Bw
-    bi = int(np.argmax(cum[:nb_])) if not rank_every else int(np.argmin([obj.dL(Rcs[b]) for b in range(nb_)]))
+            active = list(range(Bw))
+    bi = max(active, key=lambda b: cum[b]) if not rank_every else min(active, key=lambda b: obj.dL(Rcs[b]))
     return paths[bi, :placed + 1].astype(np.int64)
 
 

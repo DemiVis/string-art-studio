@@ -245,8 +245,12 @@ def sa_run(P, plen, budget, nprop, temp, lam, probs, off, idx, cov, T, dRk, S, c
 class Annealer:
     """Holds the problem, objective state and the path for one image."""
 
-    def __init__(self, img, setup, budget, use_real=True, lam=0.0, wmax=60, seed=1):
+    def __init__(self, img, setup, budget, use_real=True, lam=0.0, wmax=60, seed=1, calibrated=True, blur=True):
+        self.blur = blur
         self.lp = lp = problem(img, setup)
+        if calibrated:
+            import calib
+            lp.cov = calib.real_cov(lp)
         self.setup = setup
         self.S = lp.size
         self.P_obj = perceptual.Perceptual(lp)
@@ -265,6 +269,9 @@ class Annealer:
         self.core = np.ascontiguousarray(k[c - 1:c + 2, c - 1:c + 2])
         S2 = self.S * self.S
         self.tv = self.P_obj.t_view.copy()
+        if not blur:      # the solver's own per-pixel objective
+            self.core = np.zeros((3, 3)); self.core[1, 1] = 1.0
+            self.tv = lp.f_target[:, 0].copy()
         self.mk = self.P_obj.mask.astype(np.float64)
         self.stamp = np.zeros(S2, np.int32)
         self.stamp2 = np.zeros(S2, np.int32)
@@ -296,6 +303,9 @@ class Annealer:
             T[lp.idx[sl]] *= 1.0 - lp.cov[sl]
         return T
 
+    def _blur(self, R):
+        return self.P_obj._blur(R, self.board) if self.blur else R.copy()
+
     def sync(self, real=True):
         """Rebuild T, delta (real - model) and B from the current path."""
         self.T = self._T()
@@ -306,13 +316,13 @@ class Annealer:
             Rr = self.rp.reflectance()
             self.delta = Rr - Rm
         R = Rm + self.delta
-        self.B = self.P_obj._blur(R, self.board)
+        self.B = self._blur(R)
         self.Rs = self.lut_view(self.B) - self.tv
 
     def refresh_tail(self):
         """Exact blur of the current state (keeps the core exact, refreshes the tail)."""
         R = self.th + self.dRk * self.T + self.delta
-        self.B = self.P_obj._blur(R, self.board)
+        self.B = self._blur(R)
         self.Rs = self.lut_view(self.B) - self.tv
 
     def lut_view(self, B):
@@ -332,12 +342,12 @@ class Annealer:
         return acc, sdE
 
 
-def anneal(img, setup, budget, secs, start_path, T0, T1, lam=0.0, use_real=True,
+def anneal(img, setup, budget, secs, start_path, T0, T1, lam=0.0, use_real=False, calibrated=True, blur=True,
            resync_s=6.0, chunk=30000, probs=(0.45, 0.10, 0.10, 0.35), seed=1, log=None,
            wmax=60):
     """Geometric cooling T0 -> T1 over `secs` seconds of wall time. Returns
     (path, Annealer)."""
-    A = Annealer(img, setup, budget, use_real=use_real, lam=lam, wmax=wmax, seed=seed)
+    A = Annealer(img, setup, budget, use_real=use_real, lam=lam, wmax=wmax, seed=seed, calibrated=calibrated, blur=blur)
     A.set_path(np.asarray(start_path))
     A.sync()
     t0 = time.perf_counter()

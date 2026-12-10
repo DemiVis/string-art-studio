@@ -56,3 +56,12 @@ def d_corr(img, setup, lines, rounds=3, iters=100):
         if d < bd:
             best, bd = path, d
     return [best]
+
+
+def d_omp(img, setup, lines):
+    """Box-constrained OMP on the perceptual objective, top-k rounding."""
+    from gl import omp
+    G = Glob(img, setup)
+    B = lines - 10
+    x = omp(G, B)
+    return [route_chords(G, round_topk(G, x, B), lines)]

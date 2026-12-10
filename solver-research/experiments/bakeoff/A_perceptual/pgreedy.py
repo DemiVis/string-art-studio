@@ -162,3 +162,10 @@ def solve_pg(img, setup, lines, curv=1.0, refresh=1, anchor=50, use_real=True, s
     if return_info:
         return out, dict(ks=ks, ds=ds, cut=cut, c1=c1, solve_s=time.perf_counter() - t0)
     return out
+
+
+def pgreedy_stop(img, setup, lines):
+    """Best method: perceptual greedy (eye-blurred error, first order + Gauss-Newton
+    curvature, gradient refreshed every 3 chords), then the shared real-piece stop rule."""
+    paths = solve_pg(img, setup, lines, curv=1.0, refresh=3, use_real=False, stop=False, anchor=100)
+    return common.stop_paths(img, setup, paths)

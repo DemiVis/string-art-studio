@@ -43,7 +43,7 @@ def read_back(T, threads, board, m, S, qs, k, Tw, Rc):
 
 
 @nb.njit(cache=True)
-def gain_perc(e, k, off, idx, cov, Tw, threads, board, g, s, h, mode, Rc, rc, ft, w, lut):
+def gain_perc(e, k, off, idx, cov, Tw, threads, board, g, s, h, mode, lam, Rc, rc, ft, w, lut):
     out = 0.0
     for p in range(off[e], off[e + 1]):
         q = idx[p]
@@ -54,12 +54,13 @@ def gain_perc(e, k, off, idx, cov, Tw, threads, board, g, s, h, mode, Rc, rc, ft
             d1 = _lut(lut, Rc[q] + dR) - ft[q, 0]
             out += w[q] * (rc[q] * rc[q] - d1 * d1)
         else:
-            out -= g[q] * dR + h * s[q] * dR * dR
+            c = -(g[q] * dR + h * s[q] * dR * dR)
+            out += c if c > 0 else lam * c
     return out
 
 
 @nb.njit(cache=True)
-def best_move(k, at, n, min_gap, used_k, off, idx, cov, Tw, threads, board, g, s, h, mode, Rc, rc,
+def best_move(k, at, n, min_gap, used_k, off, idx, cov, Tw, threads, board, g, s, h, mode, lam, Rc, rc,
               ft, w, lut):
     best = 0.0
     bj = -1
@@ -69,7 +70,7 @@ def best_move(k, at, n, min_gap, used_k, off, idx, cov, Tw, threads, board, g, s
         e = edge_id(at, j, n)
         if used_k[e]:
             continue
-        gn = gain_perc(e, k, off, idx, cov, Tw, threads, board, g, s, h, mode, Rc, rc, ft, w, lut)
+        gn = gain_perc(e, k, off, idx, cov, Tw, threads, board, g, s, h, mode, lam, Rc, rc, ft, w, lut)
         if gn > best:
             best = gn
             bj = j
@@ -77,13 +78,13 @@ def best_move(k, at, n, min_gap, used_k, off, idx, cov, Tw, threads, board, g, s
 
 
 @nb.njit(cache=True)
-def best_edge(k, ends, allowed, off, idx, cov, Tw, threads, board, g, s, h, mode, Rc, rc, ft, w, lut):
+def best_edge(k, ends, allowed, off, idx, cov, Tw, threads, board, g, s, h, mode, lam, Rc, rc, ft, w, lut):
     best = -1e300
     be = 0
     for e in range(ends.shape[0]):
         if not allowed[e]:
             continue
-        gn = gain_perc(e, k, off, idx, cov, Tw, threads, board, g, s, h, mode, Rc, rc, ft, w, lut)
+        gn = gain_perc(e, k, off, idx, cov, Tw, threads, board, g, s, h, mode, lam, Rc, rc, ft, w, lut)
         if gn > best:
             best = gn
             be = e
@@ -143,23 +144,30 @@ class State:
 
 
 def solve(img, setup, lines, mode='perc', h_scale=1.0, sync=100, stop=False, verbose=False,
-          g_every=1, budgets=None, seq=False):
+          g_every=1, budgets=None, seq=False, lam=1.0, fixed=None, dist=2000.0):
     """Closed-loop joint greedy. mode 'pix' or 'perc'. Returns (paths, order, curve)."""
     lp = problem(img, setup)
-    obj = perceptual.Perceptual(lp)
+    obj = perceptual.Perceptual(lp, distance_mm=dist)
     st = State(lp, obj)
     K = lp.K
     mode_i = 0 if mode == 'pix' else 1
     n = lp.nails
     ends = lp.cache.ends.astype(np.int64)
     used = np.zeros((K, lp.E), np.uint8)
+    fixed = fixed or {}
+    for kk, pth in fixed.items():
+        st.rp.add_path(kk, np.asarray(pth))
+    if fixed:
+        st.resync()
     g, s = st.percept() if mode_i else (np.zeros(1), np.zeros(1))
     h = st.h * h_scale
-    args = lambda: (lp.off, lp.idx, lp.cov, st.Tw, lp.threads, lp.board, g, s, h, mode_i, st.Rc, st.rc,
+    args = lambda: (lp.off, lp.idx, lp.cov, st.Tw, lp.threads, lp.board, g, s, h, mode_i, lam, st.Rc, st.rc,
                     lp.f_target, lp.w, st.lut)
     # free start nails: first nail of each thread's best chord on the bare board
     at = np.zeros(K, np.int64)
     for k in range(K):
+        if k in fixed:
+            continue
         e = best_edge(k, ends, lp.allowed, *args())
         at[k] = ends[e, 0]
     paths = [[int(a)] for a in at]
@@ -169,7 +177,7 @@ def solve(img, setup, lines, mode='perc', h_scale=1.0, sync=100, stop=False, ver
     for step in range(1, lines + 1):
         bk, bj, bg = -1, -1, 0.0
         for k in range(K):
-            if budgets is not None and len(paths[k]) - 1 >= budgets[k]:
+            if k in fixed or (budgets is not None and len(paths[k]) - 1 >= budgets[k]):
                 continue
             if seq and any(not done_seq[kk] and len(paths[kk]) - 1 < budgets[kk] for kk in range(k)):
                 continue
