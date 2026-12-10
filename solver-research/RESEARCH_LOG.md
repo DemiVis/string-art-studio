@@ -653,3 +653,43 @@ Verdict of the first wave: the only solver lever is the objective (judge
 chords by what the eye sees on the real piece, stop where the real piece
 is best). Search strategy (beam, lookahead, annealing, global
 formulations, model correction) gives nothing, or makes things worse.
+
+## 2026-12-10 (later): second wave -- materials and search beyond the first families
+
+The first wave settled the solver objective. The second wave asks which
+other levers remain: colour, nail layout, mixed thread widths, and a
+search family the first wave did not build (ruin-and-recreate).
+
+### W3: colour thread (`results/bakeoff/W3_colour/REPORT.md`)
+
+- The joint physical solve on a mid-grey board with white, black and 3-4
+  hue threads gives colour error dE 20.6 at 4000 lines (4 images),
+  against 32.3 for the best variant of the app's colour mode (-36 %).
+- The app's 3-channel mode was ported and matches the real worker under
+  Node.
+- Colour costs lightness: dL is 13-15 with colour palettes, against 8.3
+  for grey two-tone.
+- Verdict: colour is a real option for colour fidelity, not a
+  replacement for grey two-tone.
+
+### W1: interior nails (`results/bakeoff/W1_geometry/REPORT.md`)
+
+- Black on white: rim 240 + two rings (108 nails) takes the 11-image mean
+  from 13.63 to 12.55 at 4000 lines. Logo, horse and flat carry this; cat,
+  coins and the held-out portrait get worse.
+- The cause is blocked chords: each interior nail rules out about 100 rim
+  chords under a 1.2 mm clearance. Ignoring clearance (not buildable)
+  gains 0.8-1.8 on the dev images; nail heads cost nothing measurable.
+- Choosing the layout per image from the solver's own predicted dL is
+  free and matches the oracle (12.34).
+- Two-tone: a consistent gain. With the best solver, 11.18 -> 10.51 (9/11
+  better, the other two flat), MS-SSIM 0.709 -> 0.736, 14 % less thread.
+  The held-out portrait goes 11.44 -> 8.30, the biggest single improvement
+  on it in the bake-off.
+- New artefact: zig-zags between neighbouring ring nails read as scalloped
+  teeth at 1 m. A minimum chord length would probably remove them; not
+  tried.
+- Cost: +45 % holes, drilled to well under 1 mm, and about 9 wraps per
+  interior nail.
+- Verdict: an option for two-tone at higher build effort, not the
+  default.
