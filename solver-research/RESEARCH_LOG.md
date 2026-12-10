@@ -727,3 +727,26 @@ or interior nails (W1 removed most of them), not a ban on the order.
 Means over the 11 images: dL 9.02 -> 10.73, dL at 1 m 11.15 -> 12.90,
 MS-SSIM 0.749 -> 0.713 (`results/x_order/rows.json`); only flat improves
 (3.48 -> 3.34).
+
+### W4: ruin-and-recreate and local search on the real piece (`results/bakeoff/W4_lns/REPORT.md`)
+
+- The search starts from the eye engine's result and accepts a move only
+  if the real rendered piece improves through the eye. The real piece is
+  kept as a product of chord factors plus a count of opaque chords, so
+  chords can be removed exactly.
+- Segment ruin-and-recreate (8-300 chords regrown greedily) found nothing.
+- Replacing a single nail, verified on the real piece, gave a small gain
+  on every image, for 100 s more per solve:
+
+  | set-up | lines | eye engine | + search |
+  |---|---|---|---|
+  | two-tone | 2000 | 14.60 | 14.55 |
+  | two-tone | 4000 | 11.18 | 11.12 |
+  | classic | 2000 | 21.17 | 21.10 |
+
+  Up to -0.15 with 4-5 min on the best images; invisible by eye.
+- Real-render acceptance removes annealing's winner's curse: estimated
+  and physical gains match.
+- Verdict: the only search that helped, and only when judged on the real
+  piece. A "slower for slightly better" option.
+

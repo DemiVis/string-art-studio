@@ -256,15 +256,44 @@ streaks of white-on-top two-tone. MS-SSIM is flat.
 
 ![Two-tone: greedy against the eye engine](results/report/fig_twotone.jpg)
 
-## 1.11 Ruin-and-recreate (W4)
+## 1.11 Ruin-and-recreate and local search on the real piece (W4)
 
-*(to be filled when the study reports)*
+**Approach.** Start from the eye engine's result and keep searching, but
+accept a change only if the *real rendered piece* gets better through the
+eye. Accepting changes this way avoids annealing's winner's curse. Two
+neighbourhoods were tried:
+- classic ruin-and-recreate: rip out 8-300 consecutive chords and regrow
+  them greedily;
+- replacing a single nail: its two chords are swapped for the best of a
+  few candidates.
+
+The real piece is kept in a form where an opaque chord can be removed
+exactly.
+
+**Result: a small, consistent gain, and only from the smallest move.**
+Segment ruin-and-recreate found nothing: regrowing with the same greedy
+rebuilds nearly the same stretch. Nail replacement, verified on the real
+piece, improved every image, but only a little:
+
+| set-up | lines | eye engine | + 100 s of search | better |
+|---|---|---|---|---|
+| two-tone | 2000 | 14.60 | 14.55 | 11/11 |
+| two-tone | 4000 | 11.18 | 11.12 | 11/11 |
+| black on white | 2000 | 21.17 | 21.10 | 11/11 |
+
+With 4-5 minutes the gain reaches up to -0.15 on the best images. The
+pieces are indistinguishable by eye. This is the only search in the
+whole study that helped, and it helped only because it was judged on
+the real piece.
 
 ## What the solver results mean
 
 The greedy's search is not the bottleneck. It sits on a broad plateau
 where many chords are nearly equal, so beam search, lookahead and global
-formulations find nothing. What limits likeness is the gap between what
+formulations find nothing. Searching further, with every move checked on
+the real piece, finds a little (W4), as does refreshing the eye
+gradient after every chord instead of every fourth (-0.15 dL, Part 3).
+Both are "slower for slightly better" settings. What limits likeness is the gap between what
 the solver scores and what the eye sees on the real piece. Searching the
 model harder widens that gap (annealing). Scoring the real piece through
 the eye closes it (the eye engine). Further solver gains are most likely
@@ -448,7 +477,8 @@ is the predictor.
 | interior nails (two-tone only) | a further -0.67 | +45 % holes, drilled to < 1 mm; ~9 wraps per inner nail | scalloped teeth at 1 m |
 | thicker black than white in two-tone (0.45 / 0.3 mm) | a further -0.2 | two spools of different widths | small, within noise on the held-out portrait |
 | colour thread | dE -36 % against the app's colour mode | 4-5 spools; ~3× solve time | worse lightness than grey two-tone |
-| more search (beam, annealing, global) | 0 or worse | 10-50× solve time | optimises model errors |
+| more search on the model (beam, annealing, global) | 0 or worse | 10-50× solve time | optimises model errors |
+| local search verified on the real piece (W4) | a further -0.05 to -0.07 | +100 s per solve | none seen; invisible by eye |
 
 ## The right direction
 

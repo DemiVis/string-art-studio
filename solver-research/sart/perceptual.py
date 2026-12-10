@@ -23,7 +23,9 @@ from __future__ import annotations
 
 import math
 
+import numba as nb
 import numpy as np
+import scipy.fft as sfft
 
 from . import physics
 
@@ -32,6 +34,30 @@ def _lstar_deriv(y):
     """d(L*/100)/dY for linear Y (matches physics.linear_to_lstar)."""
     y = np.maximum(np.asarray(y, np.float64), 1e-12)
     return np.where(y > 216 / 24389, (1.16 / 3.0) * np.cbrt(y) ** -2, (24389 / 27) / 100.0)
+
+
+@nb.njit(cache=True)
+def _grad_inputs(B, t_view, w, a, s):
+    """For blurred reflectance B: a = w e L*'(B) and s = w L*'(B)^2, with
+    e = L*(B) - t_view (as `physics.linear_to_lstar` and `_lstar_deriv`).
+    Returns sum(w e^2)."""
+    tot = 0.0
+    k = 24389.0 / 27.0 / 100.0
+    for q in range(B.shape[0]):
+        y = B[q]
+        if y > 216.0 / 24389.0:
+            c = np.cbrt(y)
+            L = 1.16 * c - 0.16
+            d = (1.16 / 3.0) / (c * c)
+        else:
+            L = k * (y if y > 0.0 else 0.0)
+            d = k
+        e = L - t_view[q]
+        we = w[q] * e
+        tot += we * e
+        a[q] = we * d
+        s[q] = w[q] * d * d
+    return tot
 
 
 class Perceptual:
@@ -74,6 +100,19 @@ class Perceptual:
         self.t_view = physics.linear_to_lstar(self._blur(physics.srgb_to_linear(t).ravel(),
                                                          self.board))
 
+    def _blur32(self, x, pad):
+        """`_blur` in float32 with scipy's FFT: ~3x faster, relative error
+        ~1e-7 (for the solver's gradient, refreshed every chord)."""
+        S, N, o = self.S, self.N, self.o
+        if not hasattr(self, '_buf32'):
+            self._buf32 = np.empty((N, N), np.float32)
+            self._mtf32 = self.mtf.astype(np.float32)
+        buf = self._buf32
+        buf.fill(pad)
+        buf[o:o + S, o:o + S] = np.asarray(x).reshape(S, S)
+        out = sfft.irfft2(sfft.rfft2(buf) * self._mtf32, s=(N, N))[o:o + S, o:o + S]
+        return out.ravel().astype(np.float64)
+
     def _blur(self, x, pad):
         """Eye blur of an (S*S,) image, padded outside with `pad`."""
         S, N, o = self.S, self.N, self.o
@@ -112,11 +151,17 @@ class Perceptual:
         the blur is the blur of the zero-padded field."""
         return self.terms(R)[1]
 
-    def terms(self, R):
-        """(error, gradient, curvature weights) at R. A change dR changes
+    def terms(self, R, fast: bool = False):
+        """(error, gradient, curvature weights) at R. fast: float32 FFTs and
+        one fused pass (`_blur32`, `_grad_inputs`); same values to ~1e-6. A change dR changes
         the error by about sum(g * dR) + h * sum(s * dR^2), where
         s = w * L*'(B)^2 and h the blur's self-overlap (`line_overlap`):
         the first-order term plus the diagonal of the second-order one."""
+        if fast:
+            B = self._blur32(R, self.board)
+            a, s = np.empty_like(B), np.empty_like(B)
+            v = _grad_inputs(B, self.t_view, self.w, a, s)
+            return v, 2.0 * self._blur32(a, 0.0), s
         B = self._blur(R, self.board)
         d = _lstar_deriv(B)
         r = physics.linear_to_lstar(B) - self.t_view

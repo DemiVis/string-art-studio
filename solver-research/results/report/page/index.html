@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>String-art solver research</title>
+<meta name="claude:search" content="A research report on how to solve string art: every solver algorithm and material change that was tried, with simulated pictures of the finished pieces and their measured likeness. Reads like an exhibition catalogue on a grey board, with bar charts of perceived error and side-by-side thread portraits. Also called a string-art algorithm comparison or thread-art solver benchmark.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;600&display=swap">
+<style>
+/* VOICE work: a research report for the person deciding what to build; graphics-desk discipline
+   IDEA an exhibition catalogue of string-art pieces: the pieces hang on a mid-grey board band, each with a wall label
+   PICTURE the held-out portrait as photo, the app today and the recommended piece, large on the grey band, then the error ladder
+   COLOUR white ground, ink #15130f, board grey #8d8c88 band, ultramarine #1d2bd8 for the eye engine, rust #b4441c only for worse
+   TYPE Spectral 600 display + Inter text
+   LAYOUT laptop: title and finding over the grey band of three pieces, key figures, ladder chart; phone: title, pieces three across, figures, chart */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111215);--ink:light-dark(#15130f,#ecebe7);--mute:light-dark(#5d5a54,#a9a7a1);--rule:light-dark(#dedcd6,#2f3036);--board:light-dark(#8d8c88,#4a4a48);--onboard:light-dark(#ffffff,#f2f1ed);--acc:light-dark(#1d2bd8,#8f99ff);--bad:light-dark(#b4441c,#f08a5d);--tie:light-dark(#9a978f,#76746e);--panel:light-dark(#f4f3ef,#1a1b1f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.58 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:600;letter-spacing:-.015em;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px);max-width:22ch}
+h2{font-size:clamp(26px,3vw,36px);margin-bottom:14px}
+h3{font-size:22px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:70ch}
+.lede{font-size:18px;max-width:64ch;margin-top:16px}
+.board{background:var(--board);color:var(--onboard)}
+.pieces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2vw,28px)}
+.piece img{width:100%;display:block;border-radius:50%;box-shadow:0 10px 24px rgba(0,0,0,.28)}
+.label{margin-top:12px;font-size:14px;line-height:1.35}
+.label b{display:block;font-size:15px}
+.head{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:end}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 18px}
+.figs>div{border-top:2px solid var(--ink);padding-top:8px}
+.big{font-family:Spectral,Georgia,serif;font-size:clamp(28px,3vw,38px);font-weight:600;line-height:1;white-space:nowrap}
+.small{font-size:14px;color:var(--mute)}
+.nav{display:flex;gap:18px;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:1px solid var(--rule);font-size:14px;white-space:nowrap;background:var(--bg)}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+.nav a{color:var(--ink);text-decoration:none;flex:none}.nav a:hover{color:var(--acc)}
+.ladder{margin-top:10px}
+.row{display:grid;grid-template-columns:minmax(0,19em) minmax(0,1fr) 4.2em;gap:12px;align-items:center;padding:5px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.bar{height:14px;background:var(--tie);border-radius:0 4px 4px 0}
+.row.win .bar{background:var(--acc)}.row.win{font-weight:600}.row.sep{border-top:2px solid var(--ink);margin-top:10px}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dot{display:grid;grid-template-columns:minmax(0,17em) minmax(0,1fr) 5em;gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.track{position:relative;height:18px}
+.track::before{content:"";position:absolute;left:var(--z);top:-4px;bottom:-4px;border-left:1.5px solid var(--ink)}
+.track i{position:absolute;top:3px;height:12px;border-radius:3px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+.appr{padding:22px 0;border-top:1px solid var(--rule);display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:24px}
+.appr .verdict{font-size:14px;margin-top:6px;color:var(--mute)}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:999px;border:1.5px solid currentColor}
+.tag.win{color:var(--acc)}.tag.tie{color:var(--tie)}.tag.bad{color:var(--bad)}
+figure{margin:18px 0 0}
+figure img{max-width:100%;display:block;border:1px solid var(--rule)}
+figcaption{font-size:14px;color:var(--mute);margin-top:6px;max-width:80ch}
+.scroll{overflow-x:auto}
+.strip{display:grid;grid-template-columns:repeat(9,minmax(120px,1fr));gap:8px;min-width:1100px}
+.strip figure{margin:0}.strip img{border:0;border-radius:50%;width:100%}
+.strip figcaption{margin-top:4px;font-size:13px;color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;border-bottom:2px solid var(--ink)}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:14px}
+.steps div{padding:14px 16px;border-left:3px solid var(--acc);background:var(--panel)}
+.steps div+div{border-left-color:color-mix(in srgb,var(--acc) 55%,var(--bg))}
+.steps b{display:block;font-family:Spectral,Georgia,serif;font-size:19px;margin-bottom:4px}
+code{font-size:14px;overflow-wrap:anywhere}
+pre{background:var(--panel);padding:14px;font-size:13px;overflow-x:auto}
+a{color:var(--acc)}
+@media(max-width:760px){.head{grid-template-columns:minmax(0,1fr)}.appr,.cols{grid-template-columns:minmax(0,1fr);gap:10px}.steps{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr) 4em;}.row .bar{grid-column:1/-1;order:3}.dot{grid-template-columns:minmax(0,1fr) 4.5em}.dot .track{grid-column:1/-1;order:3}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);font-weight:600;text-align:left}.label{font-size:12px}.label b{font-size:13px}}
+</style>
+</head>
+<body>
+<header class="band">
+<div class="wrap head">
+<div>
+<h1>Score what the eye sees on the real piece, then fix the materials: 37&nbsp;% closer to the photo</h1>
+<p class="lede">Every search algorithm run on the solver's model, from beam search to integer programming, either tied the plain greedy or made the finished piece worse. The solver change that won keeps the greedy and changes what it scores. Toned boards, the right thread width and jittered nails did the rest.</p>
+</div>
+<div class="figs">
+<div><div class="big">14.41 → 9.02</div><div class="small">mean perceived error dL over 11 test images, app vs recommended</div></div>
+<div><div class="big">11 / 11</div><div class="small">test images better than the app, at the app's stringing time</div></div>
+<div><div class="big">−47&nbsp;%</div><div class="small">error on the held-out portrait (13.60 → 7.20)</div></div>
+<div><div class="big" id="zero">0 of 7</div><div class="small">searches on the solver's own model that beat the plain greedy on the physical piece</div></div>
+</div>
+</div>
+</header>
+<section class="band board" aria-label="The held-out portrait">
+<div class="wrap">
+<div class="pieces">
+<div class="piece"><img src="img/photo_lincoln.jpg" alt="Photo of the held-out portrait, seen at 2 m"><div class="label"><b>The photo</b>held-out portrait, as seen at 2 m</div></div>
+<div class="piece"><img src="img/app_lincoln.jpg" alt="The app's string-art piece of the portrait"><div class="label"><b>The app today, dL 13.60</b>black on white, 240 nails, 4000 lines</div></div>
+<div class="piece"><img src="img/rec_E_lincoln.jpg" alt="The recommended piece of the portrait"><div class="label"><b>Recommended, dL 7.20</b>white under black on grey, 360 nails, 3000 lines, eye engine</div></div>
+</div>
+</div>
+</section>
+<nav class="nav" aria-label="Sections"><a href="#answer">The answer</a><a href="#ladder">Step by step</a><a href="#solver">Solver approaches</a><a href="#piece">Materials and geometry</a><a href="#together">How it comes together</a><a href="#tradeoffs">Trade-offs</a><a href="#direction">Direction</a><a href="#build">Implementation</a></nav>
+<main>
+<section class="band" id="answer">
+<div class="wrap cols">
+<div>
+<h2>The answer</h2>
+<p><b>Better likeness comes from optimising what the eye sees on the real piece, not from searching harder.</b> Beam search, lookahead, simulated annealing, global relaxations, integer programming, model correction and ruin-and-recreate were all built on one shared harness. Every search on the solver's own model either tied the greedy or made the physical piece worse. Optimising the model harder makes the real piece drift from it: a winner's curse on the model's errors. Only a local search that checks every move on the real piece found anything, and only a little.</p>
+<p>The winner, the <b>eye engine</b>, keeps the greedy search. It judges each chord by how much it lowers the eye-blurred lightness error of the real piece: opaque thread of the true width, drawn at 0.1 mm. It stops where the real piece looked best.</p>
+</div>
+<div>
+<h2>How it was measured</h2>
+<p>Every result is a list of nail sequences, scored by simulating the finished piece. Thread is opaque at its real width, light is mixed in linear light, and the piece is seen through a standard eye model at 2 m (also 1 m and 4 m). <b>dL</b> is the RMSE of perceived CIE L* against the photo seen the same way; lower is better.</p>
+<p>The test set is 11 images: portraits, animals, a silhouette, a logo, fine detail and flat tones. One public-domain portrait was held out until the end. The baseline is the app's worker, ported nail for nail; it matches the real worker on 55 of 55 runs.</p>
+</div>
+</div>
+</section>
+<section class="band" id="ladder" style="padding-top:0">
+<div class="wrap">
+<h2>Mean dL at 2 m over 11 images, one change at a time</h2>
+<p class="small">Lower is better. Rows above the heavy line use the app's board (240 nails, 0.2 mm thread, up to 4000 lines). The standard build uses 360 jittered nails and 3000 lines of 0.3 mm thread: the same stringing time.</p>
+<div class="ladder" id="ladderRows"></div>
+</div>
+</section>
+<section class="band" id="solver" style="background:var(--panel)">
+<div class="wrap">
+<h2>Part 1. The solver: how chords are chosen</h2>
+<p>Every solver makes one continuous path per thread through rim nails. They differ in what each chord is scored by, and in how the sequence is searched.</p>
+<h3 style="margin-top:22px">Change in dL against the greedy with the real-piece stop</h3>
+<p class="small">Black on white, 4000 lines, mean over 11 images; the last three rows are on two-tone and the standard build. Left of the line is better.</p>
+<div id="dots"></div>
+</div>
+</section>
+<section class="band">
+<div class="wrap" id="solverList"></div>
+<div class="wrap">
+<figure>
+<div class="scroll"><div class="strip" id="strip"></div></div>
+<figcaption>The same cat, black on white, 4000 lines, through every solver family. The search families are hard to tell apart; the visible step is from the app to any physical model.</figcaption>
+</figure>
+<figure><img src="img/fig_twotone.jpg" alt="Two-tone pieces from the greedy and the eye engine, with 1 m crops" loading="lazy"><figcaption>Two-tone (black and white on mid grey), 4000 lines: the greedy against the eye engine, with the centre at 1 m. The eye engine wins on 11 of 11 images; the white streaks remain.</figcaption></figure>
+</div>
+</section>
+<section class="band" id="piece" style="background:var(--panel)">
+<div class="wrap">
+<h2>Part 2. The piece: materials and geometry</h2>
+<p>The solver works on a 250 px grid, where thread is fractional coverage. What the piece is made of sets the ceiling that any solver can reach.</p>
+</div>
+</section>
+<section class="band">
+<div class="wrap" id="pieceList"></div>
+</section>
+<section class="band board" id="together">
+<div class="wrap">
+<h2>How it comes together</h2>
+<div class="steps">
+<div><b>Choose the set-up</b>Rank board tone and thread order with the fast engine on a 120 px grid. Takes about 5-10 s, and doubles as an input score.</div>
+<div><b>Solve with the eye engine</b>Joint greedy over the threads, each chord judged on the real piece through the eye. Takes about 2-3 min.</div>
+<div><b>Stop at the best piece</b>The real piece is checked every 100 lines, and the plan is cut where it looked best.</div>
+<div><b>Hand over the plan</b>Nail sequences and drilling angles. Every prefix is a valid piece with a predicted likeness: the effort dial.</div>
+</div>
+<p style="margin-top:16px"><code>python -m sart.solver photo.jpg</code> runs exactly this.</p>
+</div>
+</section>
+<section class="band">
+<div class="wrap">
+<figure style="margin-top:0"><img src="img/fig_build.jpg" alt="The app today against the standard build, greedy and eye engine" loading="lazy"><figcaption>The standard build with the greedy and with the eye engine, against the app. Lincoln and cat use white thread under black. Horse and bust put white thread on top: on a white or light board it lightens the background well, but over dark areas (bust's face) it streaks. Forbidding white on top costs 1.7 dL on average, so the streaks need another fix.</figcaption></figure>
+</div>
+</section>
+<section class="band" id="tradeoffs" style="background:var(--panel)">
+<div class="wrap">
+<h2>Trade-offs</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Choice</th><th>Likeness (dL)</th><th>Cost</th><th>Risk</th></tr></thead>
+<tbody id="trade"></tbody>
+</table>
+</div>
+</div>
+</section>
+<section class="band" id="direction">
+<div class="wrap cols">
+<div>
+<h2>The right direction</h2>
+<p><b>1. Make the eye engine the solver.</b> It wins on every set-up, the search is unchanged, and it gives an honest predicted likeness for every prefix. This is done in <code>sart/</code>.</p>
+<p><b>2. Ship the materials with it.</b> Two thread tones on a toned board chosen per image, thread width matched to the line budget, and 360 jittered nails as the standard board.</p>
+<p><b>3. Check against a real build.</b> Every number here comes from a simulation. It has been checked against a high-resolution render and an eye model, never against a photographed piece. Two small test pieces would settle the white streaks and the eye engine's real gain.</p>
+<p><b>4. Spend solver effort on objectives, not search.</b> The next candidates are streak-aware and edge-aware error, the eye engine in colour, and a minimum chord length for interior nails.</p>
+</div>
+<div id="build">
+<h2>Implementation</h2>
+<p><code>sart/closedloop.py</code> is the eye engine, and the default of <code>solver.solve</code>. The fast greedy remains as <code>engine='model'</code>, and ranks set-ups.</p>
+<p>The clean version reproduces the bake-off's paths exactly on 5 of 6 full-size runs; the sixth differs by 0.003 dL. Tests check the real-piece state against a full render, the gradient against finite differences, the stop and cut, and that the fast engine is unchanged.</p>
+<p id="knobs">Speed and memory settings, measured for a browser port: see <code>results/engine/</code>.</p>
+<pre>python -m sart.solver photo.jpg                # standard build, auto set-up, eye engine
+python -m sart.solver photo.jpg --engine model # fast greedy
+python -m pytest tests/ -q</pre>
+</div>
+</div>
+</section>
+<footer class="band" style="border-top:1px solid var(--rule)">
+<div class="wrap small">Repository folder <code>solver-research/</code>. The long report is <code>APPROACHES.md</code>, decisions are in <code>DECISIONS.md</code>, and dead ends are in <code>RESEARCH_LOG.md</code>. Test images are public domain, CC0 or procedural (<code>SOURCES.md</code>). All pictures are simulations of the finished piece, not photographs.</div>
+</footer>
+</main>
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ladder=[['The app today',14.41],['Physical model + L* objective',13.93],['+ stop where the real piece is best',13.63],['+ eye engine',13.47],['Black + white thread on mid grey, greedy',11.74],['+ eye engine',11.18],['Set-up chosen per image (5 presets)',10.62],['Standard build, greedy + stop',9.70],['Standard build, eye engine',9.02,1]];
+document.getElementById('ladderRows').innerHTML=ladder.map(([l,v,w],i)=>`<div class="row${w?' win':''}${i===7?' sep':''}"><span>${esc(l)}</span><div class="bar" style="width:${(v/14.41*100).toFixed(1)}%"></div><span class="num">${v.toFixed(2)}</span></div>`).join('');
+const dots=[['A: perceptual greedy',-0.09,'tie'],['B: simulated annealing',1.03,'bad'],['C: beam search, lookahead',0.00,'tie'],['D: global relaxation (best variant)',-0.06,'tie'],['F: corrected model (dev images)',0.0,'tie'],['E: eye engine',-0.17,'win'],['E: eye engine, two-tone',-0.55,'win'],['E + W4 local search on the real piece, two-tone',-0.61,'win'],['E: eye engine, standard build',-0.68,'win']];
+const lo=-0.8,hi=1.1,pos=v=>((v-lo)/(hi-lo)*100);
+document.getElementById('dots').innerHTML=dots.map(([l,v,k])=>{const z=pos(0),p=v==null?z:pos(v),a=Math.min(z,p),w=Math.max(Math.abs(p-z),0.8);const col=k==='win'?'var(--acc)':k==='bad'?'var(--bad)':'var(--tie)';return `<div class="dot"><span>${esc(l)}</span><div class="track" style="--z:${z}%"><i style="left:${a}%;width:${w}%;background:${col}"></i></div><span class="num">${v==null?'see below':(v>0?'+':v<0?'−':'±')+Math.abs(v).toFixed(2)}</span></div>`}).join('');
+const solver=[
+['Baseline: the app\'s greedy','base','From the current nail, lay the chord that most lowers the app\'s own error. Its model has two defaults that cancel: it lays thread darker than it assumes, and treats sRGB values as coverage. The port is exact, so every comparison is against the real app.','dL 30.09 / 21.62 / 14.41 at 1000 / 2000 / 4000 lines.'],
+['Physical model and L* objective','win','Real-width coverage, multiplying transmission where chords overlap, chord-angle correction, linear light and an error in CIE L*. The greedy search is kept. Fixing only one of the app\'s two cancelling defaults is worse; fixing both is better.','13.93 at 4000 lines (−3 %). The foundation for everything else.'],
+['Searching the model harder (global greedy and routing, swaps, relaxation)','tie','Choose the best chord set and route it into threads, or improve paths by local search, or relax to fractional chords. These lower the solver\'s own error by 0.1-0.9 %, and physical likeness not at all. The relaxation is not a bound: the problem is non-convex.','No physical gain. The first hint that the model, not the search, limits likeness.'],
+['Stop where the real piece is best','win','The greedy keeps laying chords while its model says they help. Rendering the real piece every 100 chords showed that on 9 of 11 images it was already getting worse: by 0.51 dL on average at the greedy\'s own stop. Cutting the plan at the real piece\'s best checkpoint is free.','13.93 → 13.63 at 4000 lines. No difference on two-tone, which is still improving at 4000.'],
+['A: perceptual greedy, as in halftoning','tie','The chord gain comes from the exact gradient of the eye-blurred error, as in direct binary search halftoning, with a curvature term. The state is still the solver\'s model.','13.54 against 13.63: barely better, 20-50× slower, with lower MS-SSIM.'],
+['B: simulated annealing','bad','Relocate, insert or delete nails, reverse segments and extend ends, on the eye-blurred error, starting from the greedy. About 8000 moves per second.','14.66 against 13.63: worse, and more search made it worse. The winner\'s curse: optimising a model hard enough means optimising its errors.'],
+['C: beam search and lookahead','tie','Lookahead to depth 2-3, beams of 4-16, and beams re-ranked by the eye-blurred error. Many chords are within a hair of the best at every step, so search only reshuffles near-equal options.','Model error within 0.03 %; physical dL within 0.02 on every image.'],
+['D: global formulations','tie','Solve for all chords at once: relax under the real transmission model and round, relax-and-fix, matching pursuit, tomographic least squares, defect correction, and a linearised integer program (HiGHS).','The best variant ties (13.57, better on 6/11) at about 10× the time. Integer programming is tractable but its linear model is physically poor.'],
+['F: correct the model','tie','Exact in-pixel thread length (Siddon ray tracing) cuts the coverage scatter by about a quarter; a closed loop re-anchors the model to the real render. The per-pixel objective still ignores the eye\'s blur.','Within ±0.05 dL on the dev images: a tie.'],
+['W4: ruin-and-recreate and local search on the real piece','win','Starting from the eye engine, keep searching but accept a change only if the real rendered piece improves through the eye. Ripping out and regrowing stretches of 8-300 chords found nothing. Replacing single nails, each candidate checked on the real piece, found a little.','Two-tone 11.18 → 11.12 at 4000 lines and black on white 21.17 → 21.10 at 2000, better on 11/11, for 100 s more. Invisible by eye. The only search that helped, because it was judged on the real piece.'],
+['E: the eye engine','win','The two ideas that each did a little, together: the state is the real piece (opaque thread at 0.1 mm, read back exactly onto the working grid), and the score is the eye-blurred error (gradient refreshed every 4 chords). The search is the same joint greedy, cut at the real-piece stop.','Black on white 13.47 (10/11 better); two-tone 11.18 vs 11.73 (11/11); standard build 9.02 vs 9.70 (9/11). About 2-3 min per solve, 144 MB per thread.']];
+const tagname={win:'helps',tie:'tie',bad:'worse',base:'baseline'};
+document.getElementById('solverList').innerHTML='<h2>Each approach</h2>'+solver.map(([t,k,d,n])=>`<article class="appr"><div><h3>${esc(t)}</h3><span class="tag ${k==='base'?'tie':k}">${tagname[k]}</span></div><div><p>${d}</p><p class="verdict">${n}</p></div></article>`).join('');
+const strip=[['photo_cat','Photo'],['app_cat','The app, 9.49'],['greedy_cat','Physical greedy, 8.19'],['greedy_stop_cat','+ stop, 8.19'],['A_cat','A, 8.02'],['B_cat','B, 8.37'],['C_cat','C, 8.19'],['D_cat','D, 8.27'],['X_classic_cat','E: eye engine, 7.97']];
+document.getElementById('strip').innerHTML=strip.map(([f,c])=>`<figure><img src="img/${f}.jpg" alt="${esc(c)}" loading="lazy"><figcaption>${esc(c)}</figcaption></figure>`).join('');
+const piece=[
+['Black and white thread on a toned board','win','One black thread on white can only darken, so its best result plateaus near dL 13. A mid-grey board gives the mean tone for free, black thread darkens and white thread lightens. Each tone is its own continuous thread, solved jointly. The app cannot get this with its current model.','11.74 on a fixed mid-grey board (−19 %). White thread on top can leave streaks.',null],
+['Choosing board and thread order per image','win','The solver\'s own predicted error ranks five presets per image the way the physical simulation does. A 60 px solve predicts the final likeness to within about 0.7 L* in under a second, which doubles as an input score.','10.62 (−26 %), better than the app on 10/11. Held-out portrait 13.60 → 8.64.',null],
+['Thread width against line count','win','The ink an image needs, width × lines, is a property of the image, so thicker thread needs proportionally fewer lines. Thick thread looks textured close up.','With 0.45 mm thread, 1000 lines (a third of the app\'s stringing) beat the app\'s 4000: 13.14 vs 14.41.',null],
+['360 nails, jittered','win','Evenly spaced nails cause a concentric moiré bullseye. Moving each nail by a random ±0.25 of the spacing removes about half of it, and 360 nails beat 240 on every image. Together with the two items above this is the standard build.','Standard build 9.70 (−33 %), and 9.02 with the eye engine (−37 %), at the app\'s stringing time and about 0.7 h more drilling.',null],
+['Interior nails','win','Two rings of nails inside the rim let short chords place thread locally. Each interior nail blocks about 100 rim chords, which have to clear it by 1.2 mm.','Two-tone with the eye engine: 11.18 → 10.51; held-out portrait 11.44 → 8.30, the biggest single gain on it. Black on white: photographs get worse. Scalloped teeth at 1 m; 45 % more holes.','fig_interior.jpg'],
+['Mixed thread widths','tie','A thick and a thin thread of the same tone, or different widths for the black and the white thread, solved jointly by the eye engine.','Same-tone pairs never beat the best single width (12.42 vs 12.43). Two-tone 0.45 / 0.3 mm gives 10.23 against 10.41 for 0.3 / 0.3: most of the gain is thickness.','fig_widths.jpg'],
+['Colour thread','win','A joint solve in CIELAB with white, black and 3-4 hues on a grey board, the palette chosen per image. The app\'s colour mode was ported and checked identical to the real worker.','Colour error dE 20.6 against 32.3 for the best app variant (−36 %). It costs lightness (dL 13-15 vs 8.3 for grey two-tone). By eye, CMY + black on white reads cleaner on the cat.','fig_colour.jpg'],
+['Input scoring and edits','win','Score how well an image will work before solving, and suggest edits. A coarse solve is the predictor.','The predictor is accurate; a rim warning and a grey edge fade help (~1 L* where they apply). Automatic tone edits do not.',null]];
+document.getElementById('pieceList').innerHTML=piece.map(([t,k,d,n,img])=>`<article class="appr"><div><h3>${esc(t)}</h3><span class="tag ${k}">${tagname[k]}</span></div><div><p>${d}</p><p class="verdict">${n}</p>${img?`<figure><img src="img/${img}" alt="${esc(t)}" loading="lazy"></figure>`:''}</div></article>`).join('');
+const trade=[['Eye engine instead of the greedy','−0.2 to −0.7','2-3 min instead of seconds; 144 MB per thread','Low: same search, validated on 12 images'],['Toned board and white thread','−19 % to −26 %','A painted board and a second spool','White streaks; not yet checked on a real build'],['Standard build (0.3 mm, 3000 lines, 360 jittered nails)','−33 % greedy, −37 % eye engine','Same stringing time; ~0.7 h more drilling','Slight texture at 1 m'],['Quick build (0.45 mm, 2000 lines)','−31 %','1.8 h stringing instead of 3.0 h','Visibly textured close up'],['Interior nails (two-tone)','A further −0.67','45 % more holes, drilled to under 1 mm','Scalloped teeth at 1 m'],['Thicker black than white (two-tone)','A further −0.2','Two spools of different widths','Within noise on the held-out portrait'],['Colour thread','dE −36 % vs the app\'s colour','4-5 spools; ~3× solve time','Weaker lightness than grey'],['More search (beam, annealing, global)','0 or worse','10-50× solve time','Optimises model errors']];
+document.getElementById('trade').innerHTML=trade.map(r=>`<tr>${r.map((c,i)=>`<td data-l="${['Choice','Likeness','Cost','Risk'][i]}">${esc(c)}</td>`).join('')}</tr>`).join('');
+}
+</script>
+</body>
+</html>

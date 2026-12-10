@@ -11,6 +11,7 @@ real-piece stop. One setting changed at a time:
   modelstate   eye-blurred gain on the model's own coverage (no hi-res
                read-back; the stop still renders the real piece)
   greedy       the model engine + real-piece stop (reference)
+  fast4/fast1  float32 gradient (Perceptual.terms(fast=True)), every 4 / every chord
 
     python experiments/x_engine_knobs.py [image,...] [--variants a,b] [--jobs 2]
 
@@ -42,6 +43,8 @@ VARIANTS = {
     'px200': dict(working_px=200),
     'modelstate': dict(state='model'),
     'greedy': dict(engine='model'),
+    'fast4': dict(fast_grad=True),
+    'fast1': dict(grad_every=1, fast_grad=True),
 }
 
 

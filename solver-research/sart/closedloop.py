@@ -124,7 +124,7 @@ class EyeSolve(NamedTuple):
 
 def solve(lp: LayerProblem, max_lines: int, distance_mm: float = 2000.0,
           check_every: int = 100, grad_every: int = 4, weights=None,
-          starts=None, hires_mm: float = 0.1) -> EyeSolve:
+          starts=None, hires_mm: float = 0.1, fast_grad: bool = False) -> EyeSolve:
     """Lay up to `max_lines` chords in total, fewer if no chord of any
     thread is predicted to help. Checkpoints at 0, every `check_every`
     chords and the end. weights: optional importance per working pixel
@@ -133,7 +133,8 @@ def solve(lp: LayerProblem, max_lines: int, distance_mm: float = 2000.0,
     engine skips zero-weight pixels). starts: optional start nail per
     thread; default the first nail of each thread's best chord on the bare
     board. hires_mm: pixel size of the real piece (at most half the thread
-    width is used); memory goes as 1 / hires_mm^2."""
+    width is used); memory goes as 1 / hires_mm^2. fast_grad: refresh the
+    gradient with float32 FFTs (`Perceptual.terms(fast=True)`, ~4x faster)."""
     if lp.C != 1:
         raise ValueError('the eye engine handles grey problems only')
     if check_every < 1 or grad_every < 1:
@@ -144,7 +145,7 @@ def solve(lp: LayerProblem, max_lines: int, distance_mm: float = 2000.0,
     h = eye.line_overlap()
     inside = (lp.w > 0).astype(np.uint8)
     thr, board = lp.threads, lp.board
-    _, g, s = eye.terms(seen.R)
+    _, g, s = eye.terms(seen.R, fast=fast_grad)
 
     def args():
         return lp.off, lp.idx, lp.cov, seen.Tw, thr, board, g, s, h, inside
@@ -176,7 +177,7 @@ def solve(lp: LayerProblem, max_lines: int, distance_mm: float = 2000.0,
         order.append(bk)
         gains.append(bg)
         if step % grad_every == 0:
-            _, g, s = eye.terms(seen.R)
+            _, g, s = eye.terms(seen.R, fast=fast_grad)
         if step % check_every == 0:
             checkpoints.append((step, seen.dL()))
     if checkpoints[-1][0] != len(order):
