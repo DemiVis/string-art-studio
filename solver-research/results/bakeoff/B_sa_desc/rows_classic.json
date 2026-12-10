@@ -1,0 +1,686 @@
+[
+ {
+  "method": "B_sa_desc",
+  "image": "astronaut",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 1000,
+  "chords": 1000,
+  "solve_s": 77.40472430400041,
+  "lines_per_layer": [
+   1000
+  ],
+  "dL_1m": 34.14494913161574,
+  "dL_2m": 32.27317187879641,
+  "ms_ssim_2m": 0.5279166866841296,
+  "dL_4m": 29.859616945563605,
+  "lines": 1000,
+  "thread_m": 554.5303630435329,
+  "max_wraps": 11
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "cameraman",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 1000,
+  "chords": 1000,
+  "solve_s": 76.59808665299988,
+  "lines_per_layer": [
+   1000
+  ],
+  "dL_1m": 39.76985425906001,
+  "dL_2m": 37.879128950663365,
+  "ms_ssim_2m": 0.56384477003133,
+  "dL_4m": 35.36205348111667,
+  "lines": 1000,
+  "thread_m": 565.2986567619827,
+  "max_wraps": 18
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "bust",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 1000,
+  "chords": 1000,
+  "solve_s": 67.57134945999996,
+  "lines_per_layer": [
+   1000
+  ],
+  "dL_1m": 35.47425610120679,
+  "dL_2m": 33.95296426189026,
+  "ms_ssim_2m": 0.6316367193426741,
+  "dL_4m": 31.814619294320085,
+  "lines": 1000,
+  "thread_m": 541.3480387847659,
+  "max_wraps": 19
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "cat",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 1000,
+  "chords": 1000,
+  "solve_s": 65.42110041499973,
+  "lines_per_layer": [
+   1000
+  ],
+  "dL_1m": 38.51781039799843,
+  "dL_2m": 37.68400419154375,
+  "ms_ssim_2m": 0.6242673819780119,
+  "dL_4m": 36.459476056251106,
+  "lines": 1000,
+  "thread_m": 569.6738728049277,
+  "max_wraps": 10
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "eagle",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 1000,
+  "chords": 1000,
+  "solve_s": 66.1901000429998,
+  "lines_per_layer": [
+   1000
+  ],
+  "dL_1m": 41.59044191544661,
+  "dL_2m": 40.03498790181641,
+  "ms_ssim_2m": 0.643391956925139,
+  "dL_4m": 37.746542941663606,
+  "lines": 1000,
+  "thread_m": 563.6857613202291,
+  "max_wraps": 20
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "horse",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 1000,
+  "chords": 1000,
+  "solve_s": 64.25029467900004,
+  "lines_per_layer": [
+   1000
+  ],
+  "dL_1m": 24.918407667883255,
+  "dL_2m": 21.74312058969687,
+  "ms_ssim_2m": 0.6329675068053529,
+  "dL_4m": 18.213732456362337,
+  "lines": 1000,
+  "thread_m": 587.7150383107461,
+  "max_wraps": 22
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "logo",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 1000,
+  "chords": 1000,
+  "solve_s": 70.21038015800013,
+  "lines_per_layer": [
+   1000
+  ],
+  "dL_1m": 32.46270857774,
+  "dL_2m": 29.043520809861416,
+  "ms_ssim_2m": 0.45389372258326516,
+  "dL_4m": 24.87521200393241,
+  "lines": 1000,
+  "thread_m": 563.6122105689916,
+  "max_wraps": 9
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "coins",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 1000,
+  "chords": 1000,
+  "solve_s": 67.55350763599972,
+  "lines_per_layer": [
+   1000
+  ],
+  "dL_1m": 46.675106500665684,
+  "dL_2m": 44.891854620983516,
+  "ms_ssim_2m": 0.5445285220224876,
+  "dL_4m": 42.34156359059485,
+  "lines": 1000,
+  "thread_m": 568.5458736073382,
+  "max_wraps": 13
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "rings",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 1000,
+  "chords": 1000,
+  "solve_s": 61.4203928689999,
+  "lines_per_layer": [
+   1000
+  ],
+  "dL_1m": 33.51509471124226,
+  "dL_2m": 28.103180794542848,
+  "ms_ssim_2m": 0.29195435056177255,
+  "dL_4m": 21.951279588112556,
+  "lines": 1000,
+  "thread_m": 579.9030541521383,
+  "max_wraps": 8
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "flat",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 1000,
+  "chords": 1000,
+  "solve_s": 56.51027257800024,
+  "lines_per_layer": [
+   1000
+  ],
+  "dL_1m": 18.486743875058917,
+  "dL_2m": 17.977356587063138,
+  "ms_ssim_2m": 0.7053952292181195,
+  "dL_4m": 17.380447757974004,
+  "lines": 1000,
+  "thread_m": 582.9425892673523,
+  "max_wraps": 26
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "fog",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 1000,
+  "chords": 1000,
+  "solve_s": 57.842928246000156,
+  "lines_per_layer": [
+   1000
+  ],
+  "dL_1m": 7.691647960248793,
+  "dL_2m": 7.0478221632393385,
+  "ms_ssim_2m": 0.8493206777156366,
+  "dL_4m": 6.669986983495362,
+  "lines": 1000,
+  "thread_m": 505.2617329424411,
+  "max_wraps": 13
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "lincoln",
+  "held_out": true,
+  "setup": "classic",
+  "budget": 1000,
+  "chords": 1000,
+  "solve_s": 57.825152822999826,
+  "lines_per_layer": [
+   1000
+  ],
+  "dL_1m": 41.45350389055193,
+  "dL_2m": 39.94547430232343,
+  "ms_ssim_2m": 0.5368675575470072,
+  "dL_4m": 37.73806610179941,
+  "lines": 1000,
+  "thread_m": 546.8728679137901,
+  "max_wraps": 18
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "astronaut",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 2000,
+  "chords": 2000,
+  "solve_s": 84.98962705500026,
+  "lines_per_layer": [
+   2000
+  ],
+  "dL_1m": 23.24015286038716,
+  "dL_2m": 21.270501654324146,
+  "ms_ssim_2m": 0.6004846317496089,
+  "dL_4m": 18.915497063182478,
+  "lines": 2000,
+  "thread_m": 1078.705580322627,
+  "max_wraps": 19
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "cameraman",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 2000,
+  "chords": 2000,
+  "solve_s": 88.06430811799964,
+  "lines_per_layer": [
+   2000
+  ],
+  "dL_1m": 27.89443569085023,
+  "dL_2m": 25.951493553942427,
+  "ms_ssim_2m": 0.6055973375198326,
+  "dL_4m": 23.51818201671718,
+  "lines": 2000,
+  "thread_m": 1107.4137776326531,
+  "max_wraps": 30
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "bust",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 2000,
+  "chords": 2000,
+  "solve_s": 87.33961392099991,
+  "lines_per_layer": [
+   2000
+  ],
+  "dL_1m": 24.19032143098654,
+  "dL_2m": 22.610215804231736,
+  "ms_ssim_2m": 0.6816159657118669,
+  "dL_4m": 20.57244239462604,
+  "lines": 2000,
+  "thread_m": 1058.9708115908597,
+  "max_wraps": 28
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "cat",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 2000,
+  "chords": 2000,
+  "solve_s": 82.92085136399965,
+  "lines_per_layer": [
+   2000
+  ],
+  "dL_1m": 26.455742073906677,
+  "dL_2m": 25.604504150283493,
+  "ms_ssim_2m": 0.7032911809991296,
+  "dL_4m": 24.498362676561342,
+  "lines": 2000,
+  "thread_m": 1112.4684650982092,
+  "max_wraps": 18
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "eagle",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 2000,
+  "chords": 2000,
+  "solve_s": 68.36176668899998,
+  "lines_per_layer": [
+   2000
+  ],
+  "dL_1m": 29.00783892728082,
+  "dL_2m": 27.47178533221465,
+  "ms_ssim_2m": 0.6679640580573435,
+  "dL_4m": 25.33913566318708,
+  "lines": 2000,
+  "thread_m": 1110.1194132883159,
+  "max_wraps": 28
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "horse",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 2000,
+  "chords": 1505,
+  "solve_s": 60.60578760299995,
+  "lines_per_layer": [
+   1505
+  ],
+  "dL_1m": 24.854366301098427,
+  "dL_2m": 21.690278537664266,
+  "ms_ssim_2m": 0.6278630084687846,
+  "dL_4m": 18.204653470760935,
+  "lines": 1505,
+  "thread_m": 857.6275962838112,
+  "max_wraps": 32
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "logo",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 2000,
+  "chords": 2000,
+  "solve_s": 68.07220357799997,
+  "lines_per_layer": [
+   2000
+  ],
+  "dL_1m": 28.946813287600357,
+  "dL_2m": 25.73584328553228,
+  "ms_ssim_2m": 0.5061323422687926,
+  "dL_4m": 22.039595763408393,
+  "lines": 2000,
+  "thread_m": 1111.227183692092,
+  "max_wraps": 16
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "coins",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 2000,
+  "chords": 2000,
+  "solve_s": 66.54288369900041,
+  "lines_per_layer": [
+   2000
+  ],
+  "dL_1m": 35.19691696415126,
+  "dL_2m": 33.457751917952834,
+  "ms_ssim_2m": 0.6262434069800665,
+  "dL_4m": 31.06706996767339,
+  "lines": 2000,
+  "thread_m": 1113.010060004272,
+  "max_wraps": 21
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "rings",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 2000,
+  "chords": 2000,
+  "solve_s": 68.02798359999997,
+  "lines_per_layer": [
+   2000
+  ],
+  "dL_1m": 29.68935953108417,
+  "dL_2m": 24.47304253511045,
+  "ms_ssim_2m": 0.3523615797232913,
+  "dL_4m": 18.660226024925,
+  "lines": 2000,
+  "thread_m": 1101.5364472117872,
+  "max_wraps": 16
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "flat",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 2000,
+  "chords": 2000,
+  "solve_s": 70.12878542299995,
+  "lines_per_layer": [
+   2000
+  ],
+  "dL_1m": 8.90537340888774,
+  "dL_2m": 7.730430431452981,
+  "ms_ssim_2m": 0.7208091983806582,
+  "dL_4m": 6.836540548515232,
+  "lines": 2000,
+  "thread_m": 1137.9498416213683,
+  "max_wraps": 39
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "fog",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 2000,
+  "chords": 1767,
+  "solve_s": 64.53168153299976,
+  "lines_per_layer": [
+   1767
+  ],
+  "dL_1m": 4.3961604327870125,
+  "dL_2m": 2.5319488035414124,
+  "ms_ssim_2m": 0.8409827575832013,
+  "dL_4m": 1.290130335052183,
+  "lines": 1767,
+  "thread_m": 790.4211936497411,
+  "max_wraps": 20
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "lincoln",
+  "held_out": true,
+  "setup": "classic",
+  "budget": 2000,
+  "chords": 2000,
+  "solve_s": 73.86163386200042,
+  "lines_per_layer": [
+   2000
+  ],
+  "dL_1m": 29.819353895456487,
+  "dL_2m": 28.335457087771097,
+  "ms_ssim_2m": 0.6277665884278955,
+  "dL_4m": 26.292486423189267,
+  "lines": 2000,
+  "thread_m": 1059.8270016665176,
+  "max_wraps": 22
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "astronaut",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 4000,
+  "chords": 4000,
+  "solve_s": 108.31921421600055,
+  "lines_per_layer": [
+   4000
+  ],
+  "dL_1m": 16.020725456004524,
+  "dL_2m": 13.84292598168647,
+  "ms_ssim_2m": 0.6522783188768497,
+  "dL_4m": 11.481968587958452,
+  "lines": 4000,
+  "thread_m": 2007.07151146452,
+  "max_wraps": 40
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "cameraman",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 4000,
+  "chords": 4000,
+  "solve_s": 104.54909118100022,
+  "lines_per_layer": [
+   4000
+  ],
+  "dL_1m": 15.55379977814341,
+  "dL_2m": 13.42360767643113,
+  "ms_ssim_2m": 0.6510752827662811,
+  "dL_4m": 11.12446817796512,
+  "lines": 4000,
+  "thread_m": 2111.0919507413355,
+  "max_wraps": 63
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "bust",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 4000,
+  "chords": 4000,
+  "solve_s": 90.4032519780003,
+  "lines_per_layer": [
+   4000
+  ],
+  "dL_1m": 13.857525852701983,
+  "dL_2m": 12.035819064227505,
+  "ms_ssim_2m": 0.7167345039732543,
+  "dL_4m": 10.1136213196737,
+  "lines": 4000,
+  "thread_m": 2004.5151559279832,
+  "max_wraps": 65
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "cat",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 4000,
+  "chords": 4000,
+  "solve_s": 88.37786671499998,
+  "lines_per_layer": [
+   4000
+  ],
+  "dL_1m": 9.769106393651846,
+  "dL_2m": 8.365602328021708,
+  "ms_ssim_2m": 0.790234287062424,
+  "dL_4m": 7.260232335132275,
+  "lines": 4000,
+  "thread_m": 2100.0366912440554,
+  "max_wraps": 33
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "eagle",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 4000,
+  "chords": 4000,
+  "solve_s": 85.12453788600033,
+  "lines_per_layer": [
+   4000
+  ],
+  "dL_1m": 15.36206018591277,
+  "dL_2m": 13.716791020589392,
+  "ms_ssim_2m": 0.6945487950275177,
+  "dL_4m": 11.809955003611483,
+  "lines": 4000,
+  "thread_m": 2146.0699643117555,
+  "max_wraps": 50
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "horse",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 4000,
+  "chords": 1517,
+  "solve_s": 54.24503331100004,
+  "lines_per_layer": [
+   1517
+  ],
+  "dL_1m": 24.922004693495822,
+  "dL_2m": 21.754168133153264,
+  "ms_ssim_2m": 0.6265571942141295,
+  "dL_4m": 18.2609706406571,
+  "lines": 1517,
+  "thread_m": 865.7893044023378,
+  "max_wraps": 33
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "logo",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 4000,
+  "chords": 2155,
+  "solve_s": 65.64086457299982,
+  "lines_per_layer": [
+   2155
+  ],
+  "dL_1m": 28.99823780108536,
+  "dL_2m": 25.782449579655935,
+  "ms_ssim_2m": 0.5040329070785924,
+  "dL_4m": 22.08104707569206,
+  "lines": 2155,
+  "thread_m": 1178.4877912276465,
+  "max_wraps": 17
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "coins",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 4000,
+  "chords": 4000,
+  "solve_s": 79.49341689700032,
+  "lines_per_layer": [
+   4000
+  ],
+  "dL_1m": 20.610920220112597,
+  "dL_2m": 18.820096031232374,
+  "ms_ssim_2m": 0.7041751673756421,
+  "dL_4m": 16.637093192642066,
+  "lines": 4000,
+  "thread_m": 2119.182371282633,
+  "max_wraps": 32
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "rings",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 4000,
+  "chords": 2606,
+  "solve_s": 69.55299384800037,
+  "lines_per_layer": [
+   2606
+  ],
+  "dL_1m": 29.442244674447075,
+  "dL_2m": 24.274395076131185,
+  "ms_ssim_2m": 0.3526913687597801,
+  "dL_4m": 18.544013480181047,
+  "lines": 2606,
+  "thread_m": 1343.4901725729276,
+  "max_wraps": 24
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "flat",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 4000,
+  "chords": 2516,
+  "solve_s": 61.831677201000275,
+  "lines_per_layer": [
+   2516
+  ],
+  "dL_1m": 8.14081780799508,
+  "dL_2m": 6.718735034478025,
+  "ms_ssim_2m": 0.7243466390705317,
+  "dL_4m": 5.698087170161462,
+  "lines": 2516,
+  "thread_m": 1378.0706909143653,
+  "max_wraps": 78
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "fog",
+  "held_out": false,
+  "setup": "classic",
+  "budget": 4000,
+  "chords": 1780,
+  "solve_s": 56.508641743000226,
+  "lines_per_layer": [
+   1780
+  ],
+  "dL_1m": 4.401414354928152,
+  "dL_2m": 2.53564260133728,
+  "ms_ssim_2m": 0.8413051785451202,
+  "dL_4m": 1.292242285129326,
+  "lines": 1780,
+  "thread_m": 791.7462378815053,
+  "max_wraps": 19
+ },
+ {
+  "method": "B_sa_desc",
+  "image": "lincoln",
+  "held_out": true,
+  "setup": "classic",
+  "budget": 4000,
+  "chords": 4000,
+  "solve_s": 72.76790760099993,
+  "lines_per_layer": [
+   4000
+  ],
+  "dL_1m": 15.23486822892987,
+  "dL_2m": 13.606018061880762,
+  "ms_ssim_2m": 0.7191555863261935,
+  "dL_4m": 11.771183797066756,
+  "lines": 4000,
+  "thread_m": 2002.1523204344153,
+  "max_wraps": 43
+ }
+]

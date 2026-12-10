@@ -1,12 +1,13 @@
 import sys
 sys.path.insert(0, '/home/user/string-art-studio/solver-research/experiments/bakeoff')
 from common import *
+import common
 from PIL import Image
 setup = SETUPS['classic']; phys = setup.physical()
 names = ['astronaut', 'cat', 'horse', 'coins']
 rows = []
 for n in names:
-    ims = [(_target_views(n, setup)[2000.0] * 255)]
+    ims = [(common._target_views(n, setup)[2000.0] * 255)]
     for tag in ('greedy_stop', 'B_sa_desc'):
         z = np.load(f'{OUT}/{tag}/classic_2000_{n}.npz')
         paths = [z[k].astype(np.int64) for k in z.files]
