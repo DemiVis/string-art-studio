@@ -1,0 +1,482 @@
+{
+ "app_lincoln": {
+  "label": "the app today (4000 lines)",
+  "setup": "classic",
+  "dL_2m": 13.6,
+  "dL_1m": 15.16,
+  "lines": 4000,
+  "thread_m": 1909
+ },
+ "greedy_lincoln": {
+  "label": "physical greedy, black on white",
+  "setup": "classic",
+  "dL_2m": 12.46,
+  "dL_1m": 14.07,
+  "lines": 4000,
+  "thread_m": 1974
+ },
+ "greedy_stop_lincoln": {
+  "label": "+ real-piece stop",
+  "setup": "classic",
+  "dL_2m": 12.46,
+  "dL_1m": 14.07,
+  "lines": 4000,
+  "thread_m": 1974
+ },
+ "A_lincoln": {
+  "label": "A: perceptual greedy",
+  "setup": "classic",
+  "dL_2m": 12.21,
+  "dL_1m": 13.92,
+  "lines": 4000,
+  "thread_m": 2006
+ },
+ "B_lincoln": {
+  "label": "B: annealing",
+  "setup": "classic",
+  "dL_2m": 13.61,
+  "dL_1m": 15.23,
+  "lines": 4000,
+  "thread_m": 2002
+ },
+ "C_lincoln": {
+  "label": "C: beam search",
+  "setup": "classic",
+  "dL_2m": 12.44,
+  "dL_1m": 14.05,
+  "lines": 4000,
+  "thread_m": 1974
+ },
+ "D_lincoln": {
+  "label": "D: corrected relaxation",
+  "setup": "classic",
+  "dL_2m": 12.47,
+  "dL_1m": 14.1,
+  "lines": 4000,
+  "thread_m": 2005
+ },
+ "X_classic_lincoln": {
+  "label": "E solver, black on white",
+  "setup": "classic",
+  "dL_2m": 12.14,
+  "dL_1m": 13.86,
+  "lines": 4000,
+  "thread_m": 2009
+ },
+ "tt_greedy_lincoln": {
+  "label": "two-tone, greedy",
+  "setup": "two-tone",
+  "dL_2m": 11.79,
+  "dL_1m": 12.9,
+  "lines": 4000,
+  "thread_m": 1678
+ },
+ "tt_E_lincoln": {
+  "label": "two-tone, E solver",
+  "setup": "two-tone",
+  "dL_2m": 11.44,
+  "dL_1m": 12.75,
+  "lines": 4000,
+  "thread_m": 1791
+ },
+ "rec_greedy_lincoln": {
+  "label": "recommended build, greedy+stop",
+  "setup": "two-tone-wk",
+  "dL_2m": 7.57,
+  "dL_1m": 9.1,
+  "lines": 3000,
+  "thread_m": 1353
+ },
+ "rec_E_lincoln": {
+  "label": "recommended build, E solver",
+  "setup": "two-tone-wk",
+  "dL_2m": 7.2,
+  "dL_1m": 8.99,
+  "lines": 3000,
+  "thread_m": 1415
+ },
+ "app_cat": {
+  "label": "the app today (4000 lines)",
+  "setup": "classic",
+  "dL_2m": 9.49,
+  "dL_1m": 10.82,
+  "lines": 4000,
+  "thread_m": 1999
+ },
+ "greedy_cat": {
+  "label": "physical greedy, black on white",
+  "setup": "classic",
+  "dL_2m": 8.19,
+  "dL_1m": 9.56,
+  "lines": 4000,
+  "thread_m": 2082
+ },
+ "greedy_stop_cat": {
+  "label": "+ real-piece stop",
+  "setup": "classic",
+  "dL_2m": 8.19,
+  "dL_1m": 9.56,
+  "lines": 4000,
+  "thread_m": 2082
+ },
+ "A_cat": {
+  "label": "A: perceptual greedy",
+  "setup": "classic",
+  "dL_2m": 8.02,
+  "dL_1m": 9.52,
+  "lines": 4000,
+  "thread_m": 2105
+ },
+ "B_cat": {
+  "label": "B: annealing",
+  "setup": "classic",
+  "dL_2m": 8.37,
+  "dL_1m": 9.77,
+  "lines": 4000,
+  "thread_m": 2100
+ },
+ "C_cat": {
+  "label": "C: beam search",
+  "setup": "classic",
+  "dL_2m": 8.19,
+  "dL_1m": 9.56,
+  "lines": 4000,
+  "thread_m": 2083
+ },
+ "D_cat": {
+  "label": "D: corrected relaxation",
+  "setup": "classic",
+  "dL_2m": 8.27,
+  "dL_1m": 9.67,
+  "lines": 4000,
+  "thread_m": 2144
+ },
+ "X_classic_cat": {
+  "label": "E solver, black on white",
+  "setup": "classic",
+  "dL_2m": 7.97,
+  "dL_1m": 9.48,
+  "lines": 4000,
+  "thread_m": 2111
+ },
+ "tt_greedy_cat": {
+  "label": "two-tone, greedy",
+  "setup": "two-tone",
+  "dL_2m": 6.02,
+  "dL_1m": 7.58,
+  "lines": 2339,
+  "thread_m": 1112
+ },
+ "tt_E_cat": {
+  "label": "two-tone, E solver",
+  "setup": "two-tone",
+  "dL_2m": 5.82,
+  "dL_1m": 7.83,
+  "lines": 3500,
+  "thread_m": 1686
+ },
+ "rec_greedy_cat": {
+  "label": "recommended build, greedy+stop",
+  "setup": "two-tone-wk",
+  "dL_2m": 4.07,
+  "dL_1m": 6.31,
+  "lines": 3000,
+  "thread_m": 1509
+ },
+ "rec_E_cat": {
+  "label": "recommended build, E solver",
+  "setup": "two-tone-wk",
+  "dL_2m": 4.27,
+  "dL_1m": 6.67,
+  "lines": 3000,
+  "thread_m": 1549
+ },
+ "app_bust": {
+  "label": "the app today (4000 lines)",
+  "setup": "classic",
+  "dL_2m": 11.73,
+  "dL_1m": 13.51,
+  "lines": 4000,
+  "thread_m": 1891
+ },
+ "greedy_bust": {
+  "label": "physical greedy, black on white",
+  "setup": "classic",
+  "dL_2m": 10.91,
+  "dL_1m": 12.67,
+  "lines": 4000,
+  "thread_m": 1978
+ },
+ "greedy_stop_bust": {
+  "label": "+ real-piece stop",
+  "setup": "classic",
+  "dL_2m": 10.91,
+  "dL_1m": 12.67,
+  "lines": 4000,
+  "thread_m": 1978
+ },
+ "A_bust": {
+  "label": "A: perceptual greedy",
+  "setup": "classic",
+  "dL_2m": 10.84,
+  "dL_1m": 12.69,
+  "lines": 4000,
+  "thread_m": 2011
+ },
+ "B_bust": {
+  "label": "B: annealing",
+  "setup": "classic",
+  "dL_2m": 12.04,
+  "dL_1m": 13.86,
+  "lines": 4000,
+  "thread_m": 2005
+ },
+ "C_bust": {
+  "label": "C: beam search",
+  "setup": "classic",
+  "dL_2m": 10.91,
+  "dL_1m": 12.67,
+  "lines": 4000,
+  "thread_m": 1977
+ },
+ "D_bust": {
+  "label": "D: relax-and-round",
+  "setup": "classic",
+  "dL_2m": 10.82,
+  "dL_1m": 12.67,
+  "lines": 4000,
+  "thread_m": 2000
+ },
+ "X_classic_bust": {
+  "label": "E solver, black on white",
+  "setup": "classic",
+  "dL_2m": 10.8,
+  "dL_1m": 12.64,
+  "lines": 4000,
+  "thread_m": 2014
+ },
+ "tt_greedy_bust": {
+  "label": "two-tone, greedy",
+  "setup": "two-tone",
+  "dL_2m": 8.96,
+  "dL_1m": 10.14,
+  "lines": 4000,
+  "thread_m": 1806
+ },
+ "tt_E_bust": {
+  "label": "two-tone, E solver",
+  "setup": "two-tone",
+  "dL_2m": 8.64,
+  "dL_1m": 9.99,
+  "lines": 4000,
+  "thread_m": 1859
+ },
+ "rec_greedy_bust": {
+  "label": "recommended build, greedy+stop",
+  "setup": "light-two-tone",
+  "dL_2m": 7.76,
+  "dL_1m": 9.18,
+  "lines": 3000,
+  "thread_m": 1416
+ },
+ "rec_E_bust": {
+  "label": "recommended build, E solver",
+  "setup": "light-two-tone",
+  "dL_2m": 6.97,
+  "dL_1m": 8.59,
+  "lines": 3000,
+  "thread_m": 1441
+ },
+ "app_cameraman": {
+  "label": "the app today (4000 lines)",
+  "setup": "classic",
+  "dL_2m": 13.58,
+  "dL_1m": 15.6,
+  "lines": 4000,
+  "thread_m": 2013
+ },
+ "greedy_cameraman": {
+  "label": "physical greedy, black on white",
+  "setup": "classic",
+  "dL_2m": 12.62,
+  "dL_1m": 14.64,
+  "lines": 4000,
+  "thread_m": 2087
+ },
+ "greedy_stop_cameraman": {
+  "label": "+ real-piece stop",
+  "setup": "classic",
+  "dL_2m": 12.62,
+  "dL_1m": 14.64,
+  "lines": 4000,
+  "thread_m": 2087
+ },
+ "A_cameraman": {
+  "label": "A: perceptual greedy",
+  "setup": "classic",
+  "dL_2m": 12.44,
+  "dL_1m": 14.59,
+  "lines": 4000,
+  "thread_m": 2114
+ },
+ "B_cameraman": {
+  "label": "B: annealing",
+  "setup": "classic",
+  "dL_2m": 13.42,
+  "dL_1m": 15.55,
+  "lines": 4000,
+  "thread_m": 2111
+ },
+ "C_cameraman": {
+  "label": "C: beam search",
+  "setup": "classic",
+  "dL_2m": 12.6,
+  "dL_1m": 14.62,
+  "lines": 4000,
+  "thread_m": 2087
+ },
+ "D_cameraman": {
+  "label": "D: relax-and-round",
+  "setup": "classic",
+  "dL_2m": 12.41,
+  "dL_1m": 14.54,
+  "lines": 4000,
+  "thread_m": 2106
+ },
+ "X_classic_cameraman": {
+  "label": "E solver, black on white",
+  "setup": "classic",
+  "dL_2m": 12.35,
+  "dL_1m": 14.49,
+  "lines": 4000,
+  "thread_m": 2115
+ },
+ "tt_greedy_cameraman": {
+  "label": "two-tone, greedy",
+  "setup": "two-tone",
+  "dL_2m": 9.21,
+  "dL_1m": 10.55,
+  "lines": 4000,
+  "thread_m": 1910
+ },
+ "tt_E_cameraman": {
+  "label": "two-tone, E solver",
+  "setup": "two-tone",
+  "dL_2m": 8.82,
+  "dL_1m": 10.35,
+  "lines": 4000,
+  "thread_m": 1945
+ },
+ "rec_greedy_cameraman": {
+  "label": "recommended build, greedy+stop",
+  "setup": "two-tone",
+  "dL_2m": 8.66,
+  "dL_1m": 10.08,
+  "lines": 3000,
+  "thread_m": 1457
+ },
+ "rec_E_cameraman": {
+  "label": "recommended build, E solver",
+  "setup": "two-tone",
+  "dL_2m": 8.15,
+  "dL_1m": 9.83,
+  "lines": 3000,
+  "thread_m": 1477
+ },
+ "app_horse": {
+  "label": "the app today (4000 lines)",
+  "setup": "classic",
+  "dL_2m": 19.82,
+  "dL_1m": 22.69,
+  "lines": 1470,
+  "thread_m": 859
+ },
+ "greedy_horse": {
+  "label": "physical greedy, black on white",
+  "setup": "classic",
+  "dL_2m": 20.44,
+  "dL_1m": 22.85,
+  "lines": 1711,
+  "thread_m": 996
+ },
+ "greedy_stop_horse": {
+  "label": "+ real-piece stop",
+  "setup": "classic",
+  "dL_2m": 19.83,
+  "dL_1m": 22.56,
+  "lines": 1400,
+  "thread_m": 817
+ },
+ "A_horse": {
+  "label": "A: perceptual greedy",
+  "setup": "classic",
+  "dL_2m": 19.75,
+  "dL_1m": 22.54,
+  "lines": 1400,
+  "thread_m": 820
+ },
+ "B_horse": {
+  "label": "B: annealing",
+  "setup": "classic",
+  "dL_2m": 21.75,
+  "dL_1m": 24.92,
+  "lines": 1517,
+  "thread_m": 866
+ },
+ "C_horse": {
+  "label": "C: beam search",
+  "setup": "classic",
+  "dL_2m": 19.82,
+  "dL_1m": 22.55,
+  "lines": 1400,
+  "thread_m": 817
+ },
+ "D_horse": {
+  "label": "D: relax-and-round",
+  "setup": "classic",
+  "dL_2m": 19.92,
+  "dL_1m": 22.53,
+  "lines": 4000,
+  "thread_m": 1150
+ },
+ "X_classic_horse": {
+  "label": "E solver, black on white",
+  "setup": "classic",
+  "dL_2m": 19.68,
+  "dL_1m": 22.49,
+  "lines": 1400,
+  "thread_m": 818
+ },
+ "tt_greedy_horse": {
+  "label": "two-tone, greedy",
+  "setup": "two-tone",
+  "dL_2m": 20.63,
+  "dL_1m": 22.24,
+  "lines": 4000,
+  "thread_m": 1897
+ },
+ "tt_E_horse": {
+  "label": "two-tone, E solver",
+  "setup": "two-tone",
+  "dL_2m": 19.92,
+  "dL_1m": 21.99,
+  "lines": 4000,
+  "thread_m": 1941
+ },
+ "rec_greedy_horse": {
+  "label": "recommended build, greedy+stop",
+  "setup": "white-two-tone",
+  "dL_2m": 14.09,
+  "dL_1m": 15.68,
+  "lines": 3000,
+  "thread_m": 1528
+ },
+ "rec_E_horse": {
+  "label": "recommended build, E solver",
+  "setup": "white-two-tone",
+  "dL_2m": 12.92,
+  "dL_1m": 15.06,
+  "lines": 3000,
+  "thread_m": 1514
+ }
+}
