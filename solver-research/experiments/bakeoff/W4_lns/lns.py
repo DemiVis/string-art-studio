@@ -507,51 +507,59 @@ def run(img, setup, paths, seconds, Ls=(8, 16, 32, 64), sigmas=(0.0, 0.2), mode=
     return [np.asarray(p, np.int64) for p in lns.paths], lns, st
 
 
-def run_nodes(lns, seconds, topm=2, trace=None, t0=None, sel='mix', ckpts=None, snaps=None, stats=None):
-    """Sweeps of single-node replacements (path preserving), real-piece acceptance.
-    sel: node choice 'rand', 'err' (weighted by the eye-blurred error under the chords) or 'mix'.
+def run_nodes(lns, seconds, topm=2, trace=None, t0=None, sel='mix', ckpts=None, snaps=None, stats=None,
+              levels=None):
+    """Passes of single-node replacements (path preserving), real-piece acceptance.
+    Each pass visits every interior node once in random order (nodes whose neighbourhood already
+    failed at this level are skipped). A pass with (almost) no accepts escalates the number of
+    first-order candidates tried per node: `levels` (default (topm,)), e.g. (2, 6, 16).
     ckpts/snaps: seconds at which to store a copy of the paths in `snaps` (list of (t, est, paths))."""
     t0 = t0 or time.perf_counter()
-    tries = acc = 0
-    failed = set()
-    scores = None
+    levels = list(levels or [topm])
+    lv = 0
+    failed = [set() for _ in levels]
     ck = sorted(ckpts or [])
-    while True:
+    tries = acc = 0
+    log = []
+
+    def tick():
         el = time.perf_counter() - t0
         while ck and el >= ck[0]:
             snaps.append((ck.pop(0), lns.cur, [np.asarray(p).copy() for p in lns.paths]))
-        if el >= seconds:
-            break
-        if tries % 40 == 0 and sel != 'rand':
-            o = lns.obj
-            B = o._blur(lns.Rc, o.board)
-            e = ((physics.linear_to_lstar(B) - o.t_view) * o.mask) ** 2
-            scores = [chord_scores(p, lns.n, lns.lp.off, lns.lp.idx, e) for p in lns.paths]
-        lens = np.array([len(p) - 1 for p in lns.paths], float)
-        k = int(lns.rng.choice(lns.K, p=lens / lens.sum()))
-        N = len(lns.paths[k]) - 1
-        md = sel if sel != 'mix' else ('err' if lns.rng.random() < 0.5 else 'rand')
-        if md == 'err':
-            sc = scores[k]
-            sc = sc[:-1] + sc[1:]
-            i = 1 + int(lns.rng.choice(len(sc), p=sc / sc.sum()))
-        else:
-            i = int(lns.rng.integers(1, N))
-        p = lns.paths[k]
-        key = (k, int(p[i - 1]), int(p[i]), int(p[i + 1]))
-        if key in failed:
-            continue
-        ok, gain = lns.node_move(k, i, topm)
-        tries += 1
-        acc += ok
-        if stats is not None:
-            a = stats.setdefault(md, [0, 0, 0.0])
-            a[0] += 1
-            a[1] += ok
-            a[2] += gain
-        if ok:
-            if trace is not None:
-                trace.append((time.perf_counter() - t0, lns.cur))
-        else:
-            failed.add(key)
-    return tries, acc
+        return el >= seconds
+
+    done = False
+    while not done:
+        nodes = [(k, i) for k in range(lns.K) for i in range(1, len(lns.paths[k]) - 1)]
+        lns.rng.shuffle(nodes)
+        pass_acc = 0
+        for k, i in nodes:
+            if tick():
+                done = True
+                break
+            p = lns.paths[k]
+            key = (k, int(p[i - 1]), int(p[i]), int(p[i + 1]))
+            if key in failed[lv]:
+                continue
+            ok, gain = lns.node_move(k, i, levels[lv])
+            tries += 1
+            acc += ok
+            pass_acc += ok
+            if stats is not None:
+                a = stats.setdefault(levels[lv], [0, 0, 0.0])
+                a[0] += 1
+                a[1] += ok
+                a[2] += gain
+            if ok:
+                if trace is not None:
+                    trace.append((time.perf_counter() - t0, lns.cur))
+            else:
+                failed[lv].add(key)
+        if not done:
+            log.append((time.perf_counter() - t0, levels[lv], pass_acc, lns.cur))
+            if pass_acc <= max(1, len(nodes) // 500):
+                if lv + 1 < len(levels):
+                    lv += 1
+                else:
+                    break           # converged at the last level
+    return tries, acc, log

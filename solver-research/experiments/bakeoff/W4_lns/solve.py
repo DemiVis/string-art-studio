@@ -3,7 +3,7 @@ descent on the real piece: single-node replacement screened by first-order gain,
 accepted only if the real piece's eye-blurred error drops (lns.py).
 
     python W4_lns/solve.py two-tone 2000 4000     (from experiments/bakeoff/; sets 1 BLAS thread)
-env: W4_SECONDS (LNS wall time per solve, default 120), W4_CACHE=1 start from the saved
+env: W4_SECONDS (LNS wall time per solve, default 100), W4_CACHE=1 start from the saved
 percloop result (results/bakeoff/E_twotone or X_percloop) instead of re-solving it.
 """
 import os, sys, importlib.util
@@ -16,7 +16,7 @@ _spec = importlib.util.spec_from_file_location('E_final', os.path.join(HERE, '..
 _E = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_E)
 
-SECONDS = float(os.environ.get('W4_SECONDS', 120))
+SECONDS = float(os.environ.get('W4_SECONDS', 100))
 CACHE = os.environ.get('W4_CACHE', '0') == '1'
 
 
@@ -30,11 +30,11 @@ def start_paths(img, setup, lines, name=None):
     return _E.percloop(img, setup, lines)
 
 
-def make_fn(seconds=None, topm=2, sel='mix', seed=0):
+def make_fn(seconds=None, levels=(2, 6, 16), seed=0):
     def fn(img, setup, lines, name=None):
         paths = start_paths(img, setup, lines, name)
         lns = LNS(img, setup, paths, seed=seed)
-        run_nodes(lns, SECONDS if seconds is None else seconds, topm, sel=sel)
+        run_nodes(lns, SECONDS if seconds is None else seconds, levels=levels)
         return [np.asarray(p, np.int64) for p in lns.paths]
     return fn
 
