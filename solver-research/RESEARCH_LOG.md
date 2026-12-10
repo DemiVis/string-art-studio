@@ -750,3 +750,38 @@ MS-SSIM 0.749 -> 0.713 (`results/x_order/rows.json`); only flat improves
 - Verdict: the only search that helped, and only when judged on the real
   piece. A "slower for slightly better" option.
 
+### The eye engine's settings (`experiments/x_engine_knobs.py`, `results/engine/knobs.md`)
+
+Standard build, 5 images (astronaut, cat, coins, horse, lincoln), one
+setting changed at a time against the bake-off's settings (gradient every
+4 chords, float64 FFTs: 8.03):
+- **Gradient every chord:** 7.87, better on 5/5, MS-SSIM 0.766 → 0.778.
+  Every 16 chords: 8.35. Staleness matters more with 0.3 mm thread.
+- **Float32 FFTs (scipy) and one fused numba pass for the gradient
+  inputs:** identical pieces, ~4x faster per refresh. Gradient every
+  chord now costs 34 s vs 29 s for the old setting (idle, cat, back to
+  back). Made the default.
+- **Real piece at 0.15 mm:** 8.01 (same), peak memory 633 → 481 MB.
+- **200 px working grid:** 8.05 (same), ~25 % faster.
+- **Eye objective on the model's own coverage**, real piece only at
+  checkpoints: 8.11, so about 80 % of the gain over the greedy (8.52).
+  A candidate for a light browser version.
+
+### The recommended piece through the public API (`experiments/x_api_final.py`, `results/x_api_final/`)
+
+The pipeline is `solver.BUILDS['standard']`, then `choose_setup` at
+120 px, then `solver.solve` with its defaults.
+
+| | dL 2 m | dL 1 m | MS-SSIM |
+|---|---|---|---|
+| the app | 14.41 | | |
+| X_final (bake-off settings) | 9.02 | 11.15 | 0.749 |
+| **the API** | **8.92** | 11.05 | **0.762** |
+
+- -38 % against the app, better on 11/11 images.
+- Better than X_final on 7/11; bust (+0.15) and eagle (+0.21) are worse.
+- Held-out portrait: 7.12.
+- Solve ~35 s per image with two jobs on 4 cores.
+- The predicted dL (the plan's own curve) is within 0.0-0.35 of the
+  physical score.
+

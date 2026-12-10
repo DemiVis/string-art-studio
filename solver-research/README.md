@@ -83,8 +83,8 @@ at 2 m), and prints the likeness, thread length and build time.
 - `--setup` is one of `auto`, `classic` (black on white), `two-tone`
   (black + white on a mid-grey board), `two-tone-wk`, `light-two-tone`,
   `white-two-tone`.
-- `--engine model` is the fast greedy (seconds instead of 2-3 minutes;
-  about 0.7 dL worse in the standard build). `--no-stop` keeps the whole
+- `--engine model` is the fast greedy (~17 s instead of ~35 s for 3000 lines;
+  about 0.8 dL worse in the standard build). `--no-stop` keeps the whole
   solve; `--distance` (mm) sets the viewing distance of the eye model.
 
 ```python
@@ -147,6 +147,10 @@ python experiments/e10_recommended.py --jobs 2         # every recommendation to
 python experiments/figures.py                          # report figures and E07 tables from saved results
 python experiments/e11_objective_mismatch.py --jobs 2  # why the greedy runs past the best piece
 python experiments/x_engine_check.py cat,horse,lincoln --jobs 2   # sart's eye engine == the bake-off's (~10 min)
+python experiments/x_engine_knobs.py --jobs 2          # the eye engine's settings: speed, memory, likeness (~60 min)
+python experiments/x_api_final.py --jobs 2             # the recommended piece through the public API (~10 min)
+python experiments/x_order.py --jobs 2                 # forbid white thread on top? (~20 min)
+python experiments/report_figures.py && python experiments/report_compose.py   # report pictures
 ```
 
 The solver bake-off (families A-F, wave 2) is in `experiments/bakeoff/`;

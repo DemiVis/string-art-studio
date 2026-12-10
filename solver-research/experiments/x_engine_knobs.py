@@ -4,18 +4,21 @@ Standard build (3000 lines of 0.3 mm thread, 360 nails jittered +-0.25),
 each image on the set-up X_final chose for it, eye engine with the
 real-piece stop. One setting changed at a time:
 
-  default      gradient every 4 chords, real piece at 0.1 mm, 250 px grid
+  default      the bake-off's settings: gradient every 4 chords (float64 FFTs),
+               real piece at 0.1 mm, 250 px grid
   grad1/grad16 gradient refreshed every chord / every 16 chords
   hires015     real piece at 0.15 mm (memory / 2.25)
   px200        200 px working grid
   modelstate   eye-blurred gain on the model's own coverage (no hi-res
                read-back; the stop still renders the real piece)
   greedy       the model engine + real-piece stop (reference)
-  fast4/fast1  float32 gradient (Perceptual.terms(fast=True)), every 4 / every chord
+  fast4/fast1  float32 gradient (Perceptual.terms(fast=True)), every 4 / every
+               chord; fast1 became sart's default after this study
 
     python experiments/x_engine_knobs.py [image,...] [--variants a,b] [--jobs 2]
 
-Writes results/engine/knobs.json (dL, MS-SSIM, solve time, peak memory).
+Writes results/engine/knobs.json (dL, MS-SSIM, solve time, peak memory)
+and knobs.md (means). Peak memory is the process's, chord cache included.
 """
 import argparse
 import json
@@ -35,16 +38,17 @@ from sart import closedloop, layers  # noqa: E402
 
 BUILD = dict(thread_mm=0.30, nails=360, jitter=0.25)
 LINES = 3000
+BAKEOFF = dict(grad_every=4, fast_grad=False)      # the settings 'default' measured
 VARIANTS = {
-    'default': {},
-    'grad1': dict(grad_every=1),
-    'grad16': dict(grad_every=16),
-    'hires015': dict(hires_mm=0.15),
-    'px200': dict(working_px=200),
-    'modelstate': dict(state='model'),
+    'default': dict(BAKEOFF),
+    'grad1': dict(BAKEOFF, grad_every=1),
+    'grad16': dict(BAKEOFF, grad_every=16),
+    'hires015': dict(BAKEOFF, hires_mm=0.15),
+    'px200': dict(BAKEOFF, working_px=200),
+    'modelstate': dict(BAKEOFF, state='model'),
     'greedy': dict(engine='model'),
-    'fast4': dict(fast_grad=True),
-    'fast1': dict(grad_every=1, fast_grad=True),
+    'fast4': dict(grad_every=4, fast_grad=True),
+    'fast1': dict(grad_every=1, fast_grad=True),      # sart's defaults since this study
 }
 
 
@@ -103,6 +107,28 @@ def run(job):
     return row
 
 
+def table(rows):
+    """Markdown table of the mean over the images every variant has."""
+    imgs = sorted(set.intersection(*[{r['image'] for r in rows if r['variant'] == v}
+                                     for v in {r['variant'] for r in rows}]))
+    ref = {r['image']: r for r in rows if r['variant'] == 'default'}
+    out = [f"Mean over {', '.join(imgs)} (standard build, 3000 lines). 'default' is the bake-off's "
+           "setting; 'fast1' is sart's default since. Solve times were measured under different "
+           "machine loads; back to back on an idle machine (cat): default 28.7 s, fast4 18.2 s, "
+           "fast1 34.3 s, grad1 68.6 s.", '',
+           '| variant | dL 2 m | dL 1 m | MS-SSIM | solve s | peak MB | better than default |',
+           '|---|---|---|---|---|---|---|']
+    for v in VARIANTS:
+        rr = [r for r in rows if r['variant'] == v and r['image'] in imgs]
+        if not rr:
+            continue
+        m = lambda k: np.mean([r[k] for r in rr])
+        better = sum(r['dL_2m'] < ref[r['image']]['dL_2m'] - 1e-9 for r in rr) if ref else 0
+        out.append(f"| {v} | {m('dL_2m'):.2f} | {m('dL_1m'):.2f} | {m('ms_ssim_2m'):.3f} | {m('solve_s'):.0f} | "
+                   f"{m('peak_mb'):.0f} | {better}/{len(rr)} |")
+    return '\n'.join(out) + '\n'
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('images', nargs='?', default='astronaut,cat,horse,coins,lincoln')
@@ -115,7 +141,9 @@ def main():
     with ProcessPoolExecutor(a.jobs, max_tasks_per_child=1) as ex:
         rows = list(ex.map(run, jobs))
     done = {(r['image'], r['variant']) for r in rows}
-    json.dump([r for r in old if (r['image'], r['variant']) not in done] + rows, open(f, 'w'), indent=1)
+    allrows = [r for r in old if (r['image'], r['variant']) not in done] + rows
+    json.dump(allrows, open(f, 'w'), indent=1)
+    open(f.replace('.json', '.md'), 'w').write(table(allrows))
 
 
 if __name__ == '__main__':

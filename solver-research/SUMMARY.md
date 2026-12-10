@@ -12,8 +12,9 @@ the photo.
    - thread width matched to the line budget;
    - 360 jittered nails.
 
-Together they cut the perceived error by **37 % against the app**, better
-on **11 of 11** test images, and by **47 %** on a held-out portrait. The
+Together they cut the perceived error by **38 % against the app**
+(dL 14.41 → 8.92), better on **11 of 11** test images, and by **48 %**
+on a held-out portrait (13.60 → 7.12). The
 stringing time is the app's own; drilling takes about 0.7 h more.
 
 Every search run on the solver's own model tied the plain greedy or made
@@ -56,8 +57,9 @@ published as a page.
 | + eye engine | 11.18 | -22 % |
 | set-up chosen per image | 10.62 | -26 % |
 | standard build*, greedy + stop | 9.70 | -33 % |
-| **standard build*, eye engine** | **9.02** | **-37 %, 11/11** |
-| held-out portrait: app → standard build, eye engine | 13.60 → 7.20 | -47 % |
+| standard build*, eye engine (bake-off settings) | 9.02 | -37 % |
+| **standard build*, eye engine (sart defaults)** | **8.92** | **-38 %, 11/11** |
+| held-out portrait: app → standard build, eye engine | 13.60 → 7.12 | -48 % |
 
 \* Standard build: 3000 lines of 0.3 mm thread (2.9 h stringing, the same
 as the app), 360 nails jittered by ±0.25 of the spacing, set-up chosen per
@@ -82,7 +84,8 @@ but looks textured up close.
    - -0.68 in the standard build (9/11).
 
    The gain grows with thread width, which is where the per-pixel model is
-   weakest. The cost is time: 1-3 minutes per solve instead of seconds.
+   weakest. The cost is time: about 35 s for 3000 lines instead of ~17 s
+   for the greedy with its stop (one core), after making the gradient refresh cheap.
 3. **Stop where the real piece is best.** On 9 of 11 images the greedy
    runs past the best physical piece; the stop is free.
 4. **Materials set the ceiling:**
@@ -112,8 +115,9 @@ but looks textured up close.
 4. Input scoring and set-up choice before a full solve (cheap; reuses
    1-3).
 5. Thread width, nail count and layout advice (made answerable by 1).
-6. Speed: the fast engine takes seconds, the eye engine 1-3 minutes;
-   settings for a browser are measured in `results/engine/`.
+6. Speed: the fast engine takes ~17 s with its stop, the eye engine ~35 s for 3000
+   lines on one core; lighter settings for a browser are measured in
+   `results/engine/knobs.md`.
 7. Slower solving for higher quality: there is a dial, but it is small.
    Refreshing the eye gradient after every chord gives about -0.15 dL at
    2.3× the time; local search on the real piece a further -0.05 to -0.07
@@ -127,7 +131,7 @@ but looks textured up close.
 |---|---|---|---|---|
 | 1 | eye engine (or at least the physical model + L*) in the app's worker | -3 % to -7 % on the app's board | model: 1-2 days; eye engine: 1-2 weeks (FFT, hi-res buffer) | solve time and memory in a browser |
 | 2 | black + white thread on a toned board, set-up chosen per image | -19 % to -26 % | 3-5 days | white streaks; needs a toned board and a second spool |
-| 3 | standard build advice: thread width for the budget, 360 jittered nails | to -33 % (greedy), -37 % (eye engine) | 1 day + drilling template | ~0.7 h more drilling; slight texture at 1 m |
+| 3 | standard build advice: thread width for the budget, 360 jittered nails | to -33 % (greedy), -38 % (eye engine) | 1 day + drilling template | ~0.7 h more drilling; slight texture at 1 m |
 | 4 | effort dial + input score | fewer lines for nearly the same likeness | 1-2 days | low |
 | 5 | options: interior nails (two-tone), colour palettes | -0.67 dL; -36 % colour error | days each | build effort; scalloped teeth; colour costs lightness |
 

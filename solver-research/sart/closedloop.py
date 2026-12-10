@@ -14,7 +14,9 @@ This engine changes the objective, not the search:
 - gain of a chord: the drop in eye-blurred L* error it would cause, to
   second order: -sum(g dR) - h sum(s dR^2) (`perceptual.Perceptual.terms`),
   with dR from the layered model on the real state. g and s are refreshed
-  every few chords (two FFT blurs);
+  after every chord (two float32 FFT blurs, ~5 ms; `grad_every=4` as in
+  the bake-off is ~1.6x faster and ~0.15 dL worse in the standard build,
+  `results/engine/knobs.md`);
 - stop: every `check_every` chords the perceived error of the real piece
   is recorded; the plan is cut where it was lowest.
 
@@ -25,8 +27,11 @@ held-out portrait, physical dL at 2 m): -0.56 dL on two-tone at 4000
 lines (better on 11/11), -0.17 on black on white, -0.68 in the
 recommended 0.3 mm / 360-nail build (9/11); beam search, lookahead,
 annealing, ruin-and-recreate and global relaxations around the model
-engine gave nothing. It costs ~10-20x the model engine's time (~2-3 min
-for 4000 lines on one core) and one float32 buffer of (pitch /
+engine gave nothing. With the gradient refreshed every chord (the
+default since `experiments/x_engine_knobs.py`) the standard build gets
+8.92 against the greedy's 9.70 and the app's 14.41. It costs ~2-3x the
+model engine's time (~35 s for 3000 lines on one core) and one float32
+buffer of (pitch /
 0.1 mm)^2 hi-res pixels per working pixel per thread (144 MB per thread on
 a 600 mm board).
 
@@ -123,8 +128,8 @@ class EyeSolve(NamedTuple):
 
 
 def solve(lp: LayerProblem, max_lines: int, distance_mm: float = 2000.0,
-          check_every: int = 100, grad_every: int = 4, weights=None,
-          starts=None, hires_mm: float = 0.1, fast_grad: bool = False) -> EyeSolve:
+          check_every: int = 100, grad_every: int = 1, weights=None,
+          starts=None, hires_mm: float = 0.1, fast_grad: bool = True) -> EyeSolve:
     """Lay up to `max_lines` chords in total, fewer if no chord of any
     thread is predicted to help. Checkpoints at 0, every `check_every`
     chords and the end. weights: optional importance per working pixel
@@ -134,7 +139,9 @@ def solve(lp: LayerProblem, max_lines: int, distance_mm: float = 2000.0,
     thread; default the first nail of each thread's best chord on the bare
     board. hires_mm: pixel size of the real piece (at most half the thread
     width is used); memory goes as 1 / hires_mm^2. fast_grad: refresh the
-    gradient with float32 FFTs (`Perceptual.terms(fast=True)`, ~4x faster)."""
+    gradient with float32 FFTs (`Perceptual.terms(fast=True)`, ~4x faster,
+    the same pieces in every test). The bake-off's settings were
+    grad_every=4, fast_grad=False."""
     if lp.C != 1:
         raise ValueError('the eye engine handles grey problems only')
     if check_every < 1 or grad_every < 1:

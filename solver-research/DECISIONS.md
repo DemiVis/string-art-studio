@@ -236,4 +236,11 @@ the effort dial and whose predicted error doubles as the input score.
   exactly on 5 of 6 full-size runs; the sixth differs by 0.003 dL. Its
   read-back is exact, where the bake-off's was approximate between full
   resyncs.
+- **Defaults after the settings study** (`results/engine/knobs.md`): the
+  eye gradient is refreshed after every chord, with float32 FFTs. It
+  gives the same pieces as float64 and is about 1.2x the bake-off's time.
+  It is better on 5/5 study images and on 7/11 in the full run (8.92 vs
+  9.02). The real piece stays at 0.1 mm and the grid at 250 px. Both can
+  be coarsened (0.15 mm, 200 px) without measurable loss when memory or
+  time is short, e.g. in a browser.
 

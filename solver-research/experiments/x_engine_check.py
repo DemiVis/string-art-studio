@@ -1,5 +1,6 @@
-"""Does the clean eye engine (sart.closedloop via sart.solver.solve) give the
-same pieces as the bake-off's research code? Compares, image by image, the
+"""Does the clean eye engine (sart.closedloop), run with the bake-off's
+settings (gradient every 4 chords, float64 FFTs), give the same pieces as
+the bake-off's research code? Compares, image by image, the
 paths the API returns with those stored by family E (two-tone,
 `results/bakeoff/E_twotone/`) and by the classic run of the same solver
 (`results/bakeoff/X_percloop/`), and the physical scores.
@@ -19,7 +20,8 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, 'bakeoff'))
-from common import OUT, score, solver, testset  # noqa: E402
+from common import OUT, layers, score, solver, testset  # noqa: E402
+from sart import closedloop  # noqa: E402
 
 STORED = {'two-tone': ('E_twotone', 'rows_two-tone.json'), 'classic': ('X_percloop', 'rows_classic.json')}
 
@@ -29,7 +31,12 @@ def run(job):
     img = testset.load(name)
     setup = solver.PRESETS[preset]
     t0 = time.perf_counter()
-    plan = solver.solve(img, setup, budget)          # eye engine, stop
+    # the engine with the bake-off's settings (the defaults have moved on:
+    # gradient every chord, float32 FFTs), cut at the real-piece stop
+    r = closedloop.solve(solver._problem(img, setup), budget, grad_every=4, fast_grad=False)
+    plan = solver.Plan(setup, layers.prefix(r.paths, r.order, r.best), r.order[:r.best],
+                       r.gains[:r.best], float('nan'), float('nan'), engine='eye',
+                       checkpoints=r.checkpoints)
     solve_s = time.perf_counter() - t0
     tag, rows = STORED[preset]
     old = np.load(os.path.join(OUT, tag, f'{preset}_{budget}_{name}.npz'))

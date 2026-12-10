@@ -47,7 +47,8 @@ def main():
                 continue
             z = np.load(f)
             paths = [z[k].astype(np.int64) for k in z.files]
-            setup = gallery._rec_setup(name) if sk == 'rec' else SETUPS[sk]
+            setup = (gallery._rec_setup(name) if sk == 'rec' else gallery._api_setup(name) if sk == 'api'
+                     else SETUPS[sk])
             v, c = gallery.render(paths, setup, crop=True)
             save(v, os.path.join(DEST, f'{e}_{name}.jpg'), a.px)
             save(c, os.path.join(DEST, f'{e}_{name}_1m.jpg'), a.px)

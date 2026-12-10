@@ -18,7 +18,8 @@ What it does (evidence: RESEARCH_LOG.md, E01-E11 and the bake-off):
   'eye' (default): the drop in eye-blurred L* error of the real piece
     (opaque thread of the real width at <= 0.1 mm), `closedloop.py`.
     Best in the bake-off: -0.56 dL on two-tone, -0.68 in the 'standard'
-    build; ~10-20x slower (about 2-3 min for 4000 lines on one core);
+    build (-0.78 with its current defaults); about 2-3x the model
+    engine's time (~35 s for 3000 lines on one core);
   'model': per-pixel L* error of the layered model (`layers.py`), seconds;
     used to rank set-ups (`choose_setup`);
 - stop=True cuts the plan where the real piece, seen by the eye model at
@@ -84,7 +85,7 @@ class Setup:
 
 # Builds (E10, DECISIONS D12): board geometry, thread width and line budget.
 # 'standard' is the recommended default (-33 % dL against the app with the
-# model engine at about the same build time; -37 % with the eye engine).
+# model engine at about the same build time; -38 % with the eye engine).
 BUILDS = {
     'standard': dict(nails=360, jitter=0.25, thread_mm=0.30, lines=3000),   # ~2.9 h of stringing
     'quick': dict(nails=360, jitter=0.25, thread_mm=0.45, lines=2000),      # ~1.8 h, coarser up close

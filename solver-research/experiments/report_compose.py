@@ -21,8 +21,10 @@ NAMES = {'app': 'the app today', 'greedy': 'physical greedy', 'greedy_stop': 'gr
          'A': 'A: perceptual greedy', 'B': 'B: annealing', 'C': 'C: beam search',
          'D': 'D: global relaxation', 'X_classic': 'E: eye engine',
          'tt_greedy': 'two-tone, greedy', 'tt_E': 'two-tone, eye engine',
-         'rec_greedy': 'standard, greedy + stop', 'rec_E': 'standard, eye engine'}
-SHORT = {'tt_greedy': 'greedy', 'tt_E': 'eye engine', 'rec_greedy': 'greedy + stop', 'rec_E': 'eye engine'}
+         'rec_greedy': 'standard, greedy + stop', 'rec_E': 'standard, eye engine',
+         'api': 'standard, eye engine'}
+SHORT = {'tt_greedy': 'greedy', 'tt_E': 'eye engine', 'rec_greedy': 'greedy + stop', 'rec_E': 'eye engine',
+         'api': 'eye engine'}
 
 
 def font(size, bold=False):
@@ -83,7 +85,7 @@ def main():
     # hero: photo / app / recommended build with the eye engine
     imgs = ['lincoln', 'cat', 'bust', 'cameraman']
     save(grid([[photo_tile(n, px) for n in imgs], [result_tile('app', n, px) for n in imgs],
-               [result_tile('rec_E', n, px) for n in imgs]]), 'fig_hero.jpg')
+               [result_tile('api', n, px) for n in imgs]]), 'fig_hero.jpg')
     # solver families, black on white, 4000 lines
     fam = ['app', 'greedy', 'greedy_stop', 'A', 'B', 'C', 'D', 'X_classic']
     save(grid([[photo_tile('cat', 250)] + [result_tile(e, 'cat', 250) for e in fam],
@@ -98,7 +100,7 @@ def main():
     # the recommended build
     imgs = ['lincoln', 'cat', 'horse', 'bust']
     save(grid([[photo_tile(n, 260), result_tile('app', n, 260), result_tile('rec_greedy', n, 260),
-                result_tile('rec_E', n, 260), result_tile('rec_E', n, 260, crop=True)] for n in imgs]),
+                result_tile('api', n, 260), result_tile('api', n, 260, crop=True)] for n in imgs]),
          'fig_build.jpg')
     # interior nails (W1 contact sheet: rows lincoln, astronaut, cat; 6 cells of 380 px)
     sh = os.path.join(RES, 'bakeoff', 'W1_geometry', 'sheet_tt_2ring_4000.jpg')

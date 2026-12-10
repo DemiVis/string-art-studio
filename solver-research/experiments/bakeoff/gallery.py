@@ -38,6 +38,7 @@ ENTRIES = {
     'tt_E': ('E_twotone', 'two-tone_4000_{}.npz', 'two-tone', 'two-tone, E solver'),
     'rec_greedy': ('X_final', 'greedy_stop_{}.npz', 'rec', 'recommended build, greedy+stop'),
     'rec_E': ('X_final', 'percloop_{}.npz', 'rec', 'recommended build, E solver'),
+    'api': ('../x_api_final', '{}.npz', 'api', 'standard build, sart defaults'),
 }
 
 
@@ -45,6 +46,14 @@ def _rec_setup(name):
     """The set-up X_final chose for this image (from its rows)."""
     import json
     rows = json.load(open(os.path.join(OUT, 'X_final', 'rows.json')))
+    key = next(r['setup'] for r in rows if r['image'] == name)
+    return replace(solver.PRESETS[key], **REC)
+
+
+def _api_setup(name):
+    """The set-up experiments/x_api_final.py chose for this image."""
+    import json
+    rows = json.load(open(os.path.join(OUT, '..', 'x_api_final', 'rows.json')))
     key = next(r['setup'] for r in rows if r['image'] == name)
     return replace(solver.PRESETS[key], **REC)
 
@@ -92,7 +101,7 @@ def row(name, entries, px=260, crop=False):
             continue
         z = np.load(f)
         paths = [z[k].astype(np.int64) for k in z.files]
-        setup = _rec_setup(name) if sk == 'rec' else SETUPS[sk]
+        setup = _rec_setup(name) if sk == 'rec' else _api_setup(name) if sk == 'api' else SETUPS[sk]
         v, c = render(paths, setup, crop=crop)
         s = score(paths, setup, name)
         lines = [label[:40], f"dL {s['dL_2m']:.2f} | {sum(len(p) - 1 for p in paths)} lines"]

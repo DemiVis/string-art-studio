@@ -478,5 +478,45 @@
   "dL_1m": 15.06,
   "lines": 3000,
   "thread_m": 1514
+ },
+ "api_lincoln": {
+  "label": "standard build, sart defaults",
+  "setup": "two-tone-wk",
+  "dL_2m": 7.12,
+  "dL_1m": 8.89,
+  "lines": 3000,
+  "thread_m": 1413
+ },
+ "api_cat": {
+  "label": "standard build, sart defaults",
+  "setup": "two-tone-wk",
+  "dL_2m": 3.87,
+  "dL_1m": 6.3,
+  "lines": 3000,
+  "thread_m": 1551
+ },
+ "api_bust": {
+  "label": "standard build, sart defaults",
+  "setup": "light-two-tone",
+  "dL_2m": 7.12,
+  "dL_1m": 8.75,
+  "lines": 3000,
+  "thread_m": 1440
+ },
+ "api_cameraman": {
+  "label": "standard build, sart defaults",
+  "setup": "two-tone",
+  "dL_2m": 8.07,
+  "dL_1m": 9.74,
+  "lines": 3000,
+  "thread_m": 1470
+ },
+ "api_horse": {
+  "label": "standard build, sart defaults",
+  "setup": "white-two-tone",
+  "dL_2m": 12.88,
+  "dL_1m": 15.02,
+  "lines": 3000,
+  "thread_m": 1512
  }
 }

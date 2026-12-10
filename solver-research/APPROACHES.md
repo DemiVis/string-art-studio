@@ -32,8 +32,11 @@ and most in the recommended build (-0.68, 9/11).
 - 360 jittered nails.
 
 Together with the eye engine, they cut the perceived error of the finished
-piece by **37 % against the app**, better on 11/11 images, at the app's
-build time. On the held-out portrait the cut is **47 %** (13.60 → 7.20).
+piece by **38 % against the app**, better on 11/11 images, at the app's
+build time (dL 14.41 → 8.92). On the held-out portrait the cut is **48 %**
+(13.60 → 7.12). These are the numbers through the public API with its
+defaults. The bake-off's run of the same pipeline gave 9.02 and 7.20,
+with the eye gradient refreshed every 4 chords instead of every chord.
 
 ![The app today against the recommended build with the eye engine](results/report/fig_hero.jpg)
 
@@ -85,7 +88,8 @@ Mean dL at 2 m over the 11 test images (lower is better):
 | + eye engine | 11.18 | -22 % |
 | set-up chosen per image (5 presets) | 10.62 | -26 % |
 | standard build (3000 lines of 0.3 mm, 360 jittered nails, auto set-up), greedy + stop | 9.70 | -33 % |
-| **standard build, eye engine** | **9.02** | **-37 %** |
+| standard build, eye engine (bake-off settings) | 9.02 | -37 % |
+| **standard build, eye engine (sart defaults: gradient every chord)** | **8.92** | **-38 %** |
 
 ---
 
@@ -249,8 +253,10 @@ the real-piece stop.
 | held-out portrait, standard build | 3000 | 7.57 | **7.20** | |
 
 The gain grows with thread width and overlap, which is where the per-pixel
-model is weakest. Its cost is time: about 2-3 minutes for 3000-4000 lines
-on one core, against seconds for the greedy. Memory is one float32 buffer
+model is weakest. In the bake-off its cost was time: about 2-3 minutes
+for 3000-4000 lines on one core, against seconds for the greedy. A cheaper
+gradient refresh has since brought that to about 35 s for 3000 lines, with
+better pieces (Part 3). Memory is one float32 buffer
 per thread at 0.1 mm (144 MB on a 600 mm board). It does not fix the white
 streaks of white-on-top two-tone. MS-SSIM is flat.
 
@@ -355,7 +361,7 @@ angles than 240.
 **Result:** about half the ring moiré is removed, and 360 nails beat 240
 on every image. Combined with the auto set-up and the thread-width rule,
 this is the **standard build**: 3000 lines of 0.3 mm thread, 9.70 with the
-greedy (-33 %), 9.02 with the eye engine (-37 %). It costs about 0.7 h
+greedy (-33 %), 8.92 with the eye engine (-38 %). It costs about 0.7 h
 more drilling.
 
 ## 2.5 Interior nails (W1)
@@ -456,7 +462,7 @@ is the predictor.
    doubles as an input score.
 2. **Solve with the eye engine** at 250 px on the chosen set-up and build:
    the joint greedy over the threads, each chord judged by the eye-blurred
-   error of the real piece (about 2-3 min).
+   error of the real piece (about 35 s for 3000 lines).
 3. **Stop where the real piece is best**, recorded every 100 lines.
 4. **Hand over the plan.** Each thread's nail sequence and the nail angles
    for drilling. Every prefix is a valid piece with a predicted likeness:
@@ -466,13 +472,46 @@ is the predictor.
 
 ![The recommended build: greedy with stop against the eye engine](results/report/fig_build.jpg)
 
+## The engine's settings: speed, memory, and slower-for-better
+
+The eye engine has a few settings. Each was changed alone in the
+standard build (5 images, 3000 lines; `experiments/x_engine_knobs.py`,
+`results/engine/knobs.md`):
+
+| setting | dL 2 m | MS-SSIM | time (idle machine, cat) | peak memory |
+|---|---|---|---|---|
+| bake-off: gradient every 4 chords | 8.03 | 0.766 | 29 s | 633 MB |
+| gradient every 16 chords | 8.35 | 0.741 | | |
+| **gradient every chord, float32 FFTs (now the default)** | **7.87** | **0.778** | 34 s | 632 MB |
+| gradient every chord, float64 FFTs | 7.87 | 0.778 | 69 s | |
+| real piece at 0.15 mm instead of 0.1 mm | 8.01 | 0.766 | | 481 MB |
+| 200 px working grid instead of 250 | 8.05 | 0.764 | ~25 % faster | 597 MB |
+| model's own coverage as the state (real piece only at checkpoints) | 8.11 | 0.762 | | |
+| the greedy + real-piece stop, for reference | 8.52 | 0.769 | 17 s | 632 MB |
+
+What the table shows:
+- **How often the eye gradient is refreshed is a real quality dial.**
+  Every chord beats every fourth on all 5 images. With float32 FFTs it
+  costs only 1.2× the time and gives the same pieces as float64, so it is
+  now the default.
+- **Full set, through the public API:** 9.02 → 8.92, MS-SSIM 0.749 →
+  0.762. It is better on 7/11 images; bust and eagle get slightly worse.
+- **Memory can be cut without losing likeness.** A 0.15 mm real piece
+  (for 0.3 mm thread) and a 200 px grid both keep it. Most of the peak
+  memory is the chord cache (360 nails × 250 px), not the real piece.
+- **A lighter variant for a browser:** the eye objective on the model's
+  own coverage, with the real piece rendered only at checkpoints for the
+  stop, keeps about 80 % of the eye engine's gain over the greedy.
+- **For more quality with more time:** nail-by-nail search on the real
+  piece (W4) adds about 0.05-0.07 for 100 s more.
+
 ## Trade-offs
 
 | choice | likeness (dL, 11 images) | cost | risk |
 |---|---|---|---|
-| eye engine instead of the greedy | -0.2 (black on white) to -0.7 (standard build) | ~2-3 min instead of seconds; 144 MB per thread | low: same search, validated on 12 images |
+| eye engine instead of the greedy | -0.2 (black on white) to -0.8 (standard build) | ~35 s for 3000 lines instead of ~15 s; 144 MB per thread | low: same search, validated on 12 images |
 | toned board + white thread (two-tone) | -19 % to -26 % | a painted board and a second spool | white streaks over dark areas; model not yet checked against a photographed build |
-| standard build: 0.3 mm thread, 3000 lines, 360 jittered nails | -33 % (greedy), -37 % (eye engine) | same stringing time as the app, ~0.7 h more drilling | thicker thread is slightly textured at 1 m |
+| standard build: 0.3 mm thread, 3000 lines, 360 jittered nails | -33 % (greedy), -38 % (eye engine) | same stringing time as the app, ~0.7 h more drilling | thicker thread is slightly textured at 1 m |
 | quick build: 0.45 mm, 2000 lines | -31 % | 1.8 h stringing instead of 3.0 h | visibly textured close up |
 | interior nails (two-tone only) | a further -0.67 | +45 % holes, drilled to < 1 mm; ~9 wraps per inner nail | scalloped teeth at 1 m |
 | thicker black than white in two-tone (0.45 / 0.3 mm) | a further -0.2 | two spools of different widths | small, within noise on the held-out portrait |
@@ -501,7 +540,11 @@ is the predictor.
 
 - `sart/closedloop.py` is the eye engine. `sart/solver.solve` uses it by
   default (`engine='eye'`, `stop=True`); `engine='model'` is the fast
-  greedy.
+  greedy. The eye gradient is refreshed after every chord with float32
+  FFTs (about 35 s for 3000 lines in the standard build on one core).
+- Through the public API alone (`experiments/x_api_final.py`), the
+  standard build gets 8.92 against the app's 14.41: better on 11/11
+  images, and 7.12 on the held-out portrait.
 - `BUILDS` holds the standard, quick and app boards, and the CLI builds
   the recommended piece by default.
 - On two-tone it reproduces the bake-off's paths exactly (5 of 6 check
