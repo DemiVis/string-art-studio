@@ -72,6 +72,7 @@ CASES = {
 # the bake-off's engine settings (pinned: closedloop.solve's defaults may move);
 # fast_grad=False is the float64 gradient (Perceptual.terms(fast=False))
 GRAD_EVERY, HIRES_MM, DISTANCE_MM = 4, 0.1, 2000.0
+FAST_GRAD = False      # --grad-every / --fast-grad override these (the JS gradient is always float64)
 N_CHORDS = 120                # fixed chords laid on the RealPiece stage check
 MAX_HIRES_DUMP = 120 << 20    # dump the hi-res buffers themselves below this many bytes
 
@@ -123,7 +124,7 @@ def export(case: str, out: str):
     angles = nail_angles(setup)
     problem = {
         'case': case, 'image': c['image'], 'preset': c['preset'], 'lines': c['lines'],
-        'check_every': c['check_every'], 'grad_every': GRAD_EVERY, 'hires_mm': HIRES_MM,
+        'check_every': c['check_every'], 'grad_every': GRAD_EVERY, 'fast_grad': FAST_GRAD, 'hires_mm': HIRES_MM,
         'distance_mm': DISTANCE_MM,
         'setup': dict(asdict(setup), threads=list(setup.threads)),
         'angles': np.asarray(angles, np.float64).tolist(),
@@ -211,7 +212,7 @@ def solve_only(case: str, out: str):
     compiled code is loaded by a tiny warm-up solve first."""
     warm = solver._problem(testset.load('cat'), replace(case_setup(case), nails=60, working_px=40,
                                                         diameter_mm=40.0))   # small hi-res buffers
-    closedloop.solve(warm, 8, check_every=4, grad_every=GRAD_EVERY, hires_mm=HIRES_MM, fast_grad=False)
+    closedloop.solve(warm, 8, check_every=4, grad_every=GRAD_EVERY, hires_mm=HIRES_MM, fast_grad=FAST_GRAD)
     del warm
     c = CASES[case]
     rss0 = peak_rss_kb()
@@ -219,7 +220,7 @@ def solve_only(case: str, out: str):
     lp = case_problem(case)
     t1 = time.perf_counter()
     r = closedloop.solve(lp, c['lines'], distance_mm=DISTANCE_MM, check_every=c['check_every'],
-                         grad_every=GRAD_EVERY, hires_mm=HIRES_MM, fast_grad=False)
+                         grad_every=GRAD_EVERY, hires_mm=HIRES_MM, fast_grad=FAST_GRAD)
     t2 = time.perf_counter()
     res = {'engine': 'python', 'paths': [p.tolist() for p in r.paths], 'order': r.order.tolist(),
            'gains': r.gains.tolist(), 'checkpoints': r.checkpoints.tolist(), 'best': r.best,
@@ -273,7 +274,14 @@ def main(argv=None):
     ap.add_argument('--out', help='output directory (default scratch/eyeengine/<case>)')
     ap.add_argument('--no-solve', action='store_true', help='skip the full closedloop.solve')
     ap.add_argument('--solve-only', action='store_true', help=argparse.SUPPRESS)
+    ap.add_argument('--grad-every', type=int, default=4,
+                    help='gradient refresh interval (default 4, the bake-off setting; sart defaults to 1)')
+    ap.add_argument('--fast-grad', action='store_true',
+                    help="Python's float32 gradient (sart's default); the JS one is float64, so "
+                         'long solves may eventually diverge')
     a = ap.parse_args(argv)
+    global GRAD_EVERY, FAST_GRAD
+    GRAD_EVERY, FAST_GRAD = a.grad_every, a.fast_grad
     if a.case == 'score':
         if not a.result:
             ap.error('score needs a solve result file')
@@ -289,7 +297,8 @@ def main(argv=None):
     export(a.case, out)
     if not a.no_solve:
         # a fresh process, so its time and peak memory are the solve's alone
-        subprocess.run([sys.executable, os.path.abspath(__file__), a.case, '--out', out, '--solve-only'],
+        subprocess.run([sys.executable, os.path.abspath(__file__), a.case, '--out', out, '--solve-only',
+                        '--grad-every', str(GRAD_EVERY)] + (['--fast-grad'] if FAST_GRAD else []),
                        check=True)
 
 

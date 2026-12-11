@@ -151,12 +151,12 @@ const lp = layerProblem(prob);
 // 3. the eye model
 const eye = new Perceptual(lp, problemJson.distance_mm);
 {
-  row('eye', 'mtf max rel diff', relDiff(eye.mtf, load('mtf')).ofMax);
+  row('eye', 'mtf max rel diff', relDiff(eye.mtf, load('mtf')).ofMax, relDiff(eye.mtf, load('mtf')).ofMax < 1e-12);
   row('eye', 'mask: entries differing', mismatches(eye.w, load('mask_w')), mismatches(eye.w, load('mask_w')) === 0);
   const tv = maxAbs(eye.tView, load('t_view'));
   row('eye', 't_view max abs diff (L*/100)', tv, tv < 1e-12);
   const h = eye.lineOverlap();
-  row('eye', 'h (line overlap) rel diff', Math.abs(h - ref.h) / ref.h);
+  row('eye', 'h (line overlap) rel diff', Math.abs(h - ref.h) / ref.h, Math.abs(h - ref.h) / ref.h < 1e-12);
 }
 
 // 4. the real piece after the fixed chords
@@ -196,8 +196,9 @@ const eye = new Perceptual(lp, problemJson.distance_mm);
   row('terms', 'g: max rel diff (|g| >= 1e-3 max)', dg.elementwise);
   row('terms', 's: max|diff| / max|s|', ds.ofMax, ds.ofMax < 1e-9);
   row('terms', 's: max rel diff (|s| >= 1e-3 max)', ds.elementwise);
-  row('terms', 'error v rel diff', Math.abs(v - ref.terms_v) / ref.terms_v);
-  row('terms', 'dL(R) abs diff', Math.abs(eye.dL(R) - ref.dL_R));
+  row('terms', 'error v rel diff', Math.abs(v - ref.terms_v) / ref.terms_v,
+      Math.abs(v - ref.terms_v) / ref.terms_v < 1e-12);
+  row('terms', 'dL(R) abs diff', Math.abs(eye.dL(R) - ref.dL_R), Math.abs(eye.dL(R) - ref.dL_R) < 1e-9);
 }
 
 // ── end to end ──────────────────────────────────────────────────────────
@@ -229,7 +230,8 @@ if (!flag('--stages-only')) {
     let gr = 0;
     for (let i = 0; i < common; i++) gr = Math.max(gr, Math.abs(js.gains[i] - py.gains[i]) / Math.abs(py.gains[i]));
     // ~1e-14 with Python's float64 gradient; ~1e-7 would mean its float32 one (fast_grad)
-    row('solve', 'gains max rel diff (common prefix)', gr, gr < 1e-9);
+    // Python's float32 gradient (--fast-grad) differs from this float64 one by ~1e-7
+    row('solve', 'gains max rel diff (common prefix)', gr, gr < (problemJson.fast_grad ? 1e-4 : 1e-9));
     const cpPy = new Map(py.checkpoints.map(([n, d]) => [n, d]));
     let dcp = 0, dcpPre = 0;
     for (const [n, d] of js.checkpoints) {
@@ -239,7 +241,7 @@ if (!flag('--stages-only')) {
       if (first < 0 || n <= first) dcpPre = Math.max(dcpPre, diff);
     }
     row('solve', 'checkpoint dL max abs diff (all)', dcp);
-    row('solve', 'checkpoint dL max abs diff (before divergence)', dcpPre);
+    row('solve', 'checkpoint dL max abs diff (before divergence)', dcpPre, dcpPre < 1e-9);
     row('solve', 'best (JS / Python)', `${js.best} / ${py.best}`, js.best === py.best);
     const last = (r) => r.checkpoints[r.checkpoints.length - 1][1];
     const minCp = (r) => Math.min(...r.checkpoints.map((c) => c[1]));
@@ -269,4 +271,12 @@ if (!flag('--stages-only')) {
 const w = [0, 1, 2].map((i) => Math.max(...rows.map((r) => r[i].length)));
 console.log(`\ncase ${problemJson.case}${flag('--py-trig') ? ' (Python nail positions)' : ''}`);
 for (const r of rows) console.log(`${r[0].padEnd(w[0])}  ${r[1].padEnd(w[1])}  ${r[2].padStart(w[2])}  ${r[3]}`);
+// Tolerances are guards, far looser than what is observed (~1e-15 relative
+// where the FFTs differ, exact elsewhere). Any DIFF fails the run.
+const failed = rows.filter((r) => r[3] === 'DIFF');
 writeFileSync(join(dir, flag('--py-trig') ? 'check_pytrig.json' : 'check.json'), JSON.stringify(report, null, 1));
+if (failed.length) {
+  console.error(`\n${failed.length} check(s) failed: ${failed.map((r) => `${r[0]} / ${r[1]}`).join('; ')}`);
+  process.exit(1);
+}
+console.log('\nall checks passed');

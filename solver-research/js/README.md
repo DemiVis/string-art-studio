@@ -24,9 +24,21 @@ const r = solve(problem, { maxLines: 4000 });   // gradEvery 4, checkEvery 100, 
 const plan = prefix(r.paths, r.order, r.best);  // the plan, cut where it looked best
 ```
 
-An optional `onProgress(lines, dL)` is called at every checkpoint. The
-module also exports the building blocks (`layerProblem`, `Perceptual`,
-`RealPiece`, `FFT`, `EyeBlur`, ...), which the check uses.
+An optional `onProgress(lines, dL)` is called at every checkpoint. If it
+returns `false`, the solve stops there and returns what it has, with
+`stopped: true`; `best` is then the best checkpoint so far.
+
+Other behaviour:
+- `solve` rejects bad input before allocating anything: non-integer
+  intervals, `hiresMm <= 0`, a target that is the wrong size or outside
+  [0, 1].
+- `estimateMemory(setup, {hiresMm})` gives the bytes of the large buffers
+  beforehand.
+- The module also exports building blocks (`layerProblem`, `Perceptual`,
+  `RealPiece`, `FFT`, `EyeBlur`, ...). They exist for the check script and
+  are not a stable API.
+- The Python's `starts` and `weights` options are not ported.
+- An `FFT` instance keeps scratch buffers, so use one per worker.
 
 ## How it matches the Python
 
@@ -34,9 +46,13 @@ module also exports the building blocks (`layerProblem`, `Perceptual`,
   and every gain except for the gradient's last bits.
   - Nail positions use a correctly rounded `cos`/`sin` (double-double). V8's
     `Math.cos`/`Math.sin` differ from glibc on 3 to 4 % of nail angles.
-    glibc itself is not always correctly rounded either (about 0.1 % of
-    angles), but no nail in the test cases is affected after the
-    `0.5 + 0.5 cos` rounding.
+  - glibc and numpy are not always correctly rounded either: about 0.26 %
+    of random angles differ by one ulp, and 0.1 % of nail positions after
+    `0.5 + 0.5 cos`. No nail in the test cases is affected.
+  - The Python reference can itself vary by machine (numpy may use SIMD
+    cos/sin; the hypot port assumes glibc >= 2.35). On another layout or
+    machine a nail can therefore differ by one ulp. `--py-trig` (feed
+    Python's own nail positions) separates that from a porting error.
   - `hypot` is glibc's algorithm, which numba calls. It matched glibc on
     400 000 random pairs.
 - **The eye blur:** this is a float64 FFT written here (mixed radix
@@ -65,10 +81,21 @@ node js/check_eyeengine.mjs scratch/eyeengine/a --score
 - the Python solve (`py_solve.json`, run in a fresh process with its time
   and peak memory).
 
-The checker compares the stages, runs the JS solve in a fresh Node process,
-compares the paths, and with `--score` scores both solves with the bake-off's
-physical score (`experiments/bakeoff/common.py`). `--py-trig` feeds Python's
-nail positions to the engine, to separate libm rounding from porting errors.
+The checker:
+- compares the stages;
+- runs the JS solve in a fresh Node process and compares the paths;
+- with `--score`, scores both solves with the bake-off's physical score
+  (`experiments/bakeoff/common.py`);
+- with `--py-trig`, feeds Python's nail positions to the engine, to
+  separate libm rounding from porting errors.
+
+It exits non-zero if any check fails. Its tolerances are guards, far
+looser than what is observed.
+
+`export_problem.py` pins the bake-off settings by default.
+`--grad-every 1 --fast-grad` compares against the Python defaults instead
+(float32 gradient). Case a at 300 lines then still gives identical paths,
+with gains within 4e-6.
 
 The cases:
 
@@ -102,14 +129,15 @@ not exercised. `best` is the same argmin in both.
 
 **Timing and memory.** One core; another experiment job was using 1 to 2 of
 the 4 cores. Each figure is over four runs, and includes building the
-problem (chord cache) and the setup.
+problem (chord cache) and the setup. The repeat timings came from an ad hoc
+script; the checker reports one run's time and peak memory.
 
 | | Node 22 (JS) | Python 3.13 + numba |
 |---|---|---|
 | b: s per 1000 lines | 9.1 to 10.6 (median 9.2) | 7.6 to 8.3 (median 7.8) |
 | c: s per 1000 lines | 8.5 to 9.4 (median 8.8) | 7.3 to 7.4 |
-| b: peak RSS (before the solve) | 427 to 453 MB (45) | 539 MB (177) |
-| c: peak RSS (before the solve) | 544 MB (45) | 651 MB (177) |
+| b: peak RSS | 427 to 453 MB | 539 MB |
+| c: peak RSS | 544 MB | 651 MB |
 | b with `gradEvery` 1: s per 1000 lines | 26.4 (float64) | 19.0 (float64), 10.5 (float32, the new default) |
 
 - Most of the memory is the real piece: one float32 buffer per thread, 144 MB
@@ -131,10 +159,15 @@ problem (chord cache) and the setup.
 - **The set-up chooser:** `solver.choose_setup` ranks presets with the fast
   model engine (`layers.joint_greedy`), which is not ported.
 - **A Web Worker wrapper:** a message protocol (problem in; progress and
-  result out), `onProgress` forwarded with `postMessage`, and a way to
-  cancel. `solve` runs synchronously, so cancelling means terminating the
-  worker. The result is plain arrays and numbers, so it structured-clones.
-  The module has been run in a Node worker thread in this form.
+  result out), with `onProgress` forwarded by `postMessage`.
+  - `solve` is synchronous, so a cancel message cannot arrive while it
+    runs. Either share a flag (a `SharedArrayBuffer` read in `onProgress`,
+    which returns `false` to stop with the partial result), or terminate
+    the worker and lose the run.
+  - Progress comes only every `checkEvery` lines.
+  - The result is plain arrays and numbers, so it structured-clones.
+  - The module was run once in a Node worker thread during development;
+    that test is not in the repository.
 - **Memory:** about 300 MB of typed arrays for a two-thread 600 mm board.
   That is fine on desktops, tight on phones. For threads of 0.3 mm or wider,
   `hiresMm: 0.15` cuts the real piece to about 44 %, and the Python study

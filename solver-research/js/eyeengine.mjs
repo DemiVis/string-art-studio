@@ -24,7 +24,10 @@
 // Grey only. No dependencies: runs in Node 18+ and in a Web Worker. Names
 // follow the Python (module, function) so the two read side by side. The
 // port reproduces the Python bit for bit wherever Python is deterministic
-// IEEE arithmetic (chord cache, real-piece render and read-back); the eye
+// IEEE arithmetic (chord cache, real-piece render and read-back; nail
+// positions use correctly rounded cos/sin, which libm matches on all but
+// ~0.1 % of nail positions, so on another layout or machine a nail can
+// differ by one ulp: see js/README.md); the eye
 // blur uses its own float64 FFT, so the gradient differs from numpy's in
 // the last bits (~3e-15 of its scale). The defaults (gradEvery 4, float64
 // gradient) are the bake-off's settings, Python's
@@ -860,7 +863,13 @@ export class RealPiece {
     this.opacity = opacity ?? lp.opacity;
     this.threads = lp.threads;
     this.board = lp.board;
-    this.T = Array.from({ length: lp.K }, () => new Float32Array(this.n * this.n).fill(1));
+    try {
+      this.T = Array.from({ length: lp.K }, () => new Float32Array(this.n * this.n).fill(1));
+    } catch (err) {
+      const mb = Math.round((4 * lp.K * this.n * this.n) / 2 ** 20);
+      throw new Error(`RealPiece: could not allocate ${mb} MB (${lp.K} x ${this.n}^2 float32); ` +
+                      'use a larger hiresMm (e.g. 0.15 for 0.3 mm thread), see estimateMemory', { cause: err });
+    }
     const xy = lp.xy01;
     this.px = xy.x.map((v) => (v * lp.diameterMm) / this.hmm - 0.5);
     this.py = xy.y.map((v) => (v * lp.diameterMm) / this.hmm - 0.5);
@@ -1029,8 +1038,7 @@ function bestChord(lp, k, dRdc, g, s, h) {
 export function solve(problem, {
   maxLines, gradEvery = 4, checkEvery = 100, hiresMm = 0.1, distanceMm = 2000.0, onProgress = null,
 } = {}) {
-  if (!(maxLines >= 0)) throw new Error('maxLines: a number of chords');
-  if (checkEvery < 1 || gradEvery < 1) throw new Error('checkEvery and gradEvery must be >= 1');
+  validate(problem, { maxLines, gradEvery, checkEvery, hiresMm, distanceMm });
   const lp = layerProblem(problem);
   const { K, nails: n, S } = lp, S2 = S * S;
   const eye = new Perceptual(lp, distanceMm);
@@ -1049,8 +1057,8 @@ export function solve(problem, {
   const paths = Array.from(at, (a) => [a]);
   const order = [], gains = [];
   const checkpoints = [[0, eye.dL(R)]];
-  if (onProgress) onProgress(0, checkpoints[0][1]);
-  for (let step = 1; step <= maxLines; step++) {
+  let stopped = onProgress ? onProgress(0, checkpoints[0][1]) === false : false;
+  for (let step = 1; step <= maxLines && !stopped; step++) {
     let bk = -1, bj = -1, bg = 0.0;
     for (let k = 0; k < K; k++) {
       const mv = bestMove(lp, k, at[k], used, dRdc, g, s, h);
@@ -1068,14 +1076,49 @@ export function solve(problem, {
     if (step % gradEvery === 0) ({ g, s } = eye.terms(R));
     if (step % checkEvery === 0) {
       checkpoints.push([step, eye.dL(R)]);
-      if (onProgress) onProgress(step, checkpoints[checkpoints.length - 1][1]);
+      if (onProgress && onProgress(step, checkpoints[checkpoints.length - 1][1]) === false) stopped = true;
     }
   }
   if (checkpoints[checkpoints.length - 1][0] !== order.length) {
     checkpoints.push([order.length, eye.dL(R)]);
-    if (onProgress) onProgress(order.length, checkpoints[checkpoints.length - 1][1]);
+    if (onProgress && !stopped) onProgress(order.length, checkpoints[checkpoints.length - 1][1]);
   }
   let bi = 0;                                       // EyeSolve.best: the first lowest checkpoint
   for (let i = 1; i < checkpoints.length; i++) if (checkpoints[i][1] < checkpoints[bi][1]) bi = i;
-  return { paths, order, gains, checkpoints, best: checkpoints[bi][0] };
+  return { paths, order, gains, checkpoints, best: checkpoints[bi][0], stopped };
+}
+
+/** Reject inputs the Python would reject, before anything large is allocated. */
+function validate(problem, { maxLines, gradEvery, checkEvery, hiresMm, distanceMm }) {
+  const isInt = (v) => Number.isInteger(v) && v >= 1;
+  if (!(maxLines >= 0) || !(Number.isFinite(maxLines) || maxLines === Infinity)) {
+    throw new Error('maxLines: a number of chords >= 0');
+  }
+  if (!isInt(gradEvery) || !isInt(checkEvery)) throw new Error('gradEvery and checkEvery: integers >= 1');
+  if (!(hiresMm > 0)) throw new Error('hiresMm must be > 0');
+  if (!(distanceMm > 0)) throw new Error('distanceMm must be > 0');
+  const st = problem?.setup ?? {};
+  if (!(st.thread_mm > 0) || !(st.diameter_mm > 0)) throw new Error('setup: thread_mm and diameter_mm must be > 0');
+  if (!(st.nails >= 2) || !(st.working_px >= 2)) throw new Error('setup: at least 2 nails and a 2 px grid');
+  const t = problem?.target;
+  if (!t || t.length !== st.working_px * st.working_px) throw new Error('target: working_px^2 values');
+  for (let i = 0; i < t.length; i++) {
+    if (!(t[i] >= 0 && t[i] <= 1)) throw new Error('target: sRGB values in [0, 1]');
+  }
+}
+
+/** Bytes the solve allocates for its large buffers, so a caller can pick a
+ * coarser hiresMm or refuse before allocating: the real piece (one float32
+ * buffer per thread) and the chord cache (index, coverage and scaled
+ * coverage per chord pixel; estimated from the chord lengths). */
+export function estimateMemory(setup, { hiresMm = 0.1 } = {}) {
+  const S = setup.working_px, pitch = setup.diameter_mm / S;
+  const m = Math.ceil(pitch / Math.min(hiresMm, setup.thread_mm / 2));
+  const K = setup.threads.length, n = S * m;
+  const realPiece = 4 * K * n * n;
+  // mean chord length ~ 0.85 x diameter; a Wu line has ~2 pixels per major-axis step
+  const chords = (setup.nails * (setup.nails - 1)) / 2;
+  const cachePixels = chords * 2 * 0.85 * S;
+  const cache = cachePixels * (4 + 1 + 4);
+  return { m, hiresPx: n, realPiece, cache, total: realPiece + cache };
 }
