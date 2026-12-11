@@ -785,3 +785,28 @@ The pipeline is `solver.BUILDS['standard']`, then `choose_setup` at
 - The predicted dL (the plan's own curve) is within 0.0-0.35 of the
   physical score.
 
+### The eye engine in JavaScript (`js/`, done by a subagent)
+
+- `js/eyeengine.mjs` is a dependency-free ES module covering the geometry,
+  the eye blur and the solve. It has its own mixed-radix and Bluestein FFT,
+  its own correctly rounded cos/sin (V8's differ from glibc's on 3-4 % of
+  nail angles), and glibc's hypot algorithm.
+- `tools/export_problem.py` dumps problems and Python reference results;
+  `js/check_eyeengine.mjs` compares them stage by stage.
+- Five cases: 80-250 px, 120-360 nails, 1-3 threads, up to 3000 lines,
+  bake-off settings. In all of them the following are identical:
+  - the chord cache;
+  - the real piece after 120 chords;
+  - every path;
+  - the physical score.
+- `t_view`, the gradient and the checkpoints agree to ~1e-15 relative;
+  the FFTs differ in the last bits.
+- Speed: Node takes ~9 s per 1000 lines against Python's ~7.5 s, and
+  peaks ~100 MB lower.
+- Refreshing the gradient after every chord costs 26 s per 1000 lines in
+  JS (float64), against 10.5 s in Python with float32 FFTs. A browser
+  version wants a WASM SIMD FFT, or the gradient every 4 chords
+  (-0.15 dL).
+- Not built: image resizing, the set-up chooser (model engine), and a
+  Web Worker wrapper with cancel.
+

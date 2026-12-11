@@ -153,6 +153,9 @@ against a real build.
   included), `SOURCES.md` (images and licences).
 - `sart/solver.py`: the API and CLI (`python -m sart.solver photo.jpg`).
   `sart/closedloop.py` is the eye engine. `tests/` holds the tests.
+- `js/eyeengine.mjs`: the eye engine ported to JavaScript for a browser
+  worker. It reproduces the Python's paths exactly on every check case.
+- The report page (private): https://claude.ai/artifact/HZQV758bpwd4FTp7RYAgbf
 - `results/bakeoff/*/REPORT.md`: one report per solver family and
   second-wave study.
 - `README.md`: setup and the command for every number.

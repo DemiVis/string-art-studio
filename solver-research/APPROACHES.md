@@ -561,6 +561,18 @@ What the table shows:
   exactly on 5 of 6 full-size check runs: all 3 two-tone and 2 of 3 black
   on white. The sixth (black-on-white cat) differs by 0.003 dL
   (`results/engine/check_4000.json`).
+- `js/eyeengine.mjs` is a dependency-free JavaScript port of the eye
+  engine, for Node and a browser Web Worker.
+  - Against the Python, on five cases (80-250 px, 120-360 nails, 1-3
+    threads, up to 3000 lines), it gives the same paths and the same
+    physical score.
+  - With the bake-off's settings it takes about 1.2× Python's time and less
+    memory.
+  - Refreshing the gradient after every chord is 2.5× slower in plain JS,
+    which has no float32 FFT. A browser version would want a WASM FFT, or
+    the lighter settings in the table above.
+  - Not yet built for the app: image loading, the set-up chooser and a
+    worker wrapper (`js/README.md`).
 - `tests/` checks:
   - the incremental real-piece state against a full render;
   - the gradient against finite differences;

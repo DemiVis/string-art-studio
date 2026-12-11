@@ -39,6 +39,14 @@ The **recommended solver** (reviewed; depends only on the first five):
 `tests/` checks the engines' invariants (`python -m pytest tests/ -q`, ~10 s
 after numba has compiled).
 
+`js/eyeengine.mjs` is the eye engine in JavaScript, with no dependencies,
+for Node or a browser Web Worker. Against the Python it gives identical
+paths and scores on every check case. To check it:
+
+    python tools/export_problem.py a && node js/check_eyeengine.mjs scratch/eyeengine/a --score
+
+See `js/README.md`.
+
 Research and exploration code (kept for reproducibility, not for reuse):
 `sart/core.py` (single-thread model and search strategies),
 `sart/relax.py` (continuous relaxation of the chord choice),
