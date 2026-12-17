@@ -1,0 +1,39 @@
+{
+ "threads": [
+  {
+   "thread": 0,
+   "chords": 1094,
+   "thread_m": 193.4
+  },
+  {
+   "thread": 1,
+   "chords": 1906,
+   "thread_m": 335.6
+  }
+ ],
+ "chords": 3000,
+ "machine_time_h": 1.66,
+ "s_per_chord": 1.99,
+ "max_wraps_on_a_peg": 26,
+ "stack_mm_on_busiest_peg": 3.6,
+ "peg_height_mm": 10.0,
+ "stack_fits": true,
+ "gap_between_pegs_mm": 1.62,
+ "xy_extent_mm": 203.0,
+ "bed_mm": [
+  220.0,
+  220.0
+ ],
+ "fits_bed": true,
+ "gcode_lines": 21014,
+ "settings": {
+  "peg_d": 1.0,
+  "peg_h": 10.0,
+  "clearance": 1.0,
+  "feed_mm_s": 150.0,
+  "accel_mm_s2": 1500.0,
+  "z_feed_mm_s": 15.0,
+  "z_hop": 1.5,
+  "wrap_depth": 2.5
+ }
+}

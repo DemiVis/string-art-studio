@@ -1,0 +1,41 @@
+[
+ {
+  "image": "cat",
+  "diameter_mm": 600.0,
+  "thread_mm": 0.3,
+  "nails": 360,
+  "view_mm": 2000.0,
+  "setup": "two-tone-wk",
+  "lines": 3000,
+  "dL": 3.87,
+  "ms_ssim": 0.854,
+  "thread_m": 1551.2,
+  "solve_s": 23.4
+ },
+ {
+  "image": "cat",
+  "diameter_mm": 200.0,
+  "thread_mm": 0.1,
+  "nails": 360,
+  "view_mm": 667.0,
+  "setup": "two-tone-wk",
+  "lines": 3000,
+  "dL": 3.82,
+  "ms_ssim": 0.977,
+  "thread_m": 516.5,
+  "solve_s": 19.7
+ },
+ {
+  "image": "cat",
+  "diameter_mm": 200.0,
+  "thread_mm": 0.1,
+  "nails": 240,
+  "view_mm": 667.0,
+  "setup": "two-tone-wk",
+  "lines": 3000,
+  "dL": 4.15,
+  "ms_ssim": 0.972,
+  "thread_m": 513.6,
+  "solve_s": 19.2
+ }
+]

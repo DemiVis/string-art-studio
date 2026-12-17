@@ -810,3 +810,82 @@ The pipeline is `solver.BUILDS['standard']`, then `choose_setup` at
 - Not built: image resizing, the set-up chooser (model engine), and a
   Web Worker wrapper with cancel.
 
+## 2026-12-17: an outside write-up, and building pieces with a 3D printer
+
+### possiblywrong.wordpress.com/2022/01/22/string-art/ (the user's link)
+
+How the post works:
+- one continuous thread, 256 pins;
+- each input pixel is upscaled to a b x b block (b = 16 worked better than
+  8 for the author);
+- opaque one-pixel threads, scored by the black fraction of each block;
+- greedy choice: the chord with the best *average* improvement over the
+  blocks it changes;
+- stop when that average turns negative;
+- staggered pins against moiré.
+
+Most of this we reached independently:
+- opaque thread at high resolution, box-averaged: `RealPiece`;
+- jittered nails (E10);
+- colour by layering (W3).
+
+The differences:
+- **Intensity scale.** The post scores linear intensity and found
+  CIEDE2000 made little difference. Here, L* and the eye blur mattered
+  (Benchmark 1, the bake-off).
+- **Average vs total improvement.** This was new, so it was tested inside
+  the eye engine (`experiments/x_avg_gain.py`, `results/x_avg_gain/`):
+  standard build, 6 images, set-ups as in the API run.
+  - The average version is worse on 5 of 6 images: mean dL 7.91 -> 8.00,
+    MS-SSIM 0.763 -> 0.759.
+  - It uses 3 % less thread.
+  - Only bust improves (7.12 -> 6.89).
+  - With a fixed line budget, the total is the right greedy score; the
+    average favours short chords and suits "stop when it stops helping"
+    without a budget.
+  - Verdict: not adopted.
+
+### A 3D printer as a string-art machine (`tools/plan_to_gcode.py`, `experiments/x_printer_scale.py`, `results/printer/`)
+
+**Scaling.** The physical model is scale-free. The standard build scaled
+by 1/3 is a 200 mm board with 0.1 mm thread, 360 nails and 3000 lines.
+Seen at 0.67 m, it scores like the 600 mm piece at 2 m: cat 3.82 vs 3.87.
+With 240 nails it scores 4.15. (MS-SSIM is not comparable across scales:
+its window is in mm.)
+
+So a printer-bed-sized piece is a faithful small-scale test of a full one.
+
+**The G-code tool.** `tools/plan_to_gcode.py` turns a plan into Marlin
+G-code for an XYZ printer whose hotend is replaced by a thread eyelet. For
+each chord the eyelet:
+1. travels above the pin tops;
+2. drops 2.5 mm below the top of the target pin, just outside the pin
+   circle on the incoming side;
+3. sweeps round the pin's outside;
+4. rises.
+
+The eyelet never enters the gaps between pins, so pins can sit close
+together. There is an M0 pause for the second spool.
+
+Estimates for cat at 3000 lines (150 mm/s XY, 15 mm/s Z, 1500 mm/s^2):
+- about 1.65 h of machine time (2.0 s per chord), against ~2.9 h by hand;
+- 196 + 336 m of thread;
+- busiest pin: 23-26 wraps, 3.3-3.6 mm of stacked thread on a 10 mm pin;
+- gaps between pins: 0.95 mm with 360 pins of 0.8 mm, 1.6 mm with 240
+  pins of 1.0 mm;
+- XY extent 203 mm, which fits a 220 mm bed.
+
+The first version circled each pin up close, so it needed the eyelet to
+pass between pins (about 3 mm pitch) and spent most of its time on Z.
+Both changes above came from that.
+
+**Prior builds** (Hackaday, Arduino blog):
+- Dring 2019: rotating board, no Z, angled nails;
+- Paul MH 2023: CNC gantry, Mega + RAMPS 1.4 (printer electronics);
+- Laarco's Autograph 2016: gantry, a Mega with a printer shield, and the
+  head raised as the piece grows.
+
+None documents a converted printer end to end.
+
+**Not tested on hardware.**
+

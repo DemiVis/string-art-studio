@@ -296,6 +296,33 @@ pieces are indistinguishable by eye. This is the only search in the
 whole study that helped, and it helped only because it was judged on
 the real piece.
 
+## 1.12 An outside method: possiblywrong (2022)
+
+**Approach.** A blog post the user found
+(possiblywrong.wordpress.com/2022/01/22/string-art) builds one continuous
+thread greedily. It upscales each image pixel to a 16 × 16 block of
+opaque thread pixels. Each next chord is the one with the best *average*
+improvement over the blocks it changes, and the solve stops when that
+average turns negative. Pins are staggered against moiré.
+
+**What it adds.** Most of it matches what this study arrived at
+independently:
+- opaque thread at high resolution, box-averaged (the real piece);
+- jittered nails;
+- colour by layering.
+
+Two choices differ:
+- **Intensity scale.** It scores linear intensity, and found a perceptual
+  colour distance made little difference. Here L* and the eye blur did
+  matter (1.2, 1.10).
+- **Average instead of total improvement.** This was new, so it was
+  tested in the eye engine (standard build, 6 images). It is worse on 5
+  of 6 (mean dL 7.91 → 8.00) and uses 3 % less thread. With a fixed line
+  budget the total is the right score. The average suits stopping when
+  nothing helps any more.
+
+Not adopted.
+
 ## What the solver results mean
 
 The greedy's search is not the bottleneck. It sits on a broad plateau
@@ -579,9 +606,110 @@ What the table shows:
   - the stop and cut;
   - that the fast engine is unchanged.
 
+# Part 4. Making pieces with an old 3D printer
+
+**Verdict: feasible for pieces about the size of the bed** (≈ 200 mm on a
+220-235 mm bed). The hardware changes are modest. The hard parts are
+thread tension and making every wrap hook its pin, not the motion or the
+software.
+
+**Small pieces are a real test.** In the physical model a piece scaled
+down by 3 (200 mm board, 0.1 mm thread, the same 360 nails and 3000
+lines), seen from a third of the distance (0.67 m), is the same picture
+as the full-size one: cat scores 3.82 against 3.87. A printer could
+therefore try many designs quickly. It would also give the photographs
+of real pieces this study still lacks, to check the simulation against.
+
+Others have built string-art machines from 3D-printer parts:
+- Paul MH's CNC machine runs on an Arduino Mega with a RAMPS 1.4 printer
+  board.
+- Laarco's Autograph uses an Arduino Mega with a printer shield.
+- Barton Dring's rotating-board machine needs no Z axis, because its nails
+  are angled.
+
+None documents a converted printer end to end.
+
+**What to change:**
+1. **Toolhead.** Replace the hotend with a thread eyelet: a short,
+   polished tube pointing down, such as a blunt dispensing needle or a
+   ceramic eyelet. It is lighter than a hotend, so moves can be faster.
+2. **Thread path:**
+   - a spool with a light brake;
+   - a disc tensioner (as on a sewing machine);
+   - a spring "dancer" arm, which takes up and pays out slack as the
+     eyelet's distance to the last pin changes;
+   - a smooth guide (a PTFE tube) to the eyelet.
+
+   Aim for a steady 0.3-1 N, enough to keep chords straight without bending
+   pins or snapping 0.1 mm thread.
+3. **Board and pins.**
+   - A 200 mm board (printed, or cut and drilled with the printer as a
+     guide), with pin holes at the plan's jittered angles, tilted outward
+     by about 10°.
+   - Steel pins, 0.8-1.0 mm, standing 10 mm proud.
+   - 240 pins (1.6 mm gaps) are easier than 360 (0.95 mm gaps) and cost a
+     little likeness (cat 4.15 against 3.82).
+   - A mid-grey surface for two-tone.
+4. **Firmware.** Stock Marlin works: only G1 moves and an M0 pause.
+   Because the hotend is removed, its heater and thermistor checks have to
+   be satisfied or disabled. The board's centre is calibrated once by
+   jogging to nail 0.
+5. **Software.** `tools/plan_to_gcode.py` (new) turns a plan into G-code.
+   For each chord the eyelet:
+   - travels above the pin tops;
+   - drops 2.5 mm below the top beside the target pin, just outside the
+     pin circle;
+   - sweeps round the pin's outside;
+   - rises.
+
+   It never enters the gaps between pins. Threads are built bottom
+   first, with an M0 pause to change spools.
+
+**Estimate for the cat at 3000 lines** (150 mm/s, 15 mm/s Z): about 1.65 h
+of unattended machine time (2 s per chord), against ~2.9 h by hand. It
+uses 196 + 336 m of thread. The busiest pin takes 23-26 wraps, 3.3-3.6 mm
+of stacked thread on a 10 mm pin.
+
+**Challenges, most serious first:**
+- **Tension and slack.** The free length of thread changes all the time.
+  Without take-up it loops round the wrong pin or tangles; with too much
+  it bends pins or breaks thread. The dancer arm and a smooth thread path
+  matter most.
+- **Every wrap must hook.**
+  - A thread that slips over a pin top unanchors the rest. Outward-leaning
+    pins (or nails with heads) and a wrap below the pin top prevent that.
+  - A wrap that lands on the neighbouring pin only shifts one chord by
+    one pin, which is invisible among 3000.
+  - Even so, a 99.9 % per-wrap success rate gives only a 5 % chance of a
+    flawless 3000-chord run. Expect to watch the first runs.
+- **Thread.** 0.1 mm thread (100-weight polyester or silk) is fragile.
+  Thicker thread means fewer lines for the same ink (2.3): for example
+  0.2 mm and about 1500 lines.
+- **Size.** The board must fit the bed. For larger pieces, use Dring's
+  layout instead: the board on a turntable driven by one of the printer's
+  stepper drivers, and the eyelet moving only radially and in Z at one
+  point of the rim. The board can then be far bigger than the printer,
+  because only its rim passes under the head. That needs about 0.05° of
+  angular accuracy for a 600 mm, 360-nail board.
+- **Speed.** A leadscrew Z axis limits it. About 2 s per chord is
+  realistic on an old printer.
+
+**A first plan:**
+1. Print a 200 mm board with 240 tilted pin holes and an eyelet holder;
+   test one wrap by jogging.
+2. Build the tension path.
+3. Run a 200-chord plan slowly and watch for misses.
+4. Run 3000 chords. Photograph the piece in diffuse light and compare it
+   with `solver.render`: the first check of the simulation against
+   reality.
+
+![Eyelet path for the first 12 chords](results/printer/cat_360.png)
+
 ## Reproduce
 
 All commands are in `README.md`. Each family's own commands are in
 `results/bakeoff/<family>/REPORT.md`. The pictures here come from
 `python experiments/report_figures.py` and
-`python experiments/report_compose.py`.
+`python experiments/report_compose.py`. The printer study:
+`python experiments/x_printer_scale.py cat` and
+`python tools/plan_to_gcode.py results/printer/cat_240.plan.json --peg-d 1.0 --bed 220x220 --out results/printer/cat_240.gcode`.
