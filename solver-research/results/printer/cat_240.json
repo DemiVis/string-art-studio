@@ -12,28 +12,36 @@
   }
  ],
  "chords": 3000,
- "machine_time_h": 1.66,
- "s_per_chord": 1.99,
- "max_wraps_on_a_peg": 26,
- "stack_mm_on_busiest_peg": 3.6,
- "peg_height_mm": 10.0,
- "stack_fits": true,
- "gap_between_pegs_mm": 1.62,
- "xy_extent_mm": 203.0,
- "bed_mm": [
-  220.0,
-  220.0
- ],
+ "machine_time_h": 1.87,
+ "s_per_chord": 2.25,
+ "max_wraps_on_a_pin": 26,
+ "pin_height_used_mm": 2.6,
+ "stack_fits_below_wrap": true,
+ "mean_gap_mm": 1.62,
+ "min_gap_mm": 0.37,
+ "min_gap_ok": true,
+ "eyelet_radius_mm": 103.64,
+ "xy_extent_mm": 207.3,
  "fits_bed": true,
- "gcode_lines": 21014,
  "settings": {
   "peg_d": 1.0,
   "peg_h": 10.0,
+  "tilt_deg": 15.0,
   "clearance": 1.0,
+  "z_hop": 1.0,
+  "wrap_depth": 2.0,
   "feed_mm_s": 150.0,
   "accel_mm_s2": 1500.0,
-  "z_feed_mm_s": 15.0,
-  "z_hop": 1.5,
-  "wrap_depth": 2.5
+  "z_feed_mm_s": 8.0,
+  "z_accel_mm_s2": 200.0,
+  "center": [
+   110.0,
+   110.0
+  ],
+  "rotate_deg": 0.0,
+  "bed_mm": [
+   220.0,
+   220.0
+  ]
  }
 }

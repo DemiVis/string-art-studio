@@ -209,24 +209,24 @@ python -m pytest tests/ -q</pre>
 </div>
 <div>
 <h3 style="margin-top:6px">Tested: average instead of total improvement</h3>
-<p>This was the new idea, so it was run in the eye engine: standard build, 6 images. It was worse on 5 of 6 (mean dL 7.91 → 8.00), and used 3&nbsp;% less thread. With a fixed line budget the total is the right score; the average suits stopping when nothing helps any more. Not adopted.</p>
+<p>This was the new idea, so it was run in the eye engine: standard build, 6 images, one run each. It was slightly worse on 5 of 6 (mean dL 7.91 → 8.00), and used 3&nbsp;% less thread. With a fixed line budget the total looks the better score. The average's natural use, stopping when nothing helps any more, was not tested. Not adopted.</p>
 </div>
 </div>
 </section>
 <section class="band" id="printer">
 <div class="wrap">
 <h2>Building pieces with an old 3D printer</h2>
-<p class="lede" style="margin-top:0"><b>Feasible for pieces about the size of the bed</b> (≈ 200 mm on a 220-235 mm bed). The hardware changes are modest. The hard parts are thread tension and making every wrap hook its pin, not the motion or the software.</p>
+<p class="lede" style="margin-top:0"><b>Feasible for pieces about the size of the bed</b> (≈ 200 mm on a 220-235 mm bed). The hardware changes are modest. The gain is repeatable, unattended runs, not speed: an old printer takes about as long as a person. The hard parts are thread tension, making every wrap hook its pin, and drilling an accurate pin board.</p>
 <div class="figs" style="grid-template-columns:repeat(auto-fit,minmax(11em,1fr))">
-<div><div class="big">3.82 vs 3.87</div><div class="small">dL of the cat: 200 mm board with 0.1 mm thread seen at 0.67 m, against 600 mm with 0.3 mm at 2 m. A small piece is the same picture.</div></div>
-<div><div class="big">≈ 1.65 h</div><div class="small">machine time for 3000 chords (2 s each, 150 mm/s), unattended, against ~2.9 h by hand</div></div>
-<div><div class="big">196 + 336 m</div><div class="small">black and white thread, 0.1 mm, for the cat</div></div>
-<div><div class="big">≤ 26 wraps</div><div class="small">on the busiest pin: 3.6 mm of stacked thread on a 10 mm pin</div></div>
+<div><div class="big">3.82 vs 3.87</div><div class="small">dL of the cat: a 200 mm board with 0.1 mm thread seen at 0.67 m, against 600 mm with 0.3 mm at 2 m. A small piece is the same picture.</div></div>
+<div><div class="big">1.5-3.2 h</div><div class="small">machine time for 3000 chords, unattended, from a quick printer to a slow one; ~2.9 h by hand</div></div>
+<div><div class="big">193 + 336 m</div><div class="small">black and white thread, 0.1 mm, for the cat</div></div>
+<div><div class="big">0.37 mm</div><div class="small">narrowest gap between 240 pins of 1 mm once jittered (mean 1.6 mm); 360 pins leave 0.1 mm</div></div>
 </div>
 <div class="cols" style="margin-top:28px">
 <div>
 <h3>What to change</h3>
-<p><b>Toolhead.</b> Replace the hotend with a thread eyelet: a short, polished tube pointing down, such as a blunt dispensing needle or a ceramic eyelet. It is lighter than a hotend, so moves can be faster.</p>
+<p><b>Toolhead.</b> Replace the hotend with a thread eyelet: a short, polished tube pointing down, such as an 18 G blunt dispensing needle, 1.27 mm across.</p>
 <p><b>Thread path.</b></p>
 <ul>
 <li>A spool with a light brake.</li>
@@ -234,23 +234,31 @@ python -m pytest tests/ -q</pre>
 <li>A spring "dancer" arm, which takes up and pays out slack as the eyelet's distance to the last pin changes.</li>
 <li>A PTFE tube to the eyelet.</li>
 </ul>
-<p>Aim for a steady 0.3-1 N.</p>
-<p><b>Board and pins.</b> A 200 mm board, printed or drilled using the printer as a guide, with pin holes at the plan's jittered angles, tilted about 10° outward. Steel pins of 0.8-1.0 mm, 10 mm proud. 240 pins (1.6 mm gaps) are easier than 360 (0.95 mm gaps), for a small loss: the cat goes from 3.82 to 4.15. Use a grey surface for two-tone.</p>
-<p><b>Firmware.</b> Stock Marlin: only G1 moves and an M0 pause to change spools. With the hotend gone, its heater and thermistor checks have to be satisfied or disabled.</p>
-<p><b>Software.</b> <code>tools/plan_to_gcode.py</code> (new) turns a plan into G-code. For each chord the eyelet travels above the pin tops, drops beside the target pin just outside the pin circle, sweeps round its outside and rises. It never enters the gaps between pins.</p>
+<p>For 0.1 mm thread (it breaks at 2-5 N), aim for a steady 0.1-0.3 N.</p>
+<p><b>Board and pins.</b> A 200 mm board with 240 pin holes at the plan's angles, leaning about 15° outward. Drill them through a printed jig, or have the board laser-cut or CNC-drilled: an FDM printer cannot print 1 mm holes accurately at that pitch and angle. Use steel pins of 0.8-1.0 mm, 10 mm proud. Nails with heads are safer: a lean lets the thread slide down only if friction is below tan 15° ≈ 0.27, and thread on steel is about 0.15-0.3. Use a grey surface for two-tone.</p>
+<p><b>Firmware.</b> Stock Marlin, G1 moves only. Leave the hotend thermistor connected (or configure a dummy sensor) and never heat. Home only X and Y, touch the eyelet tip to the board and send <code>G92 Z0</code>: homing Z would drive the eyelet into the pins. M0 waits only on printers with a screen or host support, so the tool can write one file per thread instead.</p>
+<p><b>Software.</b> <code>tools/plan_to_gcode.py</code> (new) turns a plan into G-code. For each chord, the eyelet:</p>
+<ul>
+<li>travels above the pin tops to a drop point on the line from the previous pin through the middle of the gap beside the target pin;</li>
+<li>drops below the pin tops, so the thread falls into that gap;</li>
+<li>sweeps round the pin's outside, clear of the lean;</li>
+<li>rises.</li>
+</ul>
+<p>In plan view the thread crosses the middle of the intended gap on every chord of the test plans.</p>
 </div>
 <div>
-<figure style="margin-top:0"><img src="img/printer_path.png" alt="Planned eyelet path for the first 12 chords, and a close-up of the wraps"><figcaption>The planned eyelet path for the cat's first 12 chords (grey: above the pins; blue: below the pin tops), and a close-up of the sweeps just outside the pins.</figcaption></figure>
+<figure style="margin-top:0"><img src="img/printer_path.png" alt="Planned eyelet path for the first 12 chords, and a close-up of the wraps"><figcaption>The planned eyelet path for the cat's first 12 chords on 240 pins (grey: above the pins; blue: below the pin tops), and a close-up of the sweeps just outside the pins.</figcaption></figure>
 <h3 style="margin-top:22px">Challenges, most serious first</h3>
 <p><b>Tension and slack.</b> The free length of thread changes all the time. Without take-up it loops round the wrong pin or tangles; with too much it bends pins or breaks thread.</p>
-<p><b>Every wrap must hook.</b> A thread that slips over a pin top unanchors the rest; outward-leaning pins and wrapping below the pin top prevent that. A wrap that lands on the neighbouring pin is invisible among 3000. Even a 99.9&nbsp;% per-wrap success rate gives only a 5&nbsp;% chance of a flawless run, so watch the first runs.</p>
+<p><b>Every wrap must hook.</b> A thread that slips over a pin top unanchors the rest. A wrap on the neighbouring pin is invisible among 3000. Even a 99.9&nbsp;% per-wrap success rate gives only a 5&nbsp;% chance of a flawless run, so watch the first runs.</p>
+<p><b>The pin board.</b> It needs about 0.2 mm accuracy. Jitter makes gaps uneven, so use 240 pins, perhaps with less jitter.</p>
 <p><b>Thread.</b> 0.1 mm thread is fragile. Thicker thread needs fewer lines for the same ink, for example 0.2 mm and about 1500 lines.</p>
-<p><b>Size.</b> For pieces bigger than the bed, put the board on a turntable driven by one of the printer's stepper drivers, as Barton Dring's machine does. The eyelet then moves only radially and in Z at the rim, and the board can be far larger than the printer.</p>
+<p><b>Size.</b> For bigger pieces, rotate the board on a turntable driven by one of the printer's stepper drivers, as Barton Dring's machine does, and move the eyelet only radially and in Z at the rim. The eyelet must stay above the pins while the board turns.</p>
 </div>
 </div>
 <h3 style="margin-top:22px">A first plan</h3>
 <ol>
-<li>Print a 200 mm board with 240 tilted pin holes and an eyelet holder, and test one wrap by jogging.</li>
+<li>Drill a 200 mm board with 240 leaning pin holes through a printed jig, print an eyelet holder, and test one wrap by jogging.</li>
 <li>Build the tension path.</li>
 <li>Run a 200-chord plan slowly and watch for misses.</li>
 <li>Run 3000 chords. Photograph the piece in diffuse light and compare it with <code>solver.render</code>: the first check of the simulation against a real piece.</li>

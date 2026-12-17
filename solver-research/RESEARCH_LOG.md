@@ -889,3 +889,37 @@ None documents a converted printer end to end.
 
 **Not tested on hardware.**
 
+**After review** (a subagent checked the tool and the claims):
+- The pins lean outward, so at the wrap height a 10° pin sits 1.3 mm
+  further out. The first eyelet radius would have hit it; the radius now
+  includes the lean.
+- Z was not referenced to the board. The file now homes only X and Y, and
+  the user sets Z0 at the board surface with G92. `--center` and
+  `--rotate` align the plan with the real board.
+- The drop point was a fixed offset beside the target pin. Measured on
+  the real plans, the thread would often have fallen one or two gaps
+  away. It now lies on the line from the previous pin through the middle
+  of the intended gap: in plan view the thread crosses the middle 60 % of
+  that gap on every chord of both plans, and about 3 % of chords also
+  touch the neighbouring pin.
+- Jitter makes gaps uneven:
+  - 360 pins of 0.8 mm: narrowest gap 0.1 mm;
+  - 240 pins of 1.0 mm: 0.37 mm, against a 1.6 mm mean.
+
+  So 240 pins are recommended, possibly with less jitter.
+- The time model now has separate Z limits:
+  - 1.5-2.2 h at 150 mm/s XY, for Z from 15 down to 5 mm/s;
+  - 2.5-3.2 h on a slow printer (80 mm/s, 500 mm/s²);
+  - about 2.9 h by hand.
+
+  The benefit is unattended, repeatable runs, not speed.
+- Physical advice corrected:
+  - tension 0.1-0.3 N for 0.1 mm thread;
+  - a 15° lean slides thread down only if friction is below 0.27, so nails
+    with heads are safer;
+  - FDM cannot make the pin board accurately: drill it through a jig;
+  - leave the thermistors connected (or use a dummy sensor);
+  - M0 needs a screen or host, so `--split` writes one file per thread.
+- The average-gain verdict is softened: small differences, one run per
+  image, and its natural use (no line budget) was not tested.
+

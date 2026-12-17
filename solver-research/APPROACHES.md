@@ -316,10 +316,11 @@ Two choices differ:
   colour distance made little difference. Here L* and the eye blur did
   matter (1.2, 1.10).
 - **Average instead of total improvement.** This was new, so it was
-  tested in the eye engine (standard build, 6 images). It is worse on 5
-  of 6 (mean dL 7.91 → 8.00) and uses 3 % less thread. With a fixed line
-  budget the total is the right score. The average suits stopping when
-  nothing helps any more.
+  tested in the eye engine (standard build, 6 images, one run each). It
+  is worse on 5 of 6, though only slightly (mean dL 7.91 → 8.00), and
+  uses 3 % less thread. With a fixed line budget the total looks the
+  better score. The average's natural use, stopping when nothing helps
+  any more, was not tested.
 
 Not adopted.
 
@@ -609,101 +610,128 @@ What the table shows:
 # Part 4. Making pieces with an old 3D printer
 
 **Verdict: feasible for pieces about the size of the bed** (≈ 200 mm on a
-220-235 mm bed). The hardware changes are modest. The hard parts are
-thread tension and making every wrap hook its pin, not the motion or the
-software.
+220-235 mm bed). The hardware changes are modest. The real gain is
+repeatable, unattended runs, not speed: an old printer takes about as long
+as a person. The hard parts are thread tension, making every wrap hook its
+pin, and drilling an accurate pin board; the motion and the software are
+the easy parts.
 
-**Small pieces are a real test.** In the physical model a piece scaled
+**Small pieces are a real test.** In the physical model, a piece scaled
 down by 3 (200 mm board, 0.1 mm thread, the same 360 nails and 3000
 lines), seen from a third of the distance (0.67 m), is the same picture
-as the full-size one: cat scores 3.82 against 3.87. A printer could
-therefore try many designs quickly. It would also give the photographs
-of real pieces this study still lacks, to check the simulation against.
+as the full-size one: cat scores 3.82 against 3.87. So a printer could try
+many designs quickly. It would also give the photographs of real pieces
+that this study still lacks, to check the simulation against.
 
-Others have built string-art machines from 3D-printer parts:
-- Paul MH's CNC machine runs on an Arduino Mega with a RAMPS 1.4 printer
+Others have built string-art machines from 3D-printer or CNC parts:
+- Paul MH's machine runs on an Arduino Mega with a RAMPS 1.4 printer
   board.
-- Laarco's Autograph uses an Arduino Mega with a printer shield.
-- Barton Dring's rotating-board machine needs no Z axis, because its nails
-  are angled.
+- Laarco's Autograph uses an Arduino Mega with a printer shield, and
+  raises its head as the piece grows.
+- Barton Dring's machine rotates the board and needs no Z axis, because
+  its nails are angled.
 
 None documents a converted printer end to end.
 
 **What to change:**
 1. **Toolhead.** Replace the hotend with a thread eyelet: a short,
-   polished tube pointing down, such as a blunt dispensing needle or a
-   ceramic eyelet. It is lighter than a hotend, so moves can be faster.
+   polished tube pointing down, such as an 18 G blunt dispensing needle
+   (1.27 mm across). Its tip must be narrower than twice the clearance it
+   keeps from the pins. It is lighter than a hotend.
 2. **Thread path:**
    - a spool with a light brake;
-   - a disc tensioner (as on a sewing machine);
+   - a disc tensioner, as on a sewing machine;
    - a spring "dancer" arm, which takes up and pays out slack as the
      eyelet's distance to the last pin changes;
-   - a smooth guide (a PTFE tube) to the eyelet.
+   - a PTFE tube to the eyelet.
 
-   Aim for a steady 0.3-1 N, enough to keep chords straight without bending
-   pins or snapping 0.1 mm thread.
+   For 0.1 mm thread (breaking load about 2-5 N) aim for a steady 0.1-0.3
+   N: enough to keep chords straight, little enough not to bend pins that
+   carry 20-odd wraps.
 3. **Board and pins.**
-   - A 200 mm board (printed, or cut and drilled with the printer as a
-     guide), with pin holes at the plan's jittered angles, tilted outward
-     by about 10°.
-   - Steel pins, 0.8-1.0 mm, standing 10 mm proud.
-   - 240 pins (1.6 mm gaps) are easier than 360 (0.95 mm gaps) and cost a
-     little likeness (cat 4.15 against 3.82).
-   - A mid-grey surface for two-tone.
-4. **Firmware.** Stock Marlin works: only G1 moves and an M0 pause.
-   Because the hotend is removed, its heater and thermistor checks have to
-   be satisfied or disabled. The board's centre is calibrated once by
-   jogging to nail 0.
+   - A 200 mm board with pin holes at the plan's angles, leaning outward
+   by about 15°.
+   - An FDM printer cannot print 1 mm holes at that pitch and angle
+     accurately. Drill them through a printed jig instead, or have the
+     board laser-cut or CNC-drilled.
+   - Steel pins, 0.8-1.0 mm thick, standing 10 mm proud. Nails with heads
+     are safer still, because a lean only makes the thread slide down if
+     the thread-on-pin friction is below tan(15°) ≈ 0.27, and thread on
+     steel is about 0.15-0.3.
+   - Use 240 pins, not 360. With jitter the gaps are uneven: at 360 pins
+     of 0.8 mm the narrowest is about 0.1 mm, one thread width. At 240
+     pins of 1.0 mm the mean gap is 1.6 mm and the narrowest 0.37 mm.
+     The likeness cost is small (cat 4.15 against 3.82).
+   - Less jitter for printer builds (about 0.15) would widen the narrowest
+     gap to about 0.8 mm, at some cost in moiré.
+   - A grey surface for two-tone.
+4. **Firmware.** Stock Marlin, G1 moves only.
+   - Leave the hotend thermistor connected (or configure a dummy sensor,
+     `TEMP_SENSOR_0 998`) and never heat, so the thermal checks stay
+     quiet.
+   - Do not home Z with the board in place: home X and Y, touch the
+     eyelet tip to the board, and send `G92 Z0`.
+   - M0 only waits on printers with a screen or host support. The tool
+     can write one file per thread instead.
 5. **Software.** `tools/plan_to_gcode.py` (new) turns a plan into G-code.
    For each chord the eyelet:
-   - travels above the pin tops;
-   - drops 2.5 mm below the top beside the target pin, just outside the
-     pin circle;
-   - sweeps round the pin's outside;
+   - travels above the pin tops to a drop point outside the pin circle, on
+     the line from the previous pin through the middle of the gap beside
+     the target pin;
+   - drops 2 mm below the pin tops, so the thread falls into that gap;
+   - sweeps round the pin's outside, clear of the leaning pin, to beyond
+     the gap on the far side;
    - rises.
 
-   It never enters the gaps between pins. Threads are built bottom
-   first, with an M0 pause to change spools.
+   It never enters the gaps. In plan view, on every chord of both test
+   plans, the thread crosses the middle 60 % of the intended gap; about 3
+   % of chords also touch the neighbouring pin where jitter has made the
+   gap narrow. `--center` and `--rotate` align the plan with the real
+   board, found by jogging to two opposite nails.
 
-**Estimate for the cat at 3000 lines** (150 mm/s, 15 mm/s Z): about 1.65 h
-of unattended machine time (2 s per chord), against ~2.9 h by hand. It
-uses 196 + 336 m of thread. The busiest pin takes 23-26 wraps, 3.3-3.6 mm
-of stacked thread on a 10 mm pin.
+**Estimates for the cat at 3000 lines** (240 pins):
+- **Machine time** (unattended):
+  - about 1.5-2.2 h at 150 mm/s in XY, depending on Z: 15 mm/s down to 5
+    mm/s;
+  - 2.5-3.2 h if the printer only manages 80 mm/s and 500 mm/s²;
+  - by hand, it is about 2.9 h of focused work.
+- **Thread:** 193 + 336 m.
+- **Busiest pin:** 26 wraps, 2.6 mm of a 10 mm pin.
 
 **Challenges, most serious first:**
 - **Tension and slack.** The free length of thread changes all the time.
   Without take-up it loops round the wrong pin or tangles; with too much
-  it bends pins or breaks thread. The dancer arm and a smooth thread path
-  matter most.
+  it bends pins or breaks thread.
 - **Every wrap must hook.**
-  - A thread that slips over a pin top unanchors the rest. Outward-leaning
-    pins (or nails with heads) and a wrap below the pin top prevent that.
-  - A wrap that lands on the neighbouring pin only shifts one chord by
-    one pin, which is invisible among 3000.
-  - Even so, a 99.9 % per-wrap success rate gives only a 5 % chance of a
-    flawless 3000-chord run. Expect to watch the first runs.
-- **Thread.** 0.1 mm thread (100-weight polyester or silk) is fragile.
-  Thicker thread means fewer lines for the same ink (2.3): for example
-  0.2 mm and about 1500 lines.
-- **Size.** The board must fit the bed. For larger pieces, use Dring's
-  layout instead: the board on a turntable driven by one of the printer's
-  stepper drivers, and the eyelet moving only radially and in Z at one
-  point of the rim. The board can then be far bigger than the printer,
-  because only its rim passes under the head. That needs about 0.05° of
-  angular accuracy for a 600 mm, 360-nail board.
-- **Speed.** A leadscrew Z axis limits it. About 2 s per chord is
-  realistic on an old printer.
+  - A thread that slips over a pin top unanchors the rest. Wrapping below
+    the pin top, leaning pins, and better still nails with heads, prevent
+    that.
+  - A wrap that lands on the neighbouring pin shifts one chord by one pin,
+    which is invisible among 3000.
+  - Even at a 99.9 % per-wrap success rate, the chance of a flawless 3000-
+    chord run is only 5 %. Expect to watch, and fix up, the first runs.
+- **The pin board.** It needs about 0.2 mm accuracy, so drilled with a
+  jig, laser-cut, or resin-printed, not FDM-printed.
+- **Thread.** 0.1 mm thread is fragile. Thicker thread needs fewer lines
+  for the same ink (2.3): for example 0.2 mm and about 1500 lines.
+- **Size.** For pieces bigger than the bed, use Dring's layout: the board
+  on a turntable driven by one of the printer's stepper drivers, and the
+  eyelet moving only radially and in Z at one point of the rim. The board
+  can then be far bigger than the printer. While it turns, though, the
+  thread from the last pin sweeps across the pins in between, so the
+  eyelet must stay above them. It needs about 0.05° of angular accuracy
+  for a 600 mm, 360-nail board.
 
 **A first plan:**
-1. Print a 200 mm board with 240 tilted pin holes and an eyelet holder;
-   test one wrap by jogging.
+1. Drill a 200 mm board with 240 leaning pin holes through a printed jig,
+   and print an eyelet holder; test one wrap by jogging.
 2. Build the tension path.
 3. Run a 200-chord plan slowly and watch for misses.
-4. Run 3000 chords. Photograph the piece in diffuse light and compare it
-   with `solver.render`: the first check of the simulation against
+4. Run all 3000 chords. Photograph the piece in diffuse light and compare
+   it with `solver.render`: the first check of the simulation against
    reality.
 
-![Eyelet path for the first 12 chords](results/printer/cat_360.png)
+![Eyelet path for the first 12 chords](results/printer/cat_240.png)
 
 ## Reproduce
 
@@ -712,4 +740,4 @@ All commands are in `README.md`. Each family's own commands are in
 `python experiments/report_figures.py` and
 `python experiments/report_compose.py`. The printer study:
 `python experiments/x_printer_scale.py cat` and
-`python tools/plan_to_gcode.py results/printer/cat_240.plan.json --peg-d 1.0 --bed 220x220 --out results/printer/cat_240.gcode`.
+`python tools/plan_to_gcode.py results/printer/cat_240.plan.json --peg-d 1.0 --out results/printer/cat_240.gcode --preview 12`.
