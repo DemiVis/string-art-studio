@@ -15,7 +15,7 @@ const app = {
   tool: 'select',
   sel: new Set(),            // ids of the selected items
   counts: { line: 10, circle: 24, rect: 20 },   // nails in the next pattern drawn
-  tools: { pan: { cursor: 'grab' } },
+  tools: { pan: { cursor: 'grab' }, board: { cursor: 'grab' } },
   layers: [drawBoard, drawGuides],       // drawn bottom to top
   panels: [],                // repainted whenever the document or selection changes
   keys: {},                  // single-key shortcuts
@@ -113,6 +113,7 @@ function wireFiles() {
     const { unit, print } = app.store.doc, fresh = blankDoc();
     const { offX, offY, skip } = fresh.print;  // the printer is still the same one
     app.store.replace({ ...fresh, unit, print: { ...print, offX, offY, skip } });
+    app.setTool('board');
     app.view.fit();
     toast('New pattern. Undo brings the old one back.');
   });
@@ -189,8 +190,8 @@ async function init() {
     const saved = await loadAutosave();
     if (saved && !app.store.version) app.store.doc = sanitize(saved);
   } catch { /* storage unavailable: start blank */ }
-  refresh();
-  app.view.updateCursor();
+  // a new pattern starts with its board, a returning one where you can edit it
+  app.setTool(app.store.doc.items.length ? 'select' : 'board');
   app.view.fit();
   document.addEventListener('visibilitychange', () => { if (document.hidden) autosave(); });
 }

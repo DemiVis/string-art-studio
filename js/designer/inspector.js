@@ -7,8 +7,9 @@ import { MAX_BOARD } from './store.js';
 import { lenValue, parseLen } from './units.js';
 
 const NAMES = { nail: 'Nail', line: 'Line', circle: 'Circle', rect: 'Square' };
-const TITLES = { image: 'Move picture', print: 'Print', pan: 'Pan' };
+const TITLES = { board: 'Set up', image: 'Pictures', print: 'Print', pan: 'Pan' };
 const HINTS = {
+  board: 'The board, and guide lines for nails to snap to. Drag to move the view, scroll to zoom.',
   pan: 'Drag to move around the board, scroll to zoom. Holding Space does this from any tool.',
   select: 'Click a nail or pattern to change it, or drag a box around several. Shift+click adds more.',
   nail: 'Click to place a nail.',
@@ -105,7 +106,7 @@ export function setupInspector(app) {
     }
     title.textContent = it ? (it.type === 'rect' && Math.abs(it.w - it.h) > 0.01 ? 'Rectangle' : NAMES[it.type])
       : items.length ? `${items.length} selected` : TITLES[app.tool] || (NAMES[app.tool] ? `New ${NAMES[app.tool].toLowerCase()}` : 'Selection');
-    hint.textContent = HINTS[app.tool] || '';
+    hint.textContent = HINTS[app.tool] + (NAMES[app.tool] ? ' Hold Alt to ignore snapping.' : '');
     hint.classList.toggle('hidden', items.length > 0);
     $('#inspActions').classList.toggle('hidden', !items.length);
     $('#btnBreak').classList.toggle('hidden', items.every((x) => x.type === 'nail'));

@@ -299,7 +299,7 @@ export function setupTools(app) {
   }
 
   /* ── tool rail ────────────────────────────────────────────── */
-  const letters = { v: 'select', h: 'pan', n: 'nail', l: 'line', c: 'circle', s: 'rect' };
+  const letters = { b: 'board', v: 'select', h: 'pan', n: 'nail', l: 'line', c: 'circle', s: 'rect' };
   app.setTool = (name) => {
     view.cancelGesture();
     app.tool = name;
@@ -316,6 +316,8 @@ export function setupTools(app) {
     // undo or delete may have taken selected items away
     const ids = new Set(store.doc.items.map((it) => it.id));
     for (const id of sel) if (!ids.has(id)) sel.delete(id);
+    // the board, pictures and printing each keep their settings on their own tab
+    for (const s of $$('#sidebar [data-tab]')) s.classList.toggle('hidden', s.dataset.tab !== app.tool);
     for (const b of $$('#toolrail [data-tool]')) {
       b.classList.toggle('is-active', b.dataset.tool === app.tool);
       b.setAttribute('aria-pressed', b.dataset.tool === app.tool);

@@ -259,7 +259,6 @@ export function setupPrint(app) {
 
   function paint() {
     const { print: p, unit } = store.doc;
-    $('#printPanel').classList.toggle('hidden', app.tool !== 'print');
     const header = $('#btnPrint');
     header.disabled = false;
     header.textContent = 'Print…';

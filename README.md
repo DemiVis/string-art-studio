@@ -289,9 +289,9 @@ browser.
 
 | Key | Action |
 |---|---|
+| `B` `I` `P` | Board and guides, pictures, print layout |
 | `V` `H` | Select, pan |
 | `N` `L` `C` `S` | Nail, line, circle, square |
-| `I` `P` | Move the picture, print layout |
 | `Shift` | Line at 15° steps, rectangle instead of square, move in a straight line |
 | Arrows | Nudge 1/16″ or 1 mm (with `Shift`, 1/2″ or 10 mm) |
 | `Ctrl+D` `Del` | Duplicate, delete |
