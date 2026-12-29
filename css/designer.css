@@ -4,6 +4,8 @@
 .sep{width:1px; align-self:stretch; background:var(--line); margin:0 3px}
 .pair{display:grid; grid-template-columns:1fr 1fr; gap:9px}
 .pair > *{min-width:0}
+.pair > .check{align-self:end; padding-bottom:7px}
+.stack{display:flex; flex-direction:column; gap:11px}
 
 /* ── tool rail ──────────────────────────────────────────── */
 .toolrail{

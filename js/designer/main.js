@@ -3,6 +3,7 @@
 import { $, FILE_TYPES, saveBlob, toast } from '../util.js';
 import { drawBoard, setupBoard } from './board.js';
 import { drawGuides, setupGuides } from './guides.js';
+import { setupImage } from './image.js';
 import { setupInspector } from './inspector.js';
 import { DOC_KIND, Store, blankDoc, loadAutosave, sanitize, writeAutosave } from './store.js';
 import { setupTools } from './tools.js';
@@ -17,6 +18,7 @@ const app = {
   layers: [drawBoard, drawGuides],       // drawn bottom to top
   panels: [],                // repainted whenever the document or selection changes
   keys: {},                  // single-key shortcuts
+  loading: null,             // token of the picture being decoded
   theme: {},
   badLength: () => toast('That is not a usable length. Try 3.5, 3 1/2 or 90mm.'),
   refresh,
@@ -83,13 +85,28 @@ async function open(file) {
   let raw = null;
   try { raw = JSON.parse(await file.text()); } catch { /* reported below */ }
   if (raw?.kind !== DOC_KIND) { toast(`${file.name} is not a saved nail pattern.`, 5000); return; }
+  app.loading = null;
   app.store.replace(sanitize(raw));
   app.view.fit();
   toast(`Opened ${file.name}`);
 }
 
+/** Dropped files: a saved pattern is opened, anything else is the picture to trace. */
+function wireDrop() {
+  window.addEventListener('dragover', (e) => e.preventDefault());
+  window.addEventListener('drop', (e) => {
+    e.preventDefault();
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    if (/\.json$/i.test(file.name)) open(file);
+    else app.loadImage(file);
+  });
+}
+
 function wireFiles() {
+  wireDrop();
   $('#btnNew').addEventListener('click', () => {
+    app.loading = null;
     app.store.replace({ ...blankDoc(), unit: app.store.doc.unit });
     app.view.fit();
     toast('New pattern. Undo brings the old one back.');
@@ -123,7 +140,7 @@ function wireKeys() {
   });
 
   window.addEventListener('keydown', (e) => {
-    if (e.altKey) return;
+    if (e.altKey || e.defaultPrevented) return;
     const typing = e.target.matches('input:not([type=checkbox]):not([type=range]), textarea');
     const filing = (e.ctrlKey || e.metaKey) && ['s', 'o'].includes(e.key.toLowerCase());
     if (typing && !filing) return;
@@ -160,6 +177,7 @@ async function init() {
   setupInspector(app);
   setupBoard(app);
   setupGuides(app);
+  setupImage(app);
   readTheme();
   try {
     const saved = await loadAutosave();

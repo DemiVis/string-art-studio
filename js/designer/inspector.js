@@ -14,6 +14,7 @@ const HINTS = {
   line: 'Drag from one end to the other. Shift keeps it to 15° steps.',
   circle: 'Drag outwards from the centre.',
   rect: 'Drag outwards from the centre. Shift makes a rectangle. Corners always get a nail.',
+  image: 'Drag the picture to move it, or a corner to scale it. Arrow keys nudge it.',
 };
 
 /* Each field reads and writes one number: mm for lengths, plain otherwise. */
@@ -101,7 +102,7 @@ export function setupInspector(app) {
       } else build([], () => null);
     }
     title.textContent = it ? (it.type === 'rect' && Math.abs(it.w - it.h) > 0.01 ? 'Rectangle' : NAMES[it.type])
-      : items.length ? `${items.length} selected` : NAMES[app.tool] ? `New ${NAMES[app.tool].toLowerCase()}` : 'Selection';
+      : items.length ? `${items.length} selected` : app.tool === 'image' ? 'Move picture' : NAMES[app.tool] ? `New ${NAMES[app.tool].toLowerCase()}` : 'Selection';
     hint.textContent = HINTS[app.tool] || '';
     hint.classList.toggle('hidden', items.length > 0);
     $('#inspActions').classList.toggle('hidden', !items.length);

@@ -43,6 +43,7 @@
     <button class="tool" data-tool="line" title="Line of nails (L)"><svg viewBox="0 0 24 24"><path d="M5 19L19 5"/><g class="dot"><circle cx="5" cy="19" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="5" r="2"/></g></svg>Line</button>
     <button class="tool" data-tool="circle" title="Circle of nails (C)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><g class="dot"><circle cx="12" cy="4" r="2"/><circle cx="20" cy="12" r="2"/><circle cx="12" cy="20" r="2"/><circle cx="4" cy="12" r="2"/></g></svg>Circle</button>
     <button class="tool" data-tool="rect" title="Square or rectangle of nails (S)"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/><g class="dot"><circle cx="5" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><circle cx="5" cy="19" r="2"/></g></svg>Square</button>
+    <button class="tool" data-tool="image" title="Move and scale the background picture (I)"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M4 16l5-5 4 4 2.5-2.5 5 4.5"/><circle cx="15.5" cy="9" r="1.2"/></svg>Picture</button>
   </nav>
 
   <!-- SIDEBAR -->
@@ -83,6 +84,34 @@
             <input type="text" id="boardW" class="num" autocomplete="off"></div>
           <div class="ctrl" id="boardHWrap"><label for="boardH">Height</label>
             <input type="text" id="boardH" class="num" autocomplete="off"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-h">Background picture</h2>
+      <div class="panel-b">
+        <div id="imageDrop" class="dropzone" tabindex="0" role="button" aria-label="Choose a picture to trace">
+          <strong>Drop a picture to trace</strong>
+          <span>or click to browse &middot; or paste with Ctrl+V</span>
+        </div>
+        <input type="file" id="imageFile" accept="image/*" hidden>
+        <div id="imageControls" class="stack hidden">
+          <div class="ctrl"><label for="imageOpacity">Opacity <output id="imageOpacityOut">40%</output></label>
+            <input type="range" id="imageOpacity" min="0.05" max="1" step="0.01" value="0.4"></div>
+          <div class="ctrl"><label for="imageRot">Rotate <output id="imageRotOut">0&deg;</output></label>
+            <input type="range" id="imageRot" min="-180" max="180" step="1" value="0"></div>
+          <div class="pair">
+            <div class="ctrl"><label for="imageW">Width</label>
+              <input type="text" id="imageW" class="num" autocomplete="off"></div>
+            <label class="check"><input type="checkbox" id="imageVisible" checked> Show</label>
+          </div>
+          <div class="row wrap">
+            <button class="btn btn-sm" id="imageFit">Fit to board</button>
+            <button class="btn btn-sm" id="imageReplace">Replace&hellip;</button>
+            <button class="btn btn-sm is-danger" id="imageRemove">Remove</button>
+          </div>
+          <p class="note">Only a guide for your eye: the picture is never printed.</p>
         </div>
       </div>
     </section>

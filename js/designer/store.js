@@ -9,6 +9,7 @@ import { IN } from './units.js';
 
 export const DOC_KIND = 'string-art-nail-pattern';
 export const MAX_BOARD = 5000;
+export const MIN_IMAGE = 2;
 const HISTORY = 200;
 
 export function blankDoc() {
@@ -17,6 +18,7 @@ export function blankDoc() {
     board: { shape: 'square', w: 12 * IN, h: 12 * IN },
     items: [],
     guides: [],
+    image: null,               // { id, src, x, y, w, h, rot, opacity, visible }
     snap: { board: true, guides: true, nails: true },
   };
 }
@@ -59,6 +61,14 @@ export function sanitize(raw) {
       side: oneOf(g.side, ['all', 'left', 'right', 'top', 'bottom'], 'all'),
     });
   }
+  const im = r.image;
+  if (im && typeof im.src === 'string' && /^data:image\/(png|jpeg);base64,/.test(im.src)) {
+    const side = (v) => num(v, MIN_IMAGE, 4 * MAX_BOARD, doc.board.w);
+    doc.image = {
+      id: newId(), src: im.src, x: pos(im.x), y: pos(im.y), w: side(im.w), h: side(im.h),
+      rot: num(im.rot, -180, 180, 0), opacity: num(im.opacity, 0.05, 1, 0.4), visible: im.visible !== false,
+    };
+  }
   for (const k of Object.keys(doc.snap)) doc.snap[k] = r.snap?.[k] !== false;
   return doc;
 }
@@ -90,6 +100,7 @@ export class Store {
     this._before = null;
   }
 
+  get changing() { return !!this._before; }
   get canUndo() { return this._undo.length > 0; }
   get canRedo() { return this._redo.length > 0; }
 
