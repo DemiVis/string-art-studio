@@ -17,9 +17,11 @@ export function parseLen(text, unit) {
   return isFinite(mm) ? (sign === '-' ? -mm : mm) : NaN;
 }
 
-/** Bare number in the given unit, trimmed of trailing zeros. */
-export const lenValue = (mm, unit) =>
-  String(+(mm / UNIT_MM[unit]).toFixed(unit === 'in' ? 3 : 1) || 0);
+/** Number in the given unit, trimmed of trailing zeros. */
+const trimmed = (mm, unit) => String(+(mm / UNIT_MM[unit]).toFixed(unit === 'in' ? 3 : 1) || 0);
 
-/** Number with its unit, for labels. */
-export const fmtLen = (mm, unit) => lenValue(mm, unit) + (unit === 'in' ? '″' : ' ' + unit);
+/** "3.5 in", for input fields; parseLen() reads it back. */
+export const lenValue = (mm, unit) => `${trimmed(mm, unit)} ${unit}`;
+
+/** "3.5″", for labels. */
+export const fmtLen = (mm, unit) => trimmed(mm, unit) + (unit === 'in' ? '″' : ' ' + unit);

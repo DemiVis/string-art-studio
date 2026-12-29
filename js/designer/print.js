@@ -211,10 +211,13 @@ export function setupPrint(app) {
     },
   };
   app.keys.p = () => app.setTool('print');
-  $('#btnPrint').addEventListener('click', () => app.setTool('print'));
 
   /* panel */
   $('#printNow').addEventListener('click', () => window.print());
+  // the header button shows the sheets first, then prints them
+  $('#btnPrint').addEventListener('click', () => {
+    if (app.tool === 'print') window.print(); else app.setTool('print');
+  });
   $('#printCentre').addEventListener('click', () =>
     store.edit(({ print }) => { print.offX = print.offY = 0; }));
   $('#printAll').addEventListener('click', () => setSkip([]));
@@ -257,14 +260,19 @@ export function setupPrint(app) {
   function paint() {
     const { print: p, unit } = store.doc;
     $('#printPanel').classList.toggle('hidden', app.tool !== 'print');
+    const header = $('#btnPrint');
+    header.disabled = false;
+    header.textContent = 'Print…';
     if (app.tool !== 'print') return;
     const L = layout(), n = L.tiles.filter((t) => t.on).length;
     for (const k of ['paper', 'orient', 'mark', 'color']) $(`#print-${k}`).value = p[k];
     for (const k of ['outline', 'centre', 'guides']) $(`#print-${k}`).checked = p[k];
     for (const k of Object.keys(lengths)) $(`#print-${k}`).value = lenValue(p[k], unit);
     for (const b of $$('#printInks [data-ink]')) b.classList.toggle('is-active', b.dataset.ink === p.color);
-    $('#printNow').textContent = n === 1 ? 'Print 1 sheet…' : `Print ${n} sheets…`;
-    $('#printNow').disabled = !n;
+    for (const b of [header, $('#printNow')]) {
+      b.textContent = n === 1 ? 'Print 1 sheet…' : `Print ${n} sheets…`;
+      b.disabled = !n;
+    }
     const used = L.tiles.filter((t) => t.on);
     const lost = uniqueNails(store.doc.items).filter((q) => !used.some((t) => holds(L, t, q))).length;
     $('#printLost').textContent = lost

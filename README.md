@@ -301,8 +301,8 @@ browser.
 **Printing at true size.** In the print dialog choose **100% scale**, never "Fit to page",
 and measure the check bar at the foot of the first sheet. If it is slightly off, type what
 you measured into *Check bar measured* and print again. *Printer margin* keeps the drawing
-clear of the strip your printer cannot reach. For a printer that is out of black, pick a
-colour under *Ink* and print in colour, not greyscale.
+clear of the strip your printer cannot reach. For a printer that is out of black, pick
+Cyan, Magenta or Yellow under *Ink*, or any other colour, and print in colour, not greyscale.
 
 **Joining sheets.** Neighbouring sheets repeat a strip of the drawing. Trim one along its
 dashed line, lay it over the same line on the next, and match the crosses.

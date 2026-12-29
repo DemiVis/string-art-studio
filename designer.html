@@ -94,9 +94,9 @@
         <div class="row wrap" id="printInks">
           <span class="samples-label">Ink</span>
           <button class="chip" data-ink="#000000"><i style="background:#000"></i>Black</button>
-          <button class="chip" data-ink="#0000ff"><i style="background:#00f"></i>Blue</button>
           <button class="chip" data-ink="#00ffff"><i style="background:#0ff"></i>Cyan</button>
           <button class="chip" data-ink="#ff00ff"><i style="background:#f0f"></i>Magenta</button>
+          <button class="chip" data-ink="#ffff00" title="Hard to see on white paper"><i style="background:#ff0"></i>Yellow</button>
           <input type="color" id="print-color" aria-label="Any other colour" title="Any other colour">
         </div>
         <div class="pair">
@@ -181,8 +181,9 @@
     <section class="panel">
       <h2 class="panel-h">Guides &amp; snapping</h2>
       <div class="panel-b">
+        <p class="note">Add a guide line this far in from the board's edge:</p>
         <div class="guide-add">
-          <input type="text" id="guideDist" class="num" value="1" autocomplete="off" aria-label="Guide distance">
+          <input type="text" id="guideDist" class="num" value="1 in" autocomplete="off" aria-label="Guide distance">
           <select id="guideSide" class="num" aria-label="Measured from">
             <option value="all">from every edge</option>
             <option value="left">from left edge</option>
