@@ -26,7 +26,8 @@ export class View {
   px(n) { return n / this.scale; }              // screen px → mm
 
   fit() {
-    const { w, h } = this.app.store.doc.board;
+    // a tool may need more in view than the board: the sheets, when printing
+    const { w, h } = this.app.tools[this.app.tool].extent?.() || this.app.store.doc.board;
     const W = this.canvas.clientWidth, H = this.canvas.clientHeight;
     if (!W || !H) return;
     this.scale = clamp(Math.min((W - 110) / w, (H - 110) / h), MIN_SCALE, MAX_SCALE);

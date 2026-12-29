@@ -7,6 +7,7 @@ import { MAX_BOARD } from './store.js';
 import { lenValue, parseLen } from './units.js';
 
 const NAMES = { nail: 'Nail', line: 'Line', circle: 'Circle', rect: 'Square' };
+const TITLES = { image: 'Move picture', print: 'Print', pan: 'Pan' };
 const HINTS = {
   pan: 'Drag to move around the board, scroll to zoom. Holding Space does this from any tool.',
   select: 'Click a nail or pattern to change it, or drag a box around several. Shift+click adds more.',
@@ -15,6 +16,7 @@ const HINTS = {
   circle: 'Drag outwards from the centre.',
   rect: 'Drag outwards from the centre. Shift makes a rectangle. Corners always get a nail.',
   image: 'Drag the picture to move it, or a corner to scale it. Arrow keys nudge it.',
+  print: 'Each blue frame is one sheet of paper. Drag to slide the sheets under the board, click one to leave it out.',
 };
 
 /* Each field reads and writes one number: mm for lengths, plain otherwise. */
@@ -102,7 +104,7 @@ export function setupInspector(app) {
       } else build([], () => null);
     }
     title.textContent = it ? (it.type === 'rect' && Math.abs(it.w - it.h) > 0.01 ? 'Rectangle' : NAMES[it.type])
-      : items.length ? `${items.length} selected` : app.tool === 'image' ? 'Move picture' : NAMES[app.tool] ? `New ${NAMES[app.tool].toLowerCase()}` : 'Selection';
+      : items.length ? `${items.length} selected` : TITLES[app.tool] || (NAMES[app.tool] ? `New ${NAMES[app.tool].toLowerCase()}` : 'Selection');
     hint.textContent = HINTS[app.tool] || '';
     hint.classList.toggle('hidden', items.length > 0);
     $('#inspActions').classList.toggle('hidden', !items.length);

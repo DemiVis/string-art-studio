@@ -42,6 +42,21 @@
 .zoom{display:flex; align-items:center; gap:5px}
 .zoom output{font-family:var(--mono); min-width:46px; text-align:center}
 
+.chip.is-active{color:var(--ink); border-color:var(--accent); background:var(--bg-3)}
+.chip i{display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px}
+
+/* ── printed sheets ─────────────────────────────────────── */
+#printArea{display:none}
+@media print{
+  html,body{height:auto; background:#fff}
+  body.designer{display:block; overflow:visible}
+  body.designer > *{display:none !important}
+  body.designer > #printArea{display:block !important}
+  .sheet{overflow:hidden; break-after:page; break-inside:avoid; print-color-adjust:exact; -webkit-print-color-adjust:exact}
+  .sheet:last-child{break-after:auto}
+  .sheet svg{display:block}
+}
+
 @media (max-width:900px){
   .toolrail{flex:0 0 auto; flex-direction:row; border-right:none; border-bottom:1px solid var(--line)}
   .tool{flex:1 0 50px}

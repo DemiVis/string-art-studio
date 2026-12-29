@@ -5,6 +5,7 @@ import { drawBoard, setupBoard } from './board.js';
 import { drawGuides, setupGuides } from './guides.js';
 import { setupImage } from './image.js';
 import { setupInspector } from './inspector.js';
+import { setupPrint } from './print.js';
 import { DOC_KIND, Store, blankDoc, loadAutosave, sanitize, writeAutosave } from './store.js';
 import { setupTools } from './tools.js';
 import { fmtLen } from './units.js';
@@ -86,7 +87,9 @@ async function open(file) {
   try { raw = JSON.parse(await file.text()); } catch { /* reported below */ }
   if (raw?.kind !== DOC_KIND) { toast(`${file.name} is not a saved nail pattern.`, 5000); return; }
   app.loading = null;
-  app.store.replace(sanitize(raw));
+  const doc = sanitize(raw);
+  doc.print.fix = app.store.doc.print.fix;     // belongs to this printer, not to the file
+  app.store.replace(doc);
   app.view.fit();
   toast(`Opened ${file.name}`);
 }
@@ -107,7 +110,9 @@ function wireFiles() {
   wireDrop();
   $('#btnNew').addEventListener('click', () => {
     app.loading = null;
-    app.store.replace({ ...blankDoc(), unit: app.store.doc.unit });
+    const { unit, print } = app.store.doc, fresh = blankDoc();
+    const { offX, offY, skip } = fresh.print;  // the printer is still the same one
+    app.store.replace({ ...fresh, unit, print: { ...print, offX, offY, skip } });
     app.view.fit();
     toast('New pattern. Undo brings the old one back.');
   });
@@ -178,6 +183,7 @@ async function init() {
   setupBoard(app);
   setupGuides(app);
   setupImage(app);
+  setupPrint(app);
   readTheme();
   try {
     const saved = await loadAutosave();

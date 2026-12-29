@@ -10,6 +10,15 @@ import { IN } from './units.js';
 export const DOC_KIND = 'string-art-nail-pattern';
 export const MAX_BOARD = 5000;
 export const MIN_IMAGE = 2;
+export const MAX_MARGIN = 40, MAX_OVERLAP = 50;
+/** Paper sizes, portrait. */
+export const PAPERS = {
+  letter: { name: 'Letter (8.5 × 11″)', mm: [8.5 * IN, 11 * IN], inch: true },
+  legal: { name: 'Legal (8.5 × 14″)', mm: [8.5 * IN, 14 * IN], inch: true },
+  tabloid: { name: 'Tabloid (11 × 17″)', mm: [11 * IN, 17 * IN], inch: true },
+  a4: { name: 'A4', mm: [210, 297] },
+  a3: { name: 'A3', mm: [297, 420] },
+};
 const HISTORY = 200;
 
 export function blankDoc() {
@@ -20,6 +29,16 @@ export function blankDoc() {
     guides: [],
     image: null,               // { id, src, x, y, w, h, rot, opacity, visible }
     snap: { board: true, guides: true, nails: true },
+    print: {
+      paper: 'letter', orient: 'portrait',
+      margin: IN / 2,          // clear of what any ordinary printer cannot reach
+      overlap: IN / 2,
+      offX: 0, offY: 0,        // sheets moved from centred on the board
+      skip: { grid: '', sheets: [] },
+      color: '#000000', mark: 'dot', dot: 2,
+      outline: true, centre: true, guides: false,
+      fix: 1,                  // scale correction for the user's printer
+    },
   };
 }
 
@@ -70,6 +89,23 @@ export function sanitize(raw) {
     };
   }
   for (const k of Object.keys(doc.snap)) doc.snap[k] = r.snap?.[k] !== false;
+
+  const p = r.print || {}, out = doc.print;
+  out.paper = oneOf(p.paper, Object.keys(PAPERS), out.paper);
+  out.orient = oneOf(p.orient, ['portrait', 'landscape'], out.orient);
+  out.mark = oneOf(p.mark, ['dot', 'ring', 'cross'], out.mark);
+  out.margin = num(p.margin, 0, MAX_MARGIN, out.margin);
+  out.overlap = num(p.overlap, 0, MAX_OVERLAP, out.overlap);
+  out.offX = pos(p.offX); out.offY = pos(p.offY);
+  out.dot = num(p.dot, 0.3, 20, out.dot);
+  out.fix = num(p.fix, 0.8, 1.25, 1);
+  // goes into markup, so nothing but a plain colour gets through
+  if (typeof p.color === 'string' && /^#[0-9a-f]{6}$/i.test(p.color)) out.color = p.color.toLowerCase();
+  for (const k of ['outline', 'centre', 'guides']) if (typeof p[k] === 'boolean') out[k] = p[k];
+  if (Array.isArray(p.skip?.sheets)) {
+    const text = (v) => typeof v === 'string';
+    out.skip = { grid: text(p.skip.grid) ? p.skip.grid : '', sheets: p.skip.sheets.filter(text) };
+  }
   return doc;
 }
 

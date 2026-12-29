@@ -8,7 +8,7 @@ import { snapPoint, snapRadius, targets } from './snap.js';
 import { fmtLen } from './units.js';
 
 const SNAP_PX = 10, HIT_PX = 7, CLICK_PX = 4;
-export const NAIL_COLOUR = '#1c1b18';
+const NAIL_COLOUR = '#1c1b18';
 
 const segDist = (p, a, b) => {
   const dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy;
@@ -307,6 +307,7 @@ export function setupTools(app) {
     // a drawing tool shows the settings for the next pattern, not the last one
     if (name !== 'select') sel.clear();
     app.refresh();
+    if (view.fitted) view.fit();
     view.updateCursor();
   };
   for (const [key, name] of Object.entries(letters)) app.keys[key] = () => app.setTool(name);
@@ -357,7 +358,7 @@ export function setupTools(app) {
 
   app.layers.push((ctx) => {
     const { doc } = store;
-    const r = Math.max(2.5, view.scale);         // 2 mm across once zoomed in
+    const r = Math.max(2.5, (doc.print.dot / 2) * view.scale);   // printed size once zoomed in
     const all = draft ? [...doc.items, draft] : doc.items;
     for (const it of all) {
       const on = sel.has(it.id) || it === draft;

@@ -11,6 +11,7 @@
 <meta name="theme-color" content="#12120f">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/designer.css">
+<style id="pageStyle"></style>
 </head>
 <body class="designer">
 
@@ -29,6 +30,7 @@
     <button id="btnNew" class="btn">New</button>
     <button id="btnOpen" class="btn" title="Open a saved pattern (Ctrl+O)">Open&hellip;</button>
     <button id="btnSave" class="btn" title="Save to a file (Ctrl+S)">Save</button>
+    <button id="btnPrint" class="btn btn-primary">Print&hellip;</button>
     <input type="file" id="fileOpen" accept="application/json,.json" hidden>
   </div>
 </header>
@@ -44,6 +46,7 @@
     <button class="tool" data-tool="circle" title="Circle of nails (C)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><g class="dot"><circle cx="12" cy="4" r="2"/><circle cx="20" cy="12" r="2"/><circle cx="12" cy="20" r="2"/><circle cx="4" cy="12" r="2"/></g></svg>Circle</button>
     <button class="tool" data-tool="rect" title="Square or rectangle of nails (S)"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/><g class="dot"><circle cx="5" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><circle cx="5" cy="19" r="2"/></g></svg>Square</button>
     <button class="tool" data-tool="image" title="Move and scale the background picture (I)"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M4 16l5-5 4 4 2.5-2.5 5 4.5"/><circle cx="15.5" cy="9" r="1.2"/></svg>Picture</button>
+    <button class="tool" data-tool="print" title="Lay out sheets and print (P)"><svg viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H4v-8h16v8h-3"/><path d="M7 14h10v6H7z"/></svg>Print</button>
   </nav>
 
   <!-- SIDEBAR -->
@@ -60,6 +63,65 @@
           <button class="btn btn-sm" id="btnBreak" title="Turn into separate nails">Break apart</button>
           <button class="btn btn-sm is-danger" id="btnDelete" title="Delete">Delete</button>
         </div>
+      </div>
+    </section>
+
+    <section class="panel hidden" id="printPanel">
+      <h2 class="panel-h">Paper</h2>
+      <div class="panel-b">
+        <button class="btn btn-primary" id="printNow">Print</button>
+        <p class="note warn hidden" id="printLost"></p>
+        <p class="note">In the print dialog choose <b>100% scale</b> (or &ldquo;Actual size&rdquo;), never &ldquo;Fit to page&rdquo;. For a coloured ink, also choose <b>colour</b>.</p>
+        <div class="pair">
+          <div class="ctrl"><label for="print-paper">Paper</label>
+            <select id="print-paper" class="num"></select></div>
+          <div class="ctrl"><label for="print-orient">Orientation</label>
+            <select id="print-orient" class="num">
+              <option value="portrait">Portrait</option>
+              <option value="landscape">Landscape</option>
+            </select></div>
+          <div class="ctrl"><label for="print-margin">Printer margin</label>
+            <input type="text" id="print-margin" class="num" autocomplete="off"></div>
+          <div class="ctrl"><label for="print-overlap">Sheet overlap</label>
+            <input type="text" id="print-overlap" class="num" autocomplete="off"></div>
+        </div>
+        <p class="note warn hidden" id="printMarginNote">Most printers cannot print this close to the edge of the paper.</p>
+        <div class="row wrap">
+          <button class="btn btn-sm" id="printCentre">Centre sheets</button>
+          <button class="btn btn-sm" id="printEmpty">Skip empty</button>
+          <button class="btn btn-sm" id="printAll">Use all</button>
+        </div>
+        <div class="row wrap" id="printInks">
+          <span class="samples-label">Ink</span>
+          <button class="chip" data-ink="#000000"><i style="background:#000"></i>Black</button>
+          <button class="chip" data-ink="#0000ff"><i style="background:#00f"></i>Blue</button>
+          <button class="chip" data-ink="#00ffff"><i style="background:#0ff"></i>Cyan</button>
+          <button class="chip" data-ink="#ff00ff"><i style="background:#f0f"></i>Magenta</button>
+          <input type="color" id="print-color" aria-label="Any other colour" title="Any other colour">
+        </div>
+        <div class="pair">
+          <div class="ctrl"><label for="print-mark">Nail mark</label>
+            <select id="print-mark" class="num">
+              <option value="dot">Dot</option>
+              <option value="ring">Ring + point</option>
+              <option value="cross">Cross</option>
+            </select></div>
+          <div class="ctrl"><label for="print-dot">Mark size</label>
+            <input type="text" id="print-dot" class="num" autocomplete="off"></div>
+        </div>
+        <div class="row wrap">
+          <span class="samples-label">Also print</span>
+          <label class="check"><input type="checkbox" id="print-outline"> Board edge</label>
+          <label class="check"><input type="checkbox" id="print-centre"> Centre</label>
+          <label class="check"><input type="checkbox" id="print-guides"> Guides</label>
+        </div>
+        <div class="ctrl"><label for="printBar" id="printBarLabel">Check bar measured</label>
+          <input type="text" id="printBar" class="num" autocomplete="off" placeholder="only if it came out wrong"></div>
+        <div class="row wrap hidden" id="printFixed">
+          <p class="note" id="printFixOut"></p>
+          <button class="btn btn-sm" id="printUnfix">Reset</button>
+        </div>
+        <p class="note">To join sheets, trim one along its dashed line and lay it over the same line on the next, matching the crosses.</p>
       </div>
     </section>
 
@@ -155,11 +217,13 @@
         <button class="btn btn-sm" id="btnZoomOut" aria-label="Zoom out">&minus;</button>
         <output id="zoomOut">100%</output>
         <button class="btn btn-sm" id="btnZoomIn" aria-label="Zoom in">+</button>
-        <button class="btn btn-sm" id="btnFit" title="Show the whole board (F)">Fit board</button>
+        <button class="btn btn-sm" id="btnFit" title="Show everything (F)">Fit</button>
       </span>
     </div>
   </section>
 </main>
+
+<div id="printArea" aria-hidden="true"></div>
 
 <div class="toast hidden" id="toast"></div>
 
