@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nail Pattern Designer</title>
+<link rel="icon" href="icon.ico" sizes="any">
+<link rel="icon" type="image/png" href="icon-256.png" sizes="256x256">
+<link rel="icon" type="image/png" href="icon-64.png" sizes="64x64">
+<link rel="apple-touch-icon" href="icon-256.png">
+<meta name="theme-color" content="#12120f">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/designer.css">
+</head>
+<body class="designer">
+
+<header class="topbar">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" class="logo" aria-hidden="true"><circle cx="16" cy="16" r="13.2" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".9"/><g fill="currentColor"><circle cx="16" cy="7" r="1.7"/><circle cx="23.8" cy="11.5" r="1.7"/><circle cx="23.8" cy="20.5" r="1.7"/><circle cx="16" cy="25" r="1.7"/><circle cx="8.2" cy="20.5" r="1.7"/><circle cx="8.2" cy="11.5" r="1.7"/></g></svg>
+    <div>
+      <h1>Nail Pattern Designer</h1>
+      <p class="tag">draw nails on a board, print them full size</p>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <button id="btnUndo" class="btn" title="Undo (Ctrl+Z)">Undo</button>
+    <button id="btnRedo" class="btn" title="Redo (Ctrl+Y)">Redo</button>
+    <span class="sep"></span>
+    <button id="btnNew" class="btn">New</button>
+    <button id="btnOpen" class="btn" title="Open a saved pattern (Ctrl+O)">Open&hellip;</button>
+    <button id="btnSave" class="btn" title="Save to a file (Ctrl+S)">Save</button>
+    <input type="file" id="fileOpen" accept="application/json,.json" hidden>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+
+    <section class="panel">
+      <h2 class="panel-h">Board</h2>
+      <div class="panel-b">
+        <div class="pair">
+          <div class="ctrl"><label for="boardShape">Shape</label>
+            <select id="boardShape" class="num">
+              <option value="square">Square</option>
+              <option value="rect">Rectangle</option>
+              <option value="circle">Circle</option>
+            </select></div>
+          <div class="ctrl"><label for="unit">Units</label>
+            <select id="unit" class="num">
+              <option value="in">Inches</option>
+              <option value="mm">Millimetres</option>
+            </select></div>
+        </div>
+        <div class="pair">
+          <div class="ctrl"><label for="boardW" id="boardWLabel">Edge</label>
+            <input type="text" id="boardW" class="num" autocomplete="off"></div>
+          <div class="ctrl" id="boardHWrap"><label for="boardH">Height</label>
+            <input type="text" id="boardH" class="num" autocomplete="off"></div>
+        </div>
+      </div>
+    </section>
+
+  </aside>
+
+  <!-- STAGE -->
+  <section class="stage">
+    <div class="board-holder"><canvas id="board" aria-label="Board"></canvas></div>
+    <div class="statusbar">
+      <span id="statPos">&mdash;</span>
+      <span class="grow"></span>
+      <span class="zoom">
+        <button class="btn btn-sm" id="btnZoomOut" aria-label="Zoom out">&minus;</button>
+        <output id="zoomOut">100%</output>
+        <button class="btn btn-sm" id="btnZoomIn" aria-label="Zoom in">+</button>
+        <button class="btn btn-sm" id="btnFit" title="Show the whole board (F)">Fit board</button>
+      </span>
+    </div>
+  </section>
+</main>
+
+<div class="toast hidden" id="toast"></div>
+
+<script type="module" src="js/designer/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,162 @@
+/* Nail Pattern Designer: start-up, files, shortcuts and the status bar. */
+
+import { $, FILE_TYPES, saveBlob, toast } from '../util.js';
+import { drawBoard, setupBoard } from './board.js';
+import { DOC_KIND, Store, blankDoc, loadAutosave, sanitize, writeAutosave } from './store.js';
+import { fmtLen } from './units.js';
+import { View } from './view.js';
+
+const app = {
+  tool: 'pan',
+  tools: { pan: { cursor: 'grab' } },
+  layers: [drawBoard],       // drawn bottom to top
+  panels: [],                // repainted whenever the document or selection changes
+  keys: {},                  // single-key shortcuts
+  theme: {},
+  badLength: () => toast('That is not a usable length. Try 3.5, 3 1/2 or 90mm.'),
+  refresh,
+  onDraw: paintStatus,
+};
+
+let saveTimer = 0, fittedTo = '';
+app.store = new Store((done) => {
+  refresh();
+  if (!done) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(autosave, 400);
+});
+app.view = new View($('#board'), app);
+
+function refresh() {
+  for (const paint of app.panels) paint();
+  const { w, h } = app.store.doc.board;
+  if (app.view.fitted && fittedTo !== `${w} ${h}`) {   // e.g. undoing a resize
+    fittedTo = `${w} ${h}`;
+    app.view.fit();
+  }
+  app.view.redraw();
+}
+
+/* ── theme ──────────────────────────────────────────────────── */
+function readTheme() {
+  const css = getComputedStyle(document.documentElement);
+  app.theme = { ink2: css.getPropertyValue('--ink-2'), accent: css.getPropertyValue('--accent') };
+  app.view.redraw();
+}
+matchMedia('(prefers-color-scheme:light)').addEventListener('change', readTheme);
+
+/* ── status bar ─────────────────────────────────────────────── */
+function paintStatus() {
+  const { view, store } = app;
+  const p = view.pointer, u = store.doc.unit;
+  $('#statPos').textContent = p
+    ? `${fmtLen(p.x, u)} right, ${fmtLen(-p.y, u)} up from centre` : '—';
+  $('#zoomOut').textContent = view.percent + '%';
+}
+
+/* ── files ──────────────────────────────────────────────────── */
+let warned = false;
+async function autosave() {
+  if (!saveTimer) return;            // nothing new; another tab may have saved since
+  clearTimeout(saveTimer);
+  saveTimer = 0;
+  try { await writeAutosave(app.store.doc); }
+  catch {
+    if (!warned) toast('This browser is not keeping your work between visits. Use Save.', 6000);
+    warned = true;
+  }
+}
+
+async function save() {
+  const body = JSON.stringify({ kind: DOC_KIND, version: 1, ...app.store.doc });
+  const name = await saveBlob(new Blob([body], { type: 'application/json' }),
+    'nail-pattern.json', { id: 'sa-pattern', types: FILE_TYPES.json });
+  if (name) toast(`Saved ${name}`);
+}
+
+async function open(file) {
+  let raw = null;
+  try { raw = JSON.parse(await file.text()); } catch { /* reported below */ }
+  if (raw?.kind !== DOC_KIND) { toast(`${file.name} is not a saved nail pattern.`, 5000); return; }
+  app.store.replace(sanitize(raw));
+  app.view.fit();
+  toast(`Opened ${file.name}`);
+}
+
+function wireFiles() {
+  $('#btnNew').addEventListener('click', () => {
+    app.store.replace({ ...blankDoc(), unit: app.store.doc.unit });
+    app.view.fit();
+    toast('New pattern. Undo brings the old one back.');
+  });
+  $('#btnOpen').addEventListener('click', () => $('#fileOpen').click());
+  $('#fileOpen').addEventListener('change', (e) => {
+    if (e.target.files[0]) open(e.target.files[0]);
+    e.target.value = '';                     // re-picking the same file must re-fire
+  });
+  $('#btnSave').addEventListener('click', save);
+  $('#btnUndo').addEventListener('click', () => app.store.undo());
+  $('#btnRedo').addEventListener('click', () => app.store.redo());
+  app.panels.push(() => {
+    $('#btnUndo').disabled = !app.store.canUndo;
+    $('#btnRedo').disabled = !app.store.canRedo;
+  });
+}
+
+/* ── zoom and keyboard ──────────────────────────────────────── */
+function wireKeys() {
+  const { view, store } = app;
+  $('#btnZoomIn').addEventListener('click', () => view.zoomBy(1.25));
+  $('#btnZoomOut').addEventListener('click', () => view.zoomBy(0.8));
+  $('#btnFit').addEventListener('click', () => view.fit());
+  Object.assign(app.keys, {
+    f: () => view.fit(),
+    '+': () => view.zoomBy(1.25), '=': () => view.zoomBy(1.25), '-': () => view.zoomBy(0.8),
+    'mod+z': () => store.undo(), 'mod+shift+z': () => store.redo(), 'mod+y': () => store.redo(),
+    'mod+s': save, 'mod+o': () => $('#fileOpen').click(),
+    escape: () => view.cancelGesture(),
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.altKey) return;
+    const typing = e.target.matches('input:not([type=checkbox]):not([type=range]), textarea');
+    const filing = (e.ctrlKey || e.metaKey) && ['s', 'o'].includes(e.key.toLowerCase());
+    if (typing && !filing) return;
+    if (filing) document.activeElement.blur();   // take in a half-typed value first
+    if (e.key === ' ' && !e.target.matches('button, input')) {
+      e.preventDefault();
+      view.setSpace(true);
+      return;
+    }
+    const mod = e.ctrlKey || e.metaKey;
+    const key = e.key.toLowerCase();
+    const hit = app.keys[(mod ? 'mod+' : '') + (mod && e.shiftKey ? 'shift+' : '') + key];
+    if (!hit || (view.gesture && key !== 'escape')) return;
+    // focused sliders use the arrow keys themselves
+    if (e.target.matches('input[type=range]') && key.startsWith('arrow')) return;
+    e.preventDefault();
+    hit(e);
+  });
+  // a menu keeps the focus once used, which would swallow the shortcuts
+  $('#sidebar').addEventListener('change', (e) => { if (e.target.matches('select')) e.target.blur(); });
+  window.addEventListener('keyup', (e) => { if (e.key === ' ') view.setSpace(false); });
+  window.addEventListener('blur', () => view.setSpace(false));
+}
+
+/* ── boot ───────────────────────────────────────────────────── */
+async function init() {
+  wireFiles();
+  wireKeys();
+  setupBoard(app);
+  readTheme();
+  try {
+    const saved = await loadAutosave();
+    if (saved && !app.store.version) app.store.doc = sanitize(saved);
+  } catch { /* storage unavailable: start blank */ }
+  refresh();
+  app.view.updateCursor();
+  app.view.fit();
+  document.addEventListener('visibilitychange', () => { if (document.hidden) autosave(); });
+}
+
+init();
