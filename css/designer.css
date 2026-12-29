@@ -1,0 +1,82 @@
+/* Nail Pattern Designer. Tokens, buttons and panels come from style.css. */
+
+.sep{width:1px; align-self:stretch; background:var(--line); margin:0 3px}
+.pair{display:grid; grid-template-columns:1fr 1fr; gap:9px}
+.pair > *{min-width:0}
+.pair > .btn{align-self:end; height:31px}
+.stack{display:flex; flex-direction:column; gap:11px}
+
+/* ── tool rail ──────────────────────────────────────────── */
+.toolrail{
+  flex:0 0 66px; display:flex; flex-direction:column; gap:3px; padding:8px 6px;
+  background:var(--bg-2); border-right:1px solid var(--line); overflow-y:auto; scrollbar-width:thin;
+}
+.tool{
+  font:inherit; font-size:11px; color:var(--ink-2); cursor:pointer;
+  display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 2px;
+  background:none; border:1px solid transparent; border-radius:var(--radius);
+}
+.toolrail hr{width:100%; margin:4px 0; border:none; border-top:1px solid var(--line); flex:none}
+.tool:hover{background:var(--bg-3); color:var(--ink)}
+.tool.is-active{background:var(--accent); color:var(--accent-ink); font-weight:600}
+.tool svg{width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round}
+.tool svg .dot{fill:currentColor; stroke:none}
+
+/* ── guides ─────────────────────────────────────────────── */
+.guide-add{display:grid; grid-template-columns:72px 1fr auto; gap:7px}
+.guide-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:5px}
+.guide-list:empty{display:none}
+.guide-list li{display:grid; grid-template-columns:72px 1fr auto; gap:7px; align-items:center; font-size:12px; color:var(--ink-2)}
+
+/* ── pictures ───────────────────────────────────────────── */
+.picture-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:5px}
+.picture-list:empty{display:none}
+.picture-list li{
+  display:flex; align-items:center; gap:4px; padding:4px 6px;
+  border:1px solid var(--line); border-radius:var(--radius);
+}
+.picture-list li.is-active{border-color:var(--accent); background:var(--bg-3)}
+.pic{
+  flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:8px; padding:0;
+  font:inherit; font-size:12px; color:var(--ink); background:none; border:none; cursor:pointer;
+  overflow:hidden; white-space:nowrap;
+}
+.pic img{width:30px; height:30px; object-fit:contain; background:#fdfcf8; border-radius:4px; flex:none}
+.picture-list .thread-del:disabled{opacity:.3; cursor:default}
+
+/* ── stage ──────────────────────────────────────────────── */
+.board-holder{flex:1 1 auto; position:relative; min-height:0; background:var(--bg)}
+#board{position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none}
+
+.statusbar{
+  flex:0 0 auto; display:flex; align-items:center; gap:16px; flex-wrap:wrap;
+  padding:6px 14px; background:var(--bg-2); border-top:1px solid var(--line);
+  font-size:12px; color:var(--ink-2);
+}
+.statusbar .warn{color:var(--danger)}
+.statusbar .grow{flex:1 1 auto}
+.zoom{display:flex; align-items:center; gap:5px}
+.zoom output{font-family:var(--mono); min-width:46px; text-align:center}
+
+.chip.is-active{color:var(--ink); border-color:var(--accent); background:var(--bg-3)}
+.chip i{display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px}
+
+/* ── printed sheets ─────────────────────────────────────── */
+#printArea{display:none}
+@media print{
+  html,body{height:auto; background:#fff}
+  body.designer{display:block; overflow:visible}
+  body.designer > *{display:none !important}
+  body.designer > #printArea{display:block !important}
+  .sheet{position:relative; overflow:hidden; break-after:page; break-inside:avoid; print-color-adjust:exact; -webkit-print-color-adjust:exact}
+  .sheet:last-child{break-after:auto}
+  .sheet svg{display:block; position:relative}
+  .sheet canvas{position:absolute}
+}
+
+@media (max-width:900px){
+  .toolrail{flex:0 0 auto; flex-flow:row wrap; border-right:none; border-bottom:1px solid var(--line)}
+  .toolrail hr{width:auto; margin:0 4px; border:none; border-left:1px solid var(--line)}
+  .tool{flex:1 0 50px}
+  .board-holder{flex:0 0 auto; height:min(92vw, 68vh)}
+}

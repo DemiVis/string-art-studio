@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nail Pattern Designer</title>
+<link rel="icon" href="icon.ico" sizes="any">
+<link rel="icon" type="image/png" href="icon-256.png" sizes="256x256">
+<link rel="icon" type="image/png" href="icon-64.png" sizes="64x64">
+<link rel="apple-touch-icon" href="icon-256.png">
+<meta name="theme-color" content="#12120f">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/designer.css">
+<style id="pageStyle"></style>
+</head>
+<body class="designer">
+
+<header class="topbar">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" class="logo" aria-hidden="true"><circle cx="16" cy="16" r="13.2" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".9"/><g fill="currentColor"><circle cx="16" cy="7" r="1.7"/><circle cx="23.8" cy="11.5" r="1.7"/><circle cx="23.8" cy="20.5" r="1.7"/><circle cx="16" cy="25" r="1.7"/><circle cx="8.2" cy="20.5" r="1.7"/><circle cx="8.2" cy="11.5" r="1.7"/></g></svg>
+    <div>
+      <h1>Nail Pattern Designer</h1>
+      <p class="tag">draw nails on a board, print them full size</p>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <button id="btnUndo" class="btn" title="Undo (Ctrl+Z)">Undo</button>
+    <button id="btnRedo" class="btn" title="Redo (Ctrl+Y)">Redo</button>
+    <span class="sep"></span>
+    <button id="btnNew" class="btn">New</button>
+    <button id="btnOpen" class="btn" title="Open a saved pattern (Ctrl+O)">Open&hellip;</button>
+    <button id="btnSave" class="btn" title="Save to a file (Ctrl+S)">Save</button>
+    <button id="btnPrint" class="btn btn-primary">Print&hellip;</button>
+    <input type="file" id="fileOpen" accept="application/json,.json" hidden>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- TOOLS -->
+  <nav class="toolrail" id="toolrail" aria-label="Tools">
+    <button class="tool" data-tool="board" title="Board size and guide lines (B)"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M8 4v16M4 8h16" stroke-dasharray="2 2.4"/></svg>Board</button>
+    <button class="tool" data-tool="image" title="Background pictures to trace (I)"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M4 16l5-5 4 4 2.5-2.5 5 4.5"/><circle cx="15.5" cy="9" r="1.2"/></svg>Pictures</button>
+    <hr>
+    <button class="tool" data-tool="select" title="Select and move (V)"><svg viewBox="0 0 24 24"><path d="M6 3l12 10-6 .8L9 20z"/></svg>Select</button>
+    <button class="tool" data-tool="pan" title="Move around the board (H, or hold Space)"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3L9.5 5.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5"/></svg>Pan</button>
+    <button class="tool" data-tool="nail" title="Place single nails (N)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5" class="dot"/></svg>Nail</button>
+    <button class="tool" data-tool="line" title="Line of nails (L)"><svg viewBox="0 0 24 24"><path d="M5 19L19 5"/><g class="dot"><circle cx="5" cy="19" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="5" r="2"/></g></svg>Line</button>
+    <button class="tool" data-tool="curve" title="Curve of nails (U)"><svg viewBox="0 0 24 24"><path d="M4 18C7 3 17 3 20 18"/><g class="dot"><circle cx="4" cy="18" r="2"/><circle cx="12" cy="6.8" r="2"/><circle cx="20" cy="18" r="2"/></g></svg>Curve</button>
+    <button class="tool" data-tool="circle" title="Circle of nails (C)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><g class="dot"><circle cx="12" cy="4" r="2"/><circle cx="20" cy="12" r="2"/><circle cx="12" cy="20" r="2"/><circle cx="4" cy="12" r="2"/></g></svg>Circle</button>
+    <button class="tool" data-tool="rect" title="Square or rectangle of nails (S)"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/><g class="dot"><circle cx="5" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><circle cx="5" cy="19" r="2"/></g></svg>Square</button>
+    <hr>
+    <button class="tool" data-tool="print" title="Lay out sheets and print (P)"><svg viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H4v-8h16v8h-3"/><path d="M7 14h10v6H7z"/></svg>Print</button>
+  </nav>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+
+    <section class="panel">
+      <h2 class="panel-h" id="inspTitle">Selection</h2>
+      <div class="panel-b">
+        <p class="note" id="inspHint"></p>
+        <div class="pair" id="inspFields"></div>
+        <div class="row wrap hidden" id="inspActions">
+          <button class="btn btn-sm" id="btnCentre">Centre on board</button>
+          <button class="btn btn-sm" id="btnDuplicate" title="Ctrl+D">Duplicate</button>
+          <button class="btn btn-sm" id="btnBreak" title="Turn into separate nails">Break apart</button>
+          <button class="btn btn-sm is-danger" id="btnDelete" title="Delete">Delete</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel hidden" data-tab="print">
+      <h2 class="panel-h">Paper</h2>
+      <div class="panel-b">
+        <button class="btn btn-primary" id="printNow">Print</button>
+        <p class="note warn hidden" id="printLost"></p>
+        <p class="note">In the print dialog choose <b>100% scale</b> (or &ldquo;Actual size&rdquo;), never &ldquo;Fit to page&rdquo;. For a coloured ink, also choose <b>colour</b>.</p>
+        <div class="pair">
+          <div class="ctrl"><label for="print-paper">Paper</label>
+            <select id="print-paper" class="num"></select></div>
+          <div class="ctrl"><label for="print-orient">Orientation</label>
+            <select id="print-orient" class="num">
+              <option value="portrait">Portrait</option>
+              <option value="landscape">Landscape</option>
+            </select></div>
+          <div class="ctrl"><label for="print-margin">Printer margin</label>
+            <input type="text" id="print-margin" class="num" autocomplete="off"></div>
+          <div class="ctrl"><label for="print-overlap">Sheet overlap</label>
+            <input type="text" id="print-overlap" class="num" autocomplete="off"></div>
+        </div>
+        <p class="note warn hidden" id="printMarginNote">Most printers cannot print this close to the edge of the paper.</p>
+        <div class="row wrap">
+          <button class="btn btn-sm" id="printCentre">Centre sheets</button>
+          <button class="btn btn-sm" id="printEmpty">Skip empty</button>
+          <button class="btn btn-sm" id="printAll">Use all</button>
+        </div>
+        <div class="row wrap" id="printInks">
+          <span class="samples-label">Ink</span>
+          <button class="chip" data-ink="#000000"><i style="background:#000"></i>Black</button>
+          <button class="chip" data-ink="#00ffff"><i style="background:#0ff"></i>Cyan</button>
+          <button class="chip" data-ink="#ff00ff"><i style="background:#f0f"></i>Magenta</button>
+          <button class="chip" data-ink="#ffff00" title="Hard to see on white paper"><i style="background:#ff0"></i>Yellow</button>
+          <input type="color" id="print-color" aria-label="Any other colour" title="Any other colour">
+        </div>
+        <div class="pair">
+          <div class="ctrl"><label for="print-mark">Nail mark</label>
+            <select id="print-mark" class="num">
+              <option value="dot">Dot</option>
+              <option value="ring">Ring + point</option>
+              <option value="cross">Cross</option>
+            </select></div>
+          <div class="ctrl"><label for="print-dot">Mark size</label>
+            <input type="text" id="print-dot" class="num" autocomplete="off"></div>
+        </div>
+        <div class="row wrap">
+          <span class="samples-label">Also print</span>
+          <label class="check"><input type="checkbox" id="print-outline"> Board edge</label>
+          <label class="check"><input type="checkbox" id="print-centre"> Centre</label>
+          <label class="check"><input type="checkbox" id="print-guides"> Guides</label>
+          <label class="check" title="As see-through as they are on screen"><input type="checkbox" id="print-pictures"> Pictures</label>
+        </div>
+        <div class="ctrl"><label for="printBar" id="printBarLabel">Check bar measured</label>
+          <input type="text" id="printBar" class="num" autocomplete="off" placeholder="only if it came out wrong"></div>
+        <div class="row wrap hidden" id="printFixed">
+          <p class="note" id="printFixOut"></p>
+          <button class="btn btn-sm" id="printUnfix">Reset</button>
+        </div>
+        <p class="note">To join sheets, trim one along its dashed line and lay it over the same line on the next, matching the crosses.</p>
+      </div>
+    </section>
+
+    <section class="panel hidden" data-tab="board">
+      <h2 class="panel-h">Board</h2>
+      <div class="panel-b">
+        <div class="pair">
+          <div class="ctrl"><label for="boardShape">Shape</label>
+            <select id="boardShape" class="num">
+              <option value="square">Square</option>
+              <option value="rect">Rectangle</option>
+              <option value="circle">Circle</option>
+            </select></div>
+          <div class="ctrl"><label for="unit">Units</label>
+            <select id="unit" class="num">
+              <option value="in">Inches</option>
+              <option value="mm">Millimetres</option>
+            </select></div>
+        </div>
+        <div class="pair">
+          <div class="ctrl"><label for="boardW" id="boardWLabel">Edge</label>
+            <input type="text" id="boardW" class="num" autocomplete="off"></div>
+          <div class="ctrl" id="boardHWrap"><label for="boardH">Height</label>
+            <input type="text" id="boardH" class="num" autocomplete="off"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel hidden" data-tab="image">
+      <h2 class="panel-h">Background pictures</h2>
+      <div class="panel-b">
+        <ul class="picture-list" id="imageList"></ul>
+        <div id="imageDrop" class="dropzone" tabindex="0" role="button" aria-label="Add a picture to trace">
+          <strong>Drop a picture to trace</strong>
+          <span>or click to browse &middot; or paste &middot; up to 3</span>
+        </div>
+        <input type="file" id="imageFile" accept="image/*" multiple hidden>
+        <div id="imageControls" class="stack hidden">
+          <div class="ctrl"><label for="imageOpacity">Opacity <output id="imageOpacityOut">40%</output></label>
+            <input type="range" id="imageOpacity" min="0.05" max="1" step="0.01" value="0.4"></div>
+          <div class="ctrl"><label for="imageRot">Rotate <output id="imageRotOut">0&deg;</output></label>
+            <input type="range" id="imageRot" min="-180" max="180" step="1" value="0"></div>
+          <div class="pair">
+            <div class="ctrl"><label for="imageW">Width</label>
+              <input type="text" id="imageW" class="num" autocomplete="off"></div>
+            <button class="btn btn-sm" id="imageFit">Fit to board</button>
+          </div>
+          <p class="note">These set the highlighted picture. Pictures only print if you tick <b>Pictures</b> on the Print tab.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel hidden" data-tab="board">
+      <h2 class="panel-h">Guides &amp; snapping</h2>
+      <div class="panel-b">
+        <p class="note">Add a guide line this far in from the board's edge:</p>
+        <div class="guide-add">
+          <input type="text" id="guideDist" class="num" value="1 in" autocomplete="off" aria-label="Guide distance">
+          <select id="guideSide" class="num" aria-label="Measured from">
+            <option value="all">from every edge</option>
+            <option value="left">from left edge</option>
+            <option value="right">from right edge</option>
+            <option value="top">from top edge</option>
+            <option value="bottom">from bottom edge</option>
+          </select>
+          <button class="btn btn-sm" id="guideAdd">Add</button>
+        </div>
+        <ul class="guide-list" id="guideList"></ul>
+        <div class="row wrap">
+          <span class="samples-label">Snap to</span>
+          <label class="check"><input type="checkbox" id="snap-board" checked> Board</label>
+          <label class="check"><input type="checkbox" id="snap-guides" checked> Guides</label>
+          <label class="check"><input type="checkbox" id="snap-nails" checked> Nails</label>
+        </div>
+        <p class="note">Hold Alt to place something without snapping.</p>
+      </div>
+    </section>
+
+  </aside>
+
+  <!-- STAGE -->
+  <section class="stage">
+    <div class="board-holder"><canvas id="board" aria-label="Board"></canvas></div>
+    <div class="statusbar">
+      <span id="statPos">&mdash;</span>
+      <span class="grow"></span>
+      <span class="warn" id="statOff"></span>
+      <span id="statNails">0 nails</span>
+      <span class="zoom">
+        <button class="btn btn-sm" id="btnZoomOut" aria-label="Zoom out">&minus;</button>
+        <output id="zoomOut">100%</output>
+        <button class="btn btn-sm" id="btnZoomIn" aria-label="Zoom in">+</button>
+        <button class="btn btn-sm" id="btnFit" title="Show everything (F)">Fit</button>
+      </span>
+    </div>
+  </section>
+</main>
+
+<div id="printArea" aria-hidden="true"></div>
+
+<div class="toast hidden" id="toast"></div>
+
+<script type="module" src="js/designer/main.js"></script>
+</body>
+</html>
