@@ -17,7 +17,7 @@ const HINTS = {
   curve: 'Drag from one end to the other, then pull its middle handle to bend it.',
   circle: 'Drag outwards from the centre.',
   rect: 'Drag outwards from the centre. Shift makes a rectangle. Corners always get a nail.',
-  image: 'Drag the picture to move it, or a corner to scale it. Arrow keys nudge it.',
+  image: 'Drag a picture to move it, or a corner to scale it. Arrow keys nudge it.',
   print: 'Each blue frame is one sheet of paper. Drag to slide the sheets under the board, click one to leave it out.',
 };
 

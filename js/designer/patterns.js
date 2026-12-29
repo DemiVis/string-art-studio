@@ -22,11 +22,12 @@ export const copyItem = (it) => (it.pts ? { ...it, pts: it.pts.map((p) => ({ ...
 const CURVE_STEPS = 96;
 
 /** The curve as a fine polyline: the one polynomial through all its points,
- *  timed by the distances between them so uneven spacing does not make loops. */
+ *  timed by the root of the distances between them (centripetal), so a middle
+ *  point close to one end does not throw the curve wide. */
 export function curvePath({ pts }) {
   const t = [0];
   for (let i = 1; i < pts.length; i++) {
-    t.push(t[i - 1] + Math.max(1e-6, Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y)));
+    t.push(t[i - 1] + Math.max(1e-6, Math.sqrt(Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y))));
   }
   const end = t[t.length - 1];
   return Array.from({ length: CURVE_STEPS + 1 }, (_, s) => {
@@ -55,7 +56,7 @@ function along(path, n) {
     }
     done += d;
   }
-  if (n > 1) out.push({ ...path[path.length - 1] });
+  while (out.length < n) out.push({ ...path[path.length - 1] });   // a pattern of no size still has n
   return out;
 }
 

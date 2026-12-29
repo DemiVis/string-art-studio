@@ -9,7 +9,7 @@ import { IN } from './units.js';
 
 export const DOC_KIND = 'string-art-nail-pattern';
 export const MAX_BOARD = 5000;
-export const MIN_IMAGE = 2;
+export const MIN_IMAGE = 2, MAX_IMAGES = 3;
 export const MAX_MARGIN = 40, MAX_OVERLAP = 50;
 /** Paper sizes, portrait. */
 export const PAPERS = {
@@ -27,7 +27,7 @@ export function blankDoc() {
     board: { shape: 'square', w: 12 * IN, h: 12 * IN },
     items: [],
     guides: [],
-    image: null,               // { id, src, x, y, w, h, rot, opacity, visible }
+    images: [],                // bottom to top: { id, name, src, x, y, w, h, rot, opacity, visible }
     snap: { board: true, guides: true, nails: true },
     print: {
       paper: 'letter', orient: 'portrait',
@@ -36,7 +36,7 @@ export function blankDoc() {
       offX: 0, offY: 0,        // sheets moved from centred on the board
       skip: { grid: '', sheets: [] },
       color: '#000000', mark: 'dot', dot: 2,
-      outline: true, centre: true, guides: false,
+      outline: true, centre: true, guides: false, pictures: false,
       fix: 1,                  // scale correction for the user's printer
     },
   };
@@ -85,13 +85,15 @@ export function sanitize(raw) {
       side: oneOf(g.side, ['all', 'left', 'right', 'top', 'bottom'], 'all'),
     });
   }
-  const im = r.image;
-  if (im && typeof im.src === 'string' && /^data:image\/(png|jpeg);base64,/.test(im.src)) {
+  // files saved before there could be several hold a single `image`
+  for (const im of list(r.images || [r.image])) {
+    if (doc.images.length === MAX_IMAGES) break;
+    if (typeof im.src !== 'string' || !/^data:image\/(png|jpeg);base64,/.test(im.src)) continue;
     const side = (v) => num(v, MIN_IMAGE, 4 * MAX_BOARD, doc.board.w);
-    doc.image = {
-      id: newId(), src: im.src, x: pos(im.x), y: pos(im.y), w: side(im.w), h: side(im.h),
+    doc.images.push({
+      id: newId(), name: typeof im.name === 'string' ? im.name.slice(0, 200) : 'Picture', src: im.src, x: pos(im.x), y: pos(im.y), w: side(im.w), h: side(im.h),
       rot: num(im.rot, -180, 180, 0), opacity: num(im.opacity, 0.05, 1, 0.4), visible: im.visible !== false,
-    };
+    });
   }
   for (const k of Object.keys(doc.snap)) doc.snap[k] = r.snap?.[k] !== false;
 
@@ -106,7 +108,7 @@ export function sanitize(raw) {
   out.fix = num(p.fix, 0.8, 1.25, 1);
   // goes into markup, so nothing but a plain colour gets through
   if (typeof p.color === 'string' && /^#[0-9a-f]{6}$/i.test(p.color)) out.color = p.color.toLowerCase();
-  for (const k of ['outline', 'centre', 'guides']) if (typeof p[k] === 'boolean') out[k] = p[k];
+  for (const k of ['outline', 'centre', 'guides', 'pictures']) if (typeof p[k] === 'boolean') out[k] = p[k];
   if (Array.isArray(p.skip?.sheets)) {
     const text = (v) => typeof v === 'string';
     out.skip = { grid: text(p.skip.grid) ? p.skip.grid : '', sheets: p.skip.sheets.filter(text) };

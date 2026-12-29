@@ -70,7 +70,7 @@
       </div>
     </section>
 
-    <section class="panel" data-tab="print">
+    <section class="panel hidden" data-tab="print">
       <h2 class="panel-h">Paper</h2>
       <div class="panel-b">
         <button class="btn btn-primary" id="printNow">Print</button>
@@ -118,6 +118,7 @@
           <label class="check"><input type="checkbox" id="print-outline"> Board edge</label>
           <label class="check"><input type="checkbox" id="print-centre"> Centre</label>
           <label class="check"><input type="checkbox" id="print-guides"> Guides</label>
+          <label class="check" title="As see-through as they are on screen"><input type="checkbox" id="print-pictures"> Pictures</label>
         </div>
         <div class="ctrl"><label for="printBar" id="printBarLabel">Check bar measured</label>
           <input type="text" id="printBar" class="num" autocomplete="off" placeholder="only if it came out wrong"></div>
@@ -129,7 +130,7 @@
       </div>
     </section>
 
-    <section class="panel" data-tab="board">
+    <section class="panel hidden" data-tab="board">
       <h2 class="panel-h">Board</h2>
       <div class="panel-b">
         <div class="pair">
@@ -154,14 +155,15 @@
       </div>
     </section>
 
-    <section class="panel" data-tab="image">
-      <h2 class="panel-h">Background picture</h2>
+    <section class="panel hidden" data-tab="image">
+      <h2 class="panel-h">Background pictures</h2>
       <div class="panel-b">
-        <div id="imageDrop" class="dropzone" tabindex="0" role="button" aria-label="Choose a picture to trace">
+        <ul class="picture-list" id="imageList"></ul>
+        <div id="imageDrop" class="dropzone" tabindex="0" role="button" aria-label="Add a picture to trace">
           <strong>Drop a picture to trace</strong>
-          <span>or click to browse &middot; or paste with Ctrl+V</span>
+          <span>or click to browse &middot; or paste &middot; up to 3</span>
         </div>
-        <input type="file" id="imageFile" accept="image/*" hidden>
+        <input type="file" id="imageFile" accept="image/*" multiple hidden>
         <div id="imageControls" class="stack hidden">
           <div class="ctrl"><label for="imageOpacity">Opacity <output id="imageOpacityOut">40%</output></label>
             <input type="range" id="imageOpacity" min="0.05" max="1" step="0.01" value="0.4"></div>
@@ -170,19 +172,14 @@
           <div class="pair">
             <div class="ctrl"><label for="imageW">Width</label>
               <input type="text" id="imageW" class="num" autocomplete="off"></div>
-            <label class="check"><input type="checkbox" id="imageVisible" checked> Show</label>
-          </div>
-          <div class="row wrap">
             <button class="btn btn-sm" id="imageFit">Fit to board</button>
-            <button class="btn btn-sm" id="imageReplace">Replace&hellip;</button>
-            <button class="btn btn-sm is-danger" id="imageRemove">Remove</button>
           </div>
-          <p class="note">Only a guide for your eye: the picture is never printed.</p>
+          <p class="note">These set the highlighted picture. Pictures only print if you tick <b>Pictures</b> on the Print tab.</p>
         </div>
       </div>
     </section>
 
-    <section class="panel" data-tab="board">
+    <section class="panel hidden" data-tab="board">
       <h2 class="panel-h">Guides &amp; snapping</h2>
       <div class="panel-b">
         <p class="note">Add a guide line this far in from the board's edge:</p>

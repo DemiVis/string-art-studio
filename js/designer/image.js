@@ -1,8 +1,8 @@
-/* The background picture to trace: loading, drawing, and moving it by hand. */
+/* The background pictures to trace: loading, stacking, and moving by hand. */
 
 import { $, clamp, toast } from '../util.js';
-import { corners, newId, nudgeStep } from './patterns.js';
-import { MAX_BOARD, MIN_IMAGE } from './store.js';
+import { corners, newId, nudgeStep, toLocal } from './patterns.js';
+import { MAX_BOARD, MAX_IMAGES, MIN_IMAGE } from './store.js';
 import { lenValue, parseLen } from './units.js';
 
 const MAX_PX = 2400;            // longest side kept; plenty to trace over
@@ -31,50 +31,61 @@ async function readImage(file) {
 
 export function setupImage(app) {
   const { store, view } = app;
-  const get = () => store.doc.image;
-  let shown = { id: '', el: null };
+  let activeId = '';                           // the picture the panel and grips act on
+  const pictures = () => store.doc.images;     // bottom to top
+  const active = () => pictures().find((o) => o.id === activeId) || pictures().at(-1);
+  const activate = (id) => { activeId = id; app.refresh(); };
 
-  /** The decoded picture for the current document, once it is ready. */
+  /** Decoded pictures by id; undo can bring one back, so they are kept. */
+  const decoded = new Map();
   function element(image) {
-    if (shown.id !== image.id) {
-      const el = new Image();
+    let el = decoded.get(image.id);
+    if (!el) {
+      el = new Image();
       el.onload = () => view.redraw();
       el.src = image.src;
-      shown = { id: image.id, el };
+      decoded.set(image.id, el);
     }
-    return shown.el.complete && shown.el.naturalWidth ? shown.el : null;
+    return el.complete && el.naturalWidth ? el : null;
   }
 
-  app.loadImage = async (file) => {
-    const mine = app.loading = {};             // replaced by a later picture, cleared by New or Open
+  async function load(file) {
+    const { epoch } = app;                     // moved on by New or Open
     let pic;
     try { pic = await readImage(file); }
-    catch { toast('That file could not be read as an image.', 4000); return; }
-    if (app.loading !== mine) return;
+    catch { toast(`${file.name} could not be read as an image.`, 4000); return; }
+    if (app.epoch !== epoch) return;
+    if (pictures().length >= MAX_IMAGES) { toast(`Up to ${MAX_IMAGES} pictures. Remove one first.`, 4000); return; }
     const { board } = store.doc;
     const k = Math.min(board.w / pic.w, board.h / pic.h);
-    store.edit((doc) => {
-      doc.image = {
-        id: newId(), src: pic.src, x: 0, y: 0, w: pic.w * k, h: pic.h * k,
-        rot: 0, opacity: doc.image?.opacity ?? 0.4, visible: true,
-      };
-    });
+    activeId = newId();
+    store.edit((doc) => doc.images.push({
+      id: activeId, name: file.name || 'Picture', src: pic.src,
+      x: 0, y: 0, w: pic.w * k, h: pic.h * k, rot: 0, opacity: 0.4, visible: true,
+    }));
     app.setTool('image');
+  }
+  app.loadImages = async (files) => { for (const f of files) await load(f); };
+
+  /** Paint the visible pictures, for the screen and for print alike. */
+  app.drawPictures = (ctx, scale, ox, oy) => {
+    for (const image of pictures()) {
+      const el = image.visible && element(image);
+      if (!el) continue;
+      ctx.save();
+      ctx.globalAlpha = image.opacity;
+      ctx.translate(ox + image.x * scale, oy + image.y * scale);
+      ctx.rotate((image.rot * Math.PI) / 180);
+      ctx.drawImage(el, (-image.w / 2) * scale, (-image.h / 2) * scale, image.w * scale, image.h * scale);
+      ctx.restore();
+    }
   };
 
   /* ── canvas ───────────────────────────────────────────────── */
-  app.layers.splice(1, 0, (ctx) => {           // on the board, under everything else
-    const image = get();
-    const el = image?.visible && element(image);
-    if (!el) return;
-    ctx.globalAlpha = image.opacity;
-    ctx.translate(view.sx(image.x), view.sy(image.y));
-    ctx.rotate((image.rot * Math.PI) / 180);
-    ctx.drawImage(el, (-image.w / 2) * view.scale, (-image.h / 2) * view.scale,
-      image.w * view.scale, image.h * view.scale);
-  });
+  // on the board, under everything else
+  app.layers.splice(1, 0, (ctx) => app.drawPictures(ctx, view.scale, view.ox, view.oy));
   app.layers.push((ctx) => {
-    const image = get();
+    const image = active();
     if (app.tool !== 'image' || !image?.visible) return;
     const c = corners(image).map((p) => [view.sx(p.x), view.sy(p.y)]);
     ctx.strokeStyle = '#c87814'; ctx.fillStyle = '#fff'; ctx.lineWidth = 1.5;
@@ -83,14 +94,28 @@ export function setupImage(app) {
   });
 
   /* ── moving and scaling by hand ───────────────────────────── */
-  const grip = (p) => corners(get()).findIndex((c) => Math.hypot(p.x - c.x, p.y - c.y) <= view.px(GRIP_PX));
+  const inside = (image, p) => {
+    const q = toLocal(image, p);
+    return image.visible && Math.abs(q.x) <= image.w / 2 && Math.abs(q.y) <= image.h / 2;
+  };
+  /** Corner of the active picture under p, or -1. */
+  const grip = (p) => {
+    const image = active();
+    return image?.visible
+      ? corners(image).findIndex((c) => Math.hypot(p.x - c.x, p.y - c.y) <= view.px(GRIP_PX)) : -1;
+  };
+  /** Picture to drag from p: the active one if it is there, else the topmost. */
+  const under = (p) => {
+    const image = active();
+    return image && inside(image, p) ? image : pictures().findLast((o) => inside(o, p));
+  };
 
   /** Resize by the factor k, clamped so neither side leaves a workable size. */
   const limit = (image, k) => clamp(k,
     MIN_IMAGE / Math.min(image.w, image.h), (4 * MAX_BOARD) / Math.max(image.w, image.h));
 
-  function scaleFrom(i, p) {
-    const image = get(), was = { ...image };
+  function scaleFrom(image, i, p) {
+    const was = { ...image };
     const c = corners(was), fixed = c[(i + 2) % 4];
     const dx = c[i].x - fixed.x, dy = c[i].y - fixed.y;
     return (q) => {                            // the opposite corner stays put
@@ -99,8 +124,8 @@ export function setupImage(app) {
       image.x = fixed.x + (dx * k) / 2; image.y = fixed.y + (dy * k) / 2;
     };
   }
-  function slideFrom(p) {
-    const image = get(), { x, y } = image;
+  function slideFrom(image, p) {
+    const { x, y } = image;
     return (q) => {
       image.x = x + q.x - p.x; image.y = y + q.y - p.y;
       if (!q.alt && store.doc.snap.board && Math.hypot(image.x, image.y) < view.px(SNAP_PX)) image.x = image.y = 0;
@@ -110,17 +135,17 @@ export function setupImage(app) {
   app.tools.image = {
     cursor: 'default',
     hoverCursor: (p) => {
-      if (!get()?.visible) return '';
       const i = grip(p);
-      if (i < 0) return 'move';
-      const c = corners(get())[i], o = get();
+      if (i < 0) return under(p) ? 'move' : '';
+      const o = active(), c = corners(o)[i];
       return (c.x - o.x) * (c.y - o.y) > 0 ? 'nwse-resize' : 'nesw-resize';
     },
     down(p) {
-      if (!get()) { $('#imageFile').click(); return {}; }
-      if (!get().visible) return null;         // nothing to grab: pan instead
-      const i = grip(p);
-      const move = i < 0 ? slideFrom(p) : scaleFrom(i, p);
+      if (!pictures().length) { $('#imageFile').click(); return {}; }
+      const i = grip(p), image = i < 0 ? under(p) : active();
+      if (!image) return null;                 // nothing to grab: pan instead
+      if (image.id !== activeId) activate(image.id);
+      const move = i < 0 ? slideFrom(image, p) : scaleFrom(image, i, p);
       let moved = false;                       // a click that wobbles changes nothing
       store.begin();
       return {
@@ -137,39 +162,57 @@ export function setupImage(app) {
   app.keys.i = () => app.setTool('image');
   const { nudge } = app.commands;
   app.commands.nudge = (dx, dy, big) => {      // arrows move the picture while its tool is up
-    if (app.tool !== 'image' || !get()?.visible) { nudge(dx, dy, big); return; }
+    const image = active();
+    if (app.tool !== 'image' || !image?.visible) { nudge(dx, dy, big); return; }
     const s = nudgeStep(store.doc.unit, big);
-    store.edit(({ image }) => { image.x += dx * s; image.y += dy * s; });
+    store.edit(() => { image.x += dx * s; image.y += dy * s; });
   };
 
   /* ── panel ────────────────────────────────────────────────── */
-  const file = $('#imageFile'), dz = $('#imageDrop');
-  const pick = () => file.click();
-  dz.addEventListener('click', pick);
+  const file = $('#imageFile'), dz = $('#imageDrop'), list = $('#imageList');
+  dz.addEventListener('click', () => file.click());
   dz.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); }
   });
-  $('#imageReplace').addEventListener('click', pick);
   file.addEventListener('change', () => {
-    if (file.files[0]) app.loadImage(file.files[0]);
+    app.loadImages([...file.files]);
     file.value = '';                           // re-picking the same file must re-fire
   });
   window.addEventListener('paste', (e) => {
-    const f = [...(e.clipboardData?.files || [])].find((x) => x.type.startsWith('image/'));
-    if (f) { e.preventDefault(); app.loadImage(f); }
+    const files = [...(e.clipboardData?.files || [])].filter((x) => x.type.startsWith('image/'));
+    if (files.length) { e.preventDefault(); app.loadImages(files); }
   });
 
-  $('#imageVisible').addEventListener('change', (e) =>
-    store.edit(({ image }) => { image.visible = e.target.checked; }));
-  $('#imageRemove').addEventListener('click', () => store.edit((doc) => { doc.image = null; }));
-  $('#imageFit').addEventListener('click', () => store.edit(({ image, board }) => {
-    const k = limit(image, Math.min(board.w / image.w, board.h / image.h));
+  /** One line of the list: show, name, up, down, remove. */
+  function row(image, i, all) {
+    const li = document.createElement('li');
+    li.classList.toggle('is-active', image === active());
+    const show = Object.assign(document.createElement('input'), { type: 'checkbox', checked: image.visible, title: 'Show' });
+    show.setAttribute('aria-label', `Show ${image.name}`);
+    show.addEventListener('change', () => store.edit(() => { image.visible = show.checked; }));
+    const pick = Object.assign(document.createElement('button'), { className: 'pic', title: image.name });
+    pick.append(Object.assign(new Image(), { src: image.src, alt: '' }), image.name);
+    pick.addEventListener('click', () => activate(image.id));
+    const button = (text, title, disabled, fn) => {
+      const b = Object.assign(document.createElement('button'), { className: 'thread-del', textContent: text, title, disabled });
+      b.addEventListener('click', () => store.edit(fn));
+      return b;
+    };
+    const shift = (by) => ({ images }) => { images.splice(i + by, 0, images.splice(i, 1)[0]); };
+    li.append(show, pick,
+      button('↑', 'Bring forward', i === all.length - 1, shift(1)),
+      button('↓', 'Send back', i === 0, shift(-1)),
+      button('×', 'Remove', false, (doc) => { doc.images.splice(i, 1); }));
+    return li;
+  }
+
+  $('#imageFit').addEventListener('click', () => store.edit(({ board }) => {
+    const image = active(), k = limit(image, Math.min(board.w / image.w, board.h / image.h));
     Object.assign(image, { x: 0, y: 0, rot: 0, w: image.w * k, h: image.h * k });
   }));
-
   const slider = (id, set) => {
     const input = $(id);
-    input.addEventListener('input', () => { store.begin(); set(get(), +input.value); store.touch(); });
+    input.addEventListener('input', () => { store.begin(); set(active(), +input.value); store.touch(); });
     // a slider dragged away and back again ends without a change event
     for (const end of ['change', 'pointerup', 'pointercancel', 'blur']) {
       input.addEventListener(end, () => { if (store.changing) store.commit(); });
@@ -178,17 +221,24 @@ export function setupImage(app) {
   slider('#imageOpacity', (image, v) => { image.opacity = v; });
   slider('#imageRot', (image, v) => { image.rot = v; });
   $('#imageW').addEventListener('change', (e) => {
-    const v = parseLen(e.target.value, store.doc.unit);
-    if (v > 0) store.edit(({ image }) => { const k = limit(image, v / image.w); image.w *= k; image.h *= k; });
+    const v = parseLen(e.target.value, store.doc.unit), image = active();
+    if (v > 0) store.edit(() => { const k = limit(image, v / image.w); image.w *= k; image.h *= k; });
     else { app.badLength(); paint(); }
   });
 
+  let listed = [];
   function paint() {
-    const image = get();
-    dz.classList.toggle('hidden', !!image);
+    const image = active(), all = pictures();
+    dz.classList.toggle('hidden', all.length >= MAX_IMAGES);
     $('#imageControls').classList.toggle('hidden', !image);
+    // rebuilt only when something in it differs, so a click is never lost to a
+    // repaint; compared by object, because undo swaps in copies
+    const now = all.flatMap((o) => [o, o.visible, o === image]);
+    if (now.length !== listed.length || now.some((v, i) => v !== listed[i])) {
+      list.replaceChildren(...all.map(row).reverse());        // top of the pile first
+      listed = now;
+    }
     if (!image) return;
-    $('#imageVisible').checked = image.visible;
     $('#imageOpacity').value = image.opacity;
     $('#imageOpacityOut').textContent = Math.round(image.opacity * 100) + '%';
     $('#imageRot').value = image.rot;

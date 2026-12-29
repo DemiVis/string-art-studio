@@ -9,6 +9,7 @@ import { IN, fmtLen, lenValue, parseLen } from './units.js';
 
 const FOOT = 9;                 // mm kept at the foot of each sheet for the check bar
 const CLICK_PX = 4;
+const PIC_DPI = 150, PIC_BUDGET = 150e6;   // picture sharpness; pixels in one print job
 const TICK = 2 * IN;              // spacing of the matching crosses along a seam
 
 /* ── layout ─────────────────────────────────────────────────── */
@@ -143,6 +144,31 @@ export function setupPrint(app) {
     $('#pageStyle').textContent = `@page{size:${len(W)} ${len(H)};margin:0}
 .sheet{width:${W}mm;height:${H - 0.3}mm}`;      // a hair short, or rounding adds blank pages
     $('#printArea').innerHTML = buildSheets(store.doc).join('');
+    if (store.doc.print.pictures) layPictures();
+  }
+
+  /** Put the pictures under the marks, on the board only. They go in as canvases
+   *  because an <img> added now could still be loading when the page prints. */
+  function layPictures() {
+    const { board, print: p } = store.doc, L = layout();
+    const on = L.tiles.filter((t) => t.on);
+    const w = L.w * p.fix, h = L.h * p.fix;    // on paper
+    const dots = Math.min(PIC_DPI / IN, Math.sqrt(PIC_BUDGET / (on.length * w * h)));   // px per mm
+    $$('#printArea .sheet').forEach((sheet, i) => {
+      const c = document.createElement('canvas'), ctx = c.getContext('2d', { willReadFrequently: true });
+      c.width = Math.round(w * dots); c.height = Math.round(h * dots);
+      c.style.cssText = `left:${p.margin}mm;top:${p.margin}mm;width:${w}mm;height:${h}mm`;
+      const s = c.width / L.w, ox = -on[i].x * s, oy = -on[i].y * s;
+      ctx.beginPath();
+      if (board.shape === 'circle') ctx.arc(ox, oy, (board.w / 2) * s, 0, 2 * Math.PI);
+      else ctx.rect(ox - (board.w / 2) * s, oy - (board.h / 2) * s, board.w * s, board.h * s);
+      ctx.clip();
+      app.drawPictures(ctx, s, ox, oy);
+      // Chrome replays drawing done while printing about 2% too small, out of
+      // line with the nails; as plain pixels the canvas keeps its size
+      ctx.putImageData(ctx.getImageData(0, 0, c.width, c.height), 0, 0);
+      sheet.prepend(c);
+    });
   }
   window.addEventListener('beforeprint', prepare);
 
@@ -233,7 +259,7 @@ export function setupPrint(app) {
   for (const b of $$('#printInks [data-ink]')) {
     b.addEventListener('click', () => store.edit(({ print }) => { print.color = b.dataset.ink; }));
   }
-  for (const k of ['outline', 'centre', 'guides']) {
+  for (const k of ['outline', 'centre', 'guides', 'pictures']) {
     $(`#print-${k}`).addEventListener('change', (e) => store.edit(({ print }) => { print[k] = e.target.checked; }));
   }
   const lengths = { margin: [0, MAX_MARGIN], overlap: [0, MAX_OVERLAP], dot: [0.3, 20] };
@@ -265,7 +291,7 @@ export function setupPrint(app) {
     if (app.tool !== 'print') return;
     const L = layout(), n = L.tiles.filter((t) => t.on).length;
     for (const k of ['paper', 'orient', 'mark', 'color']) $(`#print-${k}`).value = p[k];
-    for (const k of ['outline', 'centre', 'guides']) $(`#print-${k}`).checked = p[k];
+    for (const k of ['outline', 'centre', 'guides', 'pictures']) $(`#print-${k}`).checked = p[k];
     for (const k of Object.keys(lengths)) $(`#print-${k}`).value = lenValue(p[k], unit);
     for (const b of $$('#printInks [data-ink]')) b.classList.toggle('is-active', b.dataset.ink === p.color);
     for (const b of [header, $('#printNow')]) {

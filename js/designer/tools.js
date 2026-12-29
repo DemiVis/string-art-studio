@@ -8,6 +8,7 @@ import { snapPoint, snapRadius, targets } from './snap.js';
 import { fmtLen } from './units.js';
 
 const SNAP_PX = 10, HIT_PX = 7, CLICK_PX = 4;
+const MIN_GAP = 0.01;          // mm; anything tighter was snapped shut, not drawn
 const NAIL_COLOUR = '#1c1b18';
 
 const segDist = (p, a, b) => {
@@ -76,7 +77,7 @@ export function setupTools(app) {
         up: () => {
           const it = draft;
           draft = mark = null;
-          if (drawn && spacingOf(it) > 0) { place(it); then?.(); } else toast('Drag to draw the pattern: press, pull, release.');
+          if (drawn && spacingOf(it) > MIN_GAP) { place(it); then?.(); } else toast('Drag to draw the pattern: press, pull, release.');
         },
         cancel: () => { draft = mark = null; },
       };

@@ -276,8 +276,10 @@ browser.
 
 1. **Set the board.** Square, rectangle or circle, in inches or millimetres. Lengths can
    be typed as `3.5`, `3 1/2` or `90mm`. Scroll to zoom, hold `Space` and drag to pan.
-2. **Trace a picture** (optional). Drop, browse or paste one, then drag it to move and
-   drag a corner to scale. It is only a visual guide and is never printed.
+2. **Trace pictures** (optional). Drop, browse or paste up to three, then drag to move and
+   drag a corner to scale. Each has its own opacity, and the arrows in the list put one
+   over another. They print only if you tick *Pictures* on the Print tab, as see-through
+   as on screen and in full colour whatever the *Ink*.
 3. **Add guides** a set distance in from every edge, or from one edge.
 4. **Place nails** one at a time, or as a line, curve, circle or square with a chosen number of
    nails. By default everything snaps to the board's centre, edges and corners, to guides, and to
@@ -308,7 +310,7 @@ Cyan, Magenta or Yellow under *Ink*, or any other colour, and print in colour, n
 **Joining sheets.** Neighbouring sheets repeat a strip of the drawing. Trim one along its
 dashed line, lay it over the same line on the next, and match the crosses.
 
-Your work is kept in the browser between visits. **Save** writes a `.json` file, picture
+Your work is kept in the browser between visits. **Save** writes a `.json` file, pictures
 included, that **Open** brings back. These files are separate from the Studio's own
 `.json` projects.
 
@@ -338,7 +340,7 @@ js/designer/snap.js     snapping targets and rules
 js/designer/guides.js   guide lines
 js/designer/tools.js    placing, selecting and reshaping
 js/designer/inspector.js  settings of the selection
-js/designer/image.js    background picture
+js/designer/image.js    background pictures
 js/designer/print.js    sheet layout and true-size pages
 js/designer/units.js    reading and showing lengths
 serve.py, serve.mjs     local static servers

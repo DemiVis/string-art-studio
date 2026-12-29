@@ -19,7 +19,7 @@ const app = {
   layers: [drawBoard, drawGuides],       // drawn bottom to top
   panels: [],                // repainted whenever the document or selection changes
   keys: {},                  // single-key shortcuts
-  loading: null,             // token of the picture being decoded
+  epoch: 0,                  // moves on with New and Open, so late pictures are dropped
   theme: {},
   badLength: () => toast('That is not a usable length. Try 3.5, 3 1/2 or 90mm.'),
   refresh,
@@ -86,7 +86,7 @@ async function open(file) {
   let raw = null;
   try { raw = JSON.parse(await file.text()); } catch { /* reported below */ }
   if (raw?.kind !== DOC_KIND) { toast(`${file.name} is not a saved nail pattern.`, 5000); return; }
-  app.loading = null;
+  app.epoch++;
   const doc = sanitize(raw);
   doc.print.fix = app.store.doc.print.fix;     // belongs to this printer, not to the file
   app.store.replace(doc);
@@ -94,22 +94,22 @@ async function open(file) {
   toast(`Opened ${file.name}`);
 }
 
-/** Dropped files: a saved pattern is opened, anything else is the picture to trace. */
+/** Dropped files: a saved pattern is opened, anything else is a picture to trace. */
 function wireDrop() {
   window.addEventListener('dragover', (e) => e.preventDefault());
   window.addEventListener('drop', (e) => {
     e.preventDefault();
-    const file = e.dataTransfer.files[0];
-    if (!file) return;
-    if (/\.json$/i.test(file.name)) open(file);
-    else app.loadImage(file);
+    const files = [...e.dataTransfer.files];
+    if (!files.length) return;
+    if (/\.json$/i.test(files[0].name)) open(files[0]);
+    else app.loadImages(files);
   });
 }
 
 function wireFiles() {
   wireDrop();
   $('#btnNew').addEventListener('click', () => {
-    app.loading = null;
+    app.epoch++;
     const { unit, print } = app.store.doc, fresh = blankDoc();
     const { offX, offY, skip } = fresh.print;  // the printer is still the same one
     app.store.replace({ ...fresh, unit, print: { ...print, offX, offY, skip } });
