@@ -4,6 +4,7 @@
  * so resizing the board leaves everything where it was relative to the centre. */
 
 import { clamp } from '../util.js';
+import { MAX_NAILS, minNails, newId } from './patterns.js';
 import { IN } from './units.js';
 
 export const DOC_KIND = 'string-art-nail-pattern';
@@ -14,6 +15,9 @@ export function blankDoc() {
   return {
     unit: 'in',
     board: { shape: 'square', w: 12 * IN, h: 12 * IN },
+    items: [],
+    guides: [],
+    snap: { board: true, guides: true, nails: true },
   };
 }
 
@@ -32,6 +36,30 @@ export function sanitize(raw) {
   doc.board.shape = oneOf(b.shape, ['square', 'rect', 'circle'], doc.board.shape);
   doc.board.w = num(b.w, 1, MAX_BOARD, doc.board.w);
   doc.board.h = doc.board.shape === 'rect' ? num(b.h, 1, MAX_BOARD, doc.board.h) : doc.board.w;
+
+  // ids are reissued: they only have to be unique within this document
+  const pos = (v) => num(v, -MAX_BOARD, MAX_BOARD, 0);
+  const size = (v) => num(v, 0.1, 2 * MAX_BOARD, 10);
+  const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
+  for (const it of list(r.items)) {
+    const id = newId(), { type } = it;
+    if (type === 'nail') { doc.items.push({ id, type, x: pos(it.x), y: pos(it.y) }); continue; }
+    if (!['line', 'circle', 'rect'].includes(type)) continue;
+    const n = Math.round(num(it.n, minNails(type), MAX_NAILS, 12));
+    if (type === 'line') {
+      doc.items.push({ id, type, x1: pos(it.x1), y1: pos(it.y1), x2: pos(it.x2), y2: pos(it.y2), n });
+      continue;
+    }
+    const at = { id, type, x: pos(it.x), y: pos(it.y), n, rot: num(it.rot, -360, 360, 0) };
+    doc.items.push(type === 'circle' ? { ...at, r: size(it.r) } : { ...at, w: size(it.w), h: size(it.h) });
+  }
+  for (const g of list(r.guides)) {
+    doc.guides.push({
+      id: newId(), d: num(g.d, 0.1, MAX_BOARD, 10),
+      side: oneOf(g.side, ['all', 'left', 'right', 'top', 'bottom'], 'all'),
+    });
+  }
+  for (const k of Object.keys(doc.snap)) doc.snap[k] = r.snap?.[k] !== false;
   return doc;
 }
 

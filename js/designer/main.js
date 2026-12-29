@@ -2,14 +2,19 @@
 
 import { $, FILE_TYPES, saveBlob, toast } from '../util.js';
 import { drawBoard, setupBoard } from './board.js';
+import { drawGuides, setupGuides } from './guides.js';
+import { setupInspector } from './inspector.js';
 import { DOC_KIND, Store, blankDoc, loadAutosave, sanitize, writeAutosave } from './store.js';
+import { setupTools } from './tools.js';
 import { fmtLen } from './units.js';
 import { View } from './view.js';
 
 const app = {
-  tool: 'pan',
+  tool: 'select',
+  sel: new Set(),            // ids of the selected items
+  counts: { line: 10, circle: 24, rect: 20 },   // nails in the next pattern drawn
   tools: { pan: { cursor: 'grab' } },
-  layers: [drawBoard],       // drawn bottom to top
+  layers: [drawBoard, drawGuides],       // drawn bottom to top
   panels: [],                // repainted whenever the document or selection changes
   keys: {},                  // single-key shortcuts
   theme: {},
@@ -122,6 +127,7 @@ function wireKeys() {
     const typing = e.target.matches('input:not([type=checkbox]):not([type=range]), textarea');
     const filing = (e.ctrlKey || e.metaKey) && ['s', 'o'].includes(e.key.toLowerCase());
     if (typing && !filing) return;
+    if (e.target.matches('select') && !(e.ctrlKey || e.metaKey)) return;   // letters pick an option
     if (filing) document.activeElement.blur();   // take in a half-typed value first
     if (e.key === ' ' && !e.target.matches('button, input')) {
       e.preventDefault();
@@ -137,8 +143,11 @@ function wireKeys() {
     e.preventDefault();
     hit(e);
   });
-  // a menu keeps the focus once used, which would swallow the shortcuts
-  $('#sidebar').addEventListener('change', (e) => { if (e.target.matches('select')) e.target.blur(); });
+  // a menu picked from with the mouse keeps the focus, and with it every letter key
+  let byMouse = false;
+  $('#sidebar').addEventListener('pointerdown', () => { byMouse = true; });
+  $('#sidebar').addEventListener('keydown', () => { byMouse = false; });
+  $('#sidebar').addEventListener('change', (e) => { if (byMouse && e.target.matches('select')) e.target.blur(); });
   window.addEventListener('keyup', (e) => { if (e.key === ' ') view.setSpace(false); });
   window.addEventListener('blur', () => view.setSpace(false));
 }
@@ -147,7 +156,10 @@ function wireKeys() {
 async function init() {
   wireFiles();
   wireKeys();
+  setupTools(app);
+  setupInspector(app);
   setupBoard(app);
+  setupGuides(app);
   readTheme();
   try {
     const saved = await loadAutosave();
