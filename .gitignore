@@ -14,6 +14,7 @@ string-art-sequence-*.txt
 string-art-sequence-*.csv
 string-art-*.json
 nail-template-*.svg
+nail-pattern*.json
 
 # OS / editor cruft
 Thumbs.db

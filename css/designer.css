@@ -1,6 +1,5 @@
 /* Nail Pattern Designer. Tokens, buttons and panels come from style.css. */
 
-.designer .brand{color:inherit; text-decoration:none}
 .sep{width:1px; align-self:stretch; background:var(--line); margin:0 3px}
 .pair{display:grid; grid-template-columns:1fr 1fr; gap:9px}
 .pair > *{min-width:0}

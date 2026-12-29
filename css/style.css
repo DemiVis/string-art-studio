@@ -53,6 +53,7 @@ body{
   transition:background .12s, border-color .12s, opacity .12s;
   white-space:nowrap;
 }
+a.btn{text-decoration:none}
 .btn:hover:not(:disabled){background:var(--line); border-color:var(--ink-3)}
 .btn:disabled{opacity:.38; cursor:not-allowed}
 .btn-primary{background:var(--accent); border-color:var(--accent); color:var(--accent-ink); font-weight:600}

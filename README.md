@@ -267,11 +267,59 @@ with thread in hand:
 
 ---
 
+## Nail Pattern Designer
+
+A separate page for laying out nails by hand and printing them full size as a hammering
+template. Open it from the button in the header, or go straight to
+<http://127.0.0.1:8123/designer.html>. Like the rest of the app it runs entirely in your
+browser.
+
+1. **Set the board.** Square, rectangle or circle, in inches or millimetres. Lengths can
+   be typed as `3.5`, `3 1/2` or `90mm`. Scroll to zoom, hold `Space` and drag to pan.
+2. **Trace a picture** (optional). Drop, browse or paste one, then drag it to move and
+   drag a corner to scale. It is only a visual guide and is never printed.
+3. **Add guides** a set distance in from every edge, or from one edge.
+4. **Place nails** one at a time, or as a line, circle or square with a chosen number of
+   nails. By default everything snaps to the board's centre, edges and corners, to guides, and to
+   other nails; hold `Alt` to place freely. A square always has a nail on each corner.
+5. **Adjust.** Click a pattern to change its nail count, spacing, size or position.
+   *Break apart* turns it into loose nails.
+6. **Print.** Slide the blue sheets to choose where the joins fall, click a sheet to leave
+   it out, then print.
+
+| Key | Action |
+|---|---|
+| `V` `H` | Select, pan |
+| `N` `L` `C` `S` | Nail, line, circle, square |
+| `I` `P` | Move the picture, print layout |
+| `Shift` | Line at 15° steps, rectangle instead of square, move in a straight line |
+| Arrows | Nudge 1/16″ or 1 mm (with `Shift`, 1/2″ or 10 mm) |
+| `Ctrl+D` `Del` | Duplicate, delete |
+| `Ctrl+Z` `Ctrl+Y` | Undo, redo |
+| `F` | Fit to window |
+
+**Printing at true size.** In the print dialog choose **100% scale**, never "Fit to page",
+and measure the check bar at the foot of the first sheet. If it is slightly off, type what
+you measured into *Check bar measured* and print again. *Printer margin* keeps the drawing
+clear of the strip your printer cannot reach. For a printer that is out of black, pick a
+colour under *Ink* and print in colour, not greyscale.
+
+**Joining sheets.** Neighbouring sheets repeat a strip of the drawing. Trim one along its
+dashed line, lay it over the same line on the next, and match the crosses.
+
+Your work is kept in the browser between visits. **Save** writes a `.json` file, picture
+included, that **Open** brings back. These files are separate from the Studio's own
+`.json` projects.
+
+---
+
 ## Files
 
 ```
 index.html              layout
+designer.html           layout of the Nail Pattern Designer
 css/style.css           styling, light and dark
+css/designer.css        additions for the designer
 js/app.js               UI wiring, worker lifecycle, settings persistence
 js/stringart.worker.js  the solver — chord cache and greedy search
 js/imageEditor.js       framing, tonal adjustments, target buffer
@@ -280,6 +328,18 @@ js/exporters.js         PNG / SVG / TXT / CSV / JSON / nail template
 js/guide.js             step-by-step build guide
 js/samples.js           procedurally drawn sample images
 js/util.js              geometry, colour, formatting helpers
+js/designer/main.js     designer start-up, files, shortcuts
+js/designer/store.js    its document: defaults, validation, undo, autosave
+js/designer/view.js     canvas pan, zoom and pointer handling
+js/designer/board.js    board outline and panel
+js/designer/patterns.js nail geometry of lines, circles and squares
+js/designer/snap.js     snapping targets and rules
+js/designer/guides.js   guide lines
+js/designer/tools.js    placing, selecting and reshaping
+js/designer/inspector.js  settings of the selection
+js/designer/image.js    background picture
+js/designer/print.js    sheet layout and true-size pages
+js/designer/units.js    reading and showing lengths
 serve.py, serve.mjs     local static servers
 icon.ico, icon-*.png    app icon (favicon + shortcut + taskbar)
 make_icon.py            regenerates the icon set, standard library only
