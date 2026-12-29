@@ -78,7 +78,7 @@ export function targets(doc, skip) {
   if (snap.nails) {
     for (const it of doc.items) {
       if (skip?.has(it.id)) continue;
-      if (it.type !== 'nail') {
+      if (it.type !== 'nail' && it.type !== 'curve') {
         points.push({ ...centreOf(it), label: it.type === 'line' ? 'line middle' : 'pattern centre' });
       }
       for (const p of nailsOf(it)) points.push({ x: p.x, y: p.y, label: 'nail' });

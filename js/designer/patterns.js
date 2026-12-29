@@ -2,6 +2,7 @@
  *
  *   nail    x, y                      one loose nail
  *   line    x1, y1, x2, y2, n         both ends included
+ *   curve   pts, n                    passes through its 3 or 4 points, ends included
  *   circle  x, y, r, n, rot           first nail at `rot`, clockwise from the top
  *   rect    x, y, w, h, n, rot        a nail on every corner, the rest shared out
  */
@@ -13,6 +14,55 @@ export const MAX_NAILS = 2000;
 
 let serial = 0;
 export const newId = () => `i${Date.now().toString(36)}${(serial++).toString(36)}`;
+
+/** Copy of an item that shares nothing with the original. */
+export const copyItem = (it) => (it.pts ? { ...it, pts: it.pts.map((p) => ({ ...p })) } : { ...it });
+
+/* ── curves ─────────────────────────────────────────────────── */
+const CURVE_STEPS = 96;
+
+/** The curve as a fine polyline: the one polynomial through all its points,
+ *  timed by the distances between them so uneven spacing does not make loops. */
+export function curvePath({ pts }) {
+  const t = [0];
+  for (let i = 1; i < pts.length; i++) {
+    t.push(t[i - 1] + Math.max(1e-6, Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y)));
+  }
+  const end = t[t.length - 1];
+  return Array.from({ length: CURVE_STEPS + 1 }, (_, s) => {
+    const u = (end * s) / CURVE_STEPS, p = { x: 0, y: 0 };
+    pts.forEach((q, i) => {                    // Lagrange weights
+      let w = 1;
+      t.forEach((v, j) => { if (j !== i) w *= (u - v) / (t[i] - v); });
+      p.x += q.x * w; p.y += q.y * w;
+    });
+    return p;
+  });
+}
+
+const pathLength = (path) =>
+  path.reduce((sum, p, i) => (i ? sum + Math.hypot(p.x - path[i - 1].x, p.y - path[i - 1].y) : 0), 0);
+
+/** n points at equal distances along a polyline, both ends included. */
+function along(path, n) {
+  const gap = pathLength(path) / Math.max(1, n - 1), out = [{ ...path[0] }];
+  let done = 0;
+  for (let i = 1; i < path.length && out.length < n - 1; i++) {
+    const a = path[i - 1], b = path[i], d = Math.hypot(b.x - a.x, b.y - a.y);
+    while (out.length < n - 1 && d > 0 && done + d >= gap * out.length) {
+      const k = (gap * out.length - done) / d;
+      out.push({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
+    }
+    done += d;
+  }
+  if (n > 1) out.push({ ...path[path.length - 1] });
+  return out;
+}
+
+/** Give a curve one or two middle points while keeping its shape close. */
+export function setMiddles(it, count) {
+  if (it.pts.length !== count + 2) it.pts = along(curvePath(it), count + 2);
+}
 
 /** Offset (dx, dy) from the pattern's centre to board coordinates. */
 export function toBoard(it, dx, dy) {
@@ -48,6 +98,7 @@ export function sideCounts(w, h, n) {
 /** Every nail of an item, in order. */
 export function nailsOf(it) {
   if (it.type === 'nail') return [{ x: it.x, y: it.y }];
+  if (it.type === 'curve') return along(curvePath(it), it.n);
   const out = [];
   if (it.type === 'line') {
     for (let i = 0; i < it.n; i++) {
@@ -72,11 +123,12 @@ export function nailsOf(it) {
   return out;
 }
 
-export const minNails = (type) => ({ line: 2, circle: 1, rect: 4 }[type]);
+export const minNails = (type) => ({ line: 2, curve: 2, circle: 1, rect: 4 }[type]);
 
 /** Length the nails are spread along, and how many gaps share it. */
 const run = (it) => {
   if (it.type === 'line') return { len: Math.hypot(it.x2 - it.x1, it.y2 - it.y1), closed: 0 };
+  if (it.type === 'curve') return { len: pathLength(curvePath(it)), closed: 0 };
   return { len: it.type === 'circle' ? 2 * Math.PI * it.r : 2 * (it.w + it.h), closed: 1 };
 };
 
@@ -94,11 +146,16 @@ export const countFor = (it, spacing) => {
 
 export function moveItem(it, dx, dy) {
   if (it.type === 'line') { it.x1 += dx; it.x2 += dx; it.y1 += dy; it.y2 += dy; }
+  else if (it.type === 'curve') for (const p of it.pts) { p.x += dx; p.y += dy; }
   else { it.x += dx; it.y += dy; }
 }
 
-export const centreOf = (it) =>
-  (it.type === 'line' ? { x: (it.x1 + it.x2) / 2, y: (it.y1 + it.y2) / 2 } : { x: it.x, y: it.y });
+export function centreOf(it) {
+  if (it.type === 'line') return { x: (it.x1 + it.x2) / 2, y: (it.y1 + it.y2) / 2 };
+  if (it.type !== 'curve') return { x: it.x, y: it.y };
+  const path = curvePath(it), xs = path.map((p) => p.x), ys = path.map((p) => p.y);
+  return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
+}
 
 /** Bounding box of some items' nails. */
 export function boundsOf(items) {

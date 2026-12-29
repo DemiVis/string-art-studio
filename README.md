@@ -279,10 +279,11 @@ browser.
 2. **Trace a picture** (optional). Drop, browse or paste one, then drag it to move and
    drag a corner to scale. It is only a visual guide and is never printed.
 3. **Add guides** a set distance in from every edge, or from one edge.
-4. **Place nails** one at a time, or as a line, circle or square with a chosen number of
+4. **Place nails** one at a time, or as a line, curve, circle or square with a chosen number of
    nails. By default everything snaps to the board's centre, edges and corners, to guides, and to
    other nails; hold `Alt` to place freely. A square always has a nail on each corner.
 5. **Adjust.** Click a pattern to change its nail count, spacing, size or position.
+   A curve passes through its middle handle, or two if you set *Middle points* to 2.
    *Break apart* turns it into loose nails.
 6. **Print.** Slide the blue sheets to choose where the joins fall, click a sheet to leave
    it out, then print.
@@ -291,7 +292,7 @@ browser.
 |---|---|
 | `B` `I` `P` | Board and guides, pictures, print layout |
 | `V` `H` | Select, pan |
-| `N` `L` `C` `S` | Nail, line, circle, square |
+| `N` `L` `U` `C` `S` | Nail, line, curve, circle, square |
 | `Shift` | Line at 15° steps, rectangle instead of square, move in a straight line |
 | Arrows | Nudge 1/16″ or 1 mm (with `Shift`, 1/2″ or 10 mm) |
 | `Ctrl+D` `Del` | Duplicate, delete |
@@ -332,7 +333,7 @@ js/designer/main.js     designer start-up, files, shortcuts
 js/designer/store.js    its document: defaults, validation, undo, autosave
 js/designer/view.js     canvas pan, zoom and pointer handling
 js/designer/board.js    board outline and panel
-js/designer/patterns.js nail geometry of lines, circles and squares
+js/designer/patterns.js nail geometry of lines, curves, circles and squares
 js/designer/snap.js     snapping targets and rules
 js/designer/guides.js   guide lines
 js/designer/tools.js    placing, selecting and reshaping

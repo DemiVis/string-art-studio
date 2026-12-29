@@ -2,7 +2,7 @@
 
 import { $$, toast } from '../util.js';
 import {
-  boundsOf, centreOf, corners, moveItem, nailsOf, newId, nudgeStep, spacingOf, toBoard, toLocal,
+  boundsOf, centreOf, copyItem, corners, curvePath, moveItem, nailsOf, newId, nudgeStep, spacingOf, toBoard, toLocal,
 } from './patterns.js';
 import { snapPoint, snapRadius, targets } from './snap.js';
 import { fmtLen } from './units.js';
@@ -60,7 +60,7 @@ export function setupTools(app) {
   };
 
   /** A tool that drags a pattern out from its start point or centre. */
-  const dragTool = (size, start) => ({
+  const dragTool = (size, start, then) => ({
     cursor: 'crosshair', hover: (p) => snapped(p),
     down(p) {
       const t = snapTargets();
@@ -76,8 +76,7 @@ export function setupTools(app) {
         up: () => {
           const it = draft;
           draft = mark = null;
-          if (drawn && spacingOf(it) > 0) place(it);
-          else toast('Drag to draw the pattern: press, pull, release.');
+          if (drawn && spacingOf(it) > 0) { place(it); then?.(); } else toast('Drag to draw the pattern: press, pull, release.');
         },
         cancel: () => { draft = mark = null; },
       };
@@ -112,6 +111,15 @@ export function setupTools(app) {
   app.tools.line = dragTool(
     (a, q, t) => { const b = lineEnd(a, q, t); return { x2: b.x, y2: b.y }; },
     (a) => ({ id: newId(), type: 'line', x1: a.x, y1: a.y, x2: a.x, y2: a.y, n: counts.line }));
+  app.tools.curve = dragTool(
+    (a, q, t) => {
+      const b = lineEnd(a, q, t);
+      // drawn with a gentle bow, so there is a curve to take hold of
+      const bow = { x: (a.x + b.x) / 2 + (b.y - a.y) / 5, y: (a.y + b.y) / 2 - (b.x - a.x) / 5 };
+      return { pts: [{ x: a.x, y: a.y }, bow, b] };
+    },
+    (a) => ({ id: newId(), type: 'curve', pts: [a, a, a].map((p) => ({ x: p.x, y: p.y })), n: counts.curve }),
+    () => app.setTool('select'));              // straight on to its handles
   app.tools.circle = dragTool(
     (c, q, t) => ({ r: radius('circle', c, q, t) }),
     (c) => ({ id: newId(), type: 'circle', x: c.x, y: c.y, r: 0, n: counts.circle, rot: 0 }));
@@ -129,6 +137,7 @@ export function setupTools(app) {
     for (const it of items.filter((o) => o.type !== 'nail').reverse()) {
       let d;
       if (it.type === 'line') d = segDist(p, { x: it.x1, y: it.y1 }, { x: it.x2, y: it.y2 });
+      else if (it.type === 'curve') d = Math.min(...curvePath(it).map((a, k, c) => segDist(p, a, c[k + 1] || a)));
       else if (it.type === 'circle') d = Math.abs(Math.hypot(p.x - it.x, p.y - it.y) - it.r);
       else { const c = corners(it); d = Math.min(...c.map((a, k) => segDist(p, a, c[(k + 1) % 4]))); }
       if (d <= tol) return it;
@@ -141,6 +150,7 @@ export function setupTools(app) {
     if (it.type === 'nail') return [];
     const mid = { ...centreOf(it), kind: 'move' };
     if (it.type === 'line') return [{ x: it.x1, y: it.y1, kind: 'a' }, { x: it.x2, y: it.y2, kind: 'b' }, mid];
+    if (it.type === 'curve') return [...it.pts.map((q, i) => ({ x: q.x, y: q.y, kind: i })), mid];
     if (it.type === 'circle') return [{ ...toBoard(it, 0, -it.r), kind: 'size' }, mid];
     return [...corners(it).map((c) => ({ ...c, kind: 'size' })), mid];
   }
@@ -162,7 +172,8 @@ export function setupTools(app) {
     const t = snapTargets(new Set([it.id]));
     const wasSquare = it.type === 'rect' && Math.abs(it.w - it.h) < 0.01;
     return editing((q) => {
-      if (kind === 'a') { const e = lineEnd({ x: it.x2, y: it.y2 }, q, t); it.x1 = e.x; it.y1 = e.y; }
+      if (it.type === 'curve') Object.assign(it.pts[kind], snapped(q, t));
+      else if (kind === 'a') { const e = lineEnd({ x: it.x2, y: it.y2 }, q, t); it.x1 = e.x; it.y1 = e.y; }
       else if (kind === 'b') { const e = lineEnd({ x: it.x1, y: it.y1 }, q, t); it.x2 = e.x; it.y2 = e.y; }
       else if (it.type === 'circle') it.r = Math.max(0.1, radius('circle', it, q, t));
       else Object.assign(it, rectSize(it, q, t, !wasSquare || q.shift));
@@ -184,6 +195,7 @@ export function setupTools(app) {
     const moving = selected();
     const refs = [centreOf(lead)];
     if (lead.type === 'line') refs.push({ x: lead.x1, y: lead.y1 }, { x: lead.x2, y: lead.y2 });
+    if (lead.type === 'curve') refs.push(...lead.pts.map((q) => ({ x: q.x, y: q.y })));
     const edges = rim(lead);
     let dx = 0, dy = 0;
     return editing((q) => {
@@ -259,7 +271,7 @@ export function setupTools(app) {
     remove() { store.edit((doc) => { doc.items = doc.items.filter((it) => !sel.has(it.id)); }); },
     duplicate() {
       const off = nudgeStep(store.doc.unit, true);
-      const copies = selected().map((it) => ({ ...it, id: newId() }));
+      const copies = selected().map((it) => ({ ...copyItem(it), id: newId() }));
       copies.forEach((it) => moveItem(it, off, off));
       store.edit((doc) => doc.items.push(...copies));
       app.select(copies.map((it) => it.id));
@@ -299,7 +311,7 @@ export function setupTools(app) {
   }
 
   /* ── tool rail ────────────────────────────────────────────── */
-  const letters = { b: 'board', v: 'select', h: 'pan', n: 'nail', l: 'line', c: 'circle', s: 'rect' };
+  const letters = { b: 'board', v: 'select', h: 'pan', n: 'nail', l: 'line', u: 'curve', c: 'circle', s: 'rect' };
   app.setTool = (name) => {
     view.cancelGesture();
     app.tool = name;
@@ -334,6 +346,7 @@ export function setupTools(app) {
   function outline(ctx, it) {
     ctx.beginPath();
     if (it.type === 'line') { ctx.moveTo(view.sx(it.x1), view.sy(it.y1)); ctx.lineTo(view.sx(it.x2), view.sy(it.y2)); }
+    else if (it.type === 'curve') for (const p of curvePath(it)) ctx.lineTo(view.sx(p.x), view.sy(p.y));
     else if (it.type === 'circle') ctx.arc(view.sx(it.x), view.sy(it.y), it.r * view.scale, 0, 2 * Math.PI);
     else { corners(it).forEach((c) => ctx.lineTo(view.sx(c.x), view.sy(c.y))); ctx.closePath(); }
     ctx.stroke();
@@ -354,6 +367,7 @@ export function setupTools(app) {
     const u = store.doc.unit, f = (mm) => fmtLen(mm, u);
     if (it.type === 'nail') return '';
     const size = it.type === 'line' ? f(Math.hypot(it.x2 - it.x1, it.y2 - it.y1))
+      : it.type === 'curve' ? f(spacingOf(it) * (it.n - 1))
       : it.type === 'circle' ? `⌀ ${f(2 * it.r)}` : `${f(it.w)} × ${f(it.h)}`;
     return `${size}, ${it.n} nails, ${f(spacingOf(it))} apart`;
   }

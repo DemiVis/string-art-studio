@@ -65,10 +65,15 @@ export function sanitize(raw) {
   for (const it of list(r.items)) {
     const id = newId(), { type } = it;
     if (type === 'nail') { doc.items.push({ id, type, x: pos(it.x), y: pos(it.y) }); continue; }
-    if (!['line', 'circle', 'rect'].includes(type)) continue;
+    if (!['line', 'curve', 'circle', 'rect'].includes(type)) continue;
     const n = Math.round(num(it.n, minNails(type), MAX_NAILS, 12));
     if (type === 'line') {
       doc.items.push({ id, type, x1: pos(it.x1), y1: pos(it.y1), x2: pos(it.x2), y2: pos(it.y2), n });
+      continue;
+    }
+    if (type === 'curve') {
+      const pts = list(it.pts).slice(0, 4).map((q) => ({ x: pos(q.x), y: pos(q.y) }));
+      if (pts.length > 2) doc.items.push({ id, type, pts, n });
       continue;
     }
     const at = { id, type, x: pos(it.x), y: pos(it.y), n, rot: num(it.rot, -360, 360, 0) };

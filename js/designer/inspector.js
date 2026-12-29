@@ -2,11 +2,11 @@
 
 import { $, clamp, fmtNum } from '../util.js';
 import { onBoard } from './board.js';
-import { MAX_NAILS, countFor, minNails, spacingOf, uniqueNails } from './patterns.js';
+import { MAX_NAILS, countFor, minNails, setMiddles, spacingOf, uniqueNails } from './patterns.js';
 import { MAX_BOARD } from './store.js';
 import { lenValue, parseLen } from './units.js';
 
-const NAMES = { nail: 'Nail', line: 'Line', circle: 'Circle', rect: 'Square' };
+const NAMES = { nail: 'Nail', line: 'Line', curve: 'Curve', circle: 'Circle', rect: 'Square' };
 const TITLES = { board: 'Set up', image: 'Pictures', print: 'Print', pan: 'Pan' };
 const HINTS = {
   board: 'The board, and guide lines for nails to snap to. Drag to move the view, scroll to zoom.',
@@ -14,6 +14,7 @@ const HINTS = {
   select: 'Click a nail or pattern to change it, or drag a box around several. Shift+click adds more.',
   nail: 'Click to place a nail.',
   line: 'Drag from one end to the other. Shift keeps it to 15° steps.',
+  curve: 'Drag from one end to the other, then pull its middle handle to bend it.',
   circle: 'Drag outwards from the centre.',
   rect: 'Drag outwards from the centre. Shift makes a rectangle. Corners always get a nail.',
   image: 'Drag the picture to move it, or a corner to scale it. Arrow keys nudge it.',
@@ -38,6 +39,20 @@ const aim = (it, L, deg) => {
   const a = (deg * Math.PI) / 180;
   it.x2 = it.x1 + L * Math.cos(a); it.y2 = it.y1 - L * Math.sin(a);
 };
+/** A curve's fields depend on how many middle points it has. */
+const curveFields = (it) => [
+  ...pattern('curve'),
+  plain('Middle points', (c) => c.pts.length - 2, (c, v) => setMiddles(c, Math.round(v)), 1, 2),
+  null,                                        // leaves the row's other half empty
+  ...it.pts.flatMap((_, i) => {
+    const last = it.pts.length - 1;
+    const name = i === 0 ? 'Start' : i === last ? 'End' : last === 2 ? 'Middle' : `Middle ${i}`;
+    return [
+      len(`${name}, right`, (c) => c.pts[i].x, (c, v) => { c.pts[i].x = v; }),
+      len(`${name}, up`, (c) => -c.pts[i].y, (c, v) => { c.pts[i].y = -v; }),
+    ];
+  }),
+];
 const FIELDS = {
   nail: xy,
   line: [
@@ -69,7 +84,8 @@ export function setupInspector(app) {
 
   const show = (f, it) => (f.len ? lenValue(f.get(it), store.doc.unit) : String(+f.get(it).toFixed(2)));
 
-  function build(list, target, apply) {
+  function build(all, target, apply) {
+    const list = all.filter(Boolean);
     const inputs = list.map((f, i) => {
       const wrap = document.createElement('div'), label = document.createElement('label');
       const input = Object.assign(document.createElement('input'),
@@ -88,17 +104,18 @@ export function setupInspector(app) {
       });
       return input;
     });
-    fields.replaceChildren(...inputs.map((i) => i.parentNode));
+    const cells = inputs.map((i) => i.parentNode);
+    fields.replaceChildren(...all.map((f) => (f ? cells.shift() : document.createElement('div'))));
     refill = () => { const it = target(); if (it) list.forEach((f, i) => { inputs[i].value = show(f, it); }); };
   }
 
   function paint() {
     const items = app.selected();
     const it = items.length === 1 ? items[0] : null;
-    const key = it ? it.id : items.length ? 'many' : app.tool;
+    const key = it ? it.id + (it.pts?.length || '') : items.length ? 'many' : app.tool;
     if (key !== shown) {
       shown = key;
-      if (it) build(FIELDS[it.type], () => app.selected()[0], (f, target, v) => store.edit(() => f.set(target, v)));
+      if (it) build(it.type === 'curve' ? curveFields(it) : FIELDS[it.type], () => app.selected()[0], (f, target, v) => store.edit(() => f.set(target, v)));
       else if (!items.length && counts[app.tool]) {
         build([plain('Nails in each', () => counts[app.tool], null, minNails(app.tool), MAX_NAILS)],
           () => counts, (f, target, v) => { counts[app.tool] = Math.round(v); });

@@ -14,7 +14,7 @@ import { View } from './view.js';
 const app = {
   tool: 'select',
   sel: new Set(),            // ids of the selected items
-  counts: { line: 10, circle: 24, rect: 20 },   // nails in the next pattern drawn
+  counts: { line: 10, curve: 12, circle: 24, rect: 20 },   // nails in the next pattern drawn
   tools: { pan: { cursor: 'grab' }, board: { cursor: 'grab' } },
   layers: [drawBoard, drawGuides],       // drawn bottom to top
   panels: [],                // repainted whenever the document or selection changes
