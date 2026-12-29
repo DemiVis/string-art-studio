@@ -49,8 +49,7 @@ export function setupImage(app) {
     return el.complete && el.naturalWidth ? el : null;
   }
 
-  async function load(file) {
-    const { epoch } = app;                     // moved on by New or Open
+  async function load(file, epoch) {
     let pic;
     try { pic = await readImage(file); }
     catch { toast(`${file.name} could not be read as an image.`, 4000); return; }
@@ -65,7 +64,10 @@ export function setupImage(app) {
     }));
     app.setTool('image');
   }
-  app.loadImages = async (files) => { for (const f of files) await load(f); };
+  app.loadImages = async (files) => {
+    const { epoch } = app;                     // moved on by New or Open: drop the rest
+    for (const f of files) if (app.epoch === epoch) await load(f, epoch);
+  };
 
   /** Paint the visible pictures, for the screen and for print alike. */
   app.drawPictures = (ctx, scale, ox, oy) => {

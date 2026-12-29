@@ -144,7 +144,7 @@ export function setupPrint(app) {
     $('#pageStyle').textContent = `@page{size:${len(W)} ${len(H)};margin:0}
 .sheet{width:${W}mm;height:${H - 0.3}mm}`;      // a hair short, or rounding adds blank pages
     $('#printArea').innerHTML = buildSheets(store.doc).join('');
-    if (store.doc.print.pictures) layPictures();
+    if (store.doc.print.pictures && store.doc.images.some((o) => o.visible)) layPictures();
   }
 
   /** Put the pictures under the marks, on the board only. They go in as canvases
@@ -171,6 +171,9 @@ export function setupPrint(app) {
     });
   }
   window.addEventListener('beforeprint', prepare);
+  // free the pages (pictures make them large) once the user is back on this one;
+  // some browsers announce afterprint while they are still reading them
+  window.addEventListener('pointerdown', () => $('#printArea').replaceChildren());
 
   /* canvas */
   app.layers.push((ctx) => {
